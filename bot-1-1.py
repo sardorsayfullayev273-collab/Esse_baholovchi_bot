@@ -890,7 +890,8 @@ async def subscription_callback(update, context):
             await query.edit_message_text("✅ A’zolik tasdiqlandi! Endi botdan foydalanishingiz mumkin.")
         except Exception:
             logger.debug("e'tiborsiz xato (qator 720)", exc_info=True)
-        await query.message.reply_text("Asosiy menyu ochildi.", reply_markup=MAIN_KEYBOARD)
+        await query.message.reply_text(MAIN_MENU_TEXT, reply_markup=MAIN_KEYBOARD)
+        await send_app_open(query.message)   # v135: bitta bosishda Mini ilova
         await grant_invitee_bonus(context.bot, user.id)
         _pp=_parse_pay_arg(_PEND_PAY.pop(user.id,""))
         if _pp:
@@ -1510,6 +1511,13 @@ TEST_ENTRY_BUTTON_TEXT = "📝 Testlar"   # v118: test kiritish VA javob yuboris
 TEST_ENTRY_ALIASES = ("📝 Test kiritish",)   # eski klaviaturadagi nom ham ishlaydi
 LEGACY_MOVED = {"📊 Statistika","🌱 Esseni o‘stirish","🧠 Xatolarim","📚 Xatolar ustida ishlash","📚 Xato darsi","🧪 Mini test","🎯 Shaxsiy rejam",
                 "🔄 Esseni yaxshilash","✍️ Esse yozish mashqi","🗂️ Esse rejasini tuzish","💡 Dalil topib berish","📊 Chuqur statistika","⬅️ Asosiy menyu","🎓 Milliy sertifikat"}
+BOT_DESCRIPTION = os.getenv("BOT_DESCRIPTION", "") or ("Milliy sertifikat imtihoniga tayyorlanayotganlar uchun: esseni sun’iy intellekt yoki ekspert bilan tekshirtirish, "
+                  "testlar, mock imtihonlar, lug‘atlar va reyting. Boshlash uchun /start ni bosing, so‘ng «Mini ilovani ochish» tugmasini bosing.")
+BOT_SHORT_DESCRIPTION = os.getenv("BOT_SHORT_DESCRIPTION", "") or "Milliy sertifikatga tayyorgarlik: esse tekshirish, testlar, mock va lug‘atlar."
+MAIN_MENU_TEXT = ("🏠 Asosiy menyu ochildi.\n\n"
+                  "✍️ Esse tekshirish — esseni yuboring, baho va tavsiya oling.\n"
+                  "📝 Testlar — test kiritish va javob yuborish.\n"
+                  "🎓 Boshqa hamma bo‘lim — Mini ilovada.")
 REF_BUTTON_TEXT = "🎁 Do‘st taklif qilish"
 BALANCE_BUTTON_TEXT = "💼 Hisobim"
 MAIN_KEYBOARD = ReplyKeyboardMarkup([
@@ -3615,10 +3623,11 @@ async def start(update,context):
     await update.message.reply_text(
         "Assalomu alaykum! 👋\n\n"
         "✍️ Esse tekshirish — esseni baho va tavsiyalar bilan tekshirtiring.\n"
-        "🎓 Esse Akademiyasi — lug‘atlar, testlar, reyting, esse mashqi, dalil topish, statistika va muallif haqida ma’lumot.\n"
-        "🎁 Do‘stlaringizni taklif qiling — ikkalangizga bepul tekshiruv.",
+        "📝 Testlar — test kiritish va javob yuborish.\n"
+        "🎁 Do‘stlaringizni taklif qiling — ikkalangizga bepul tekshiruv (Mini ilova → Profil).",
         reply_markup=MAIN_KEYBOARD
     )
+    await send_app_open(update.message)   # v135: bitta bosishda Mini ilova
 
 def _ob_markup(rows):
     return InlineKeyboardMarkup([[InlineKeyboardButton(t, callback_data=d) for t, d in r] for r in rows])
@@ -3635,6 +3644,8 @@ async def onboarding_callback(update, context):
         if d == "ob_skip":
             g92_.ob_set(uid, step="skip")
             try: await q.edit_message_text("Mayli, keyinroq sozlaymiz. Asosiy menyu ochildi.")
+            except Exception: logger.debug("e'tiborsiz xato (ob_skip)", exc_info=True)
+            try: await send_app_open(q.message)
             except Exception: logger.debug("e'tiborsiz xato (qator 3254)", exc_info=True)
             return
         if d.startswith("ob_t_"):
@@ -4947,6 +4958,7 @@ Y-1/Y-2 uchun javob harfi, O-1 uchun so‘z/jumla, O-1 a/b uchun `A javob;;B jav
         await send_evidence_helper(update.message,update.effective_user.id,context); return
     if text=="⬅️ Asosiy menyu":
         await update.message.reply_text("🏠 Asosiy menyu", reply_markup=MAIN_KEYBOARD)
+        await send_app_open(update.message)
         return
     if text=="🧠 Xatolarim":
         await send_user_errors(update.message,update.effective_user.id)
@@ -5320,12 +5332,14 @@ def delete_test_by_code(code):
     with _ndb() as c:
         c.execute("UPDATE national_tests SET published=0 WHERE code=?", (code.upper().strip(),)); c.commit()
 
+APP_OPEN_TEXT = ("🎓 <b>Mini ilova</b> — hamma bo‘lim shu yerda: testlar, mock, lug‘atlar, reyting, esse mashqi, dalil topish, "
+                 "statistika, profil, hisob va do‘st taklif qilish.\n\nQaysi bo‘limga kirishni ilovaning o‘zida tushuntirib beramiz. Pastdagi tugmani bosing 👇")
+
 async def send_app_open(message):
     url=miniapp_web_url()
     if not url:
         await message.reply_text("Mini ilova hozircha sozlanmagan."); return
-    await message.reply_text("🎓 Esse Akademiyasi — lug‘atlar, testlar, reyting, esse mashqi, dalil topish, statistika va muallif haqida ma’lumot 👇",
-        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🚀 Mini ilovani ochish",web_app=WebAppInfo(url=url))]]))
+    await message.reply_text(APP_OPEN_TEXT, parse_mode="HTML", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🚀 Mini ilovani ochish",web_app=WebAppInfo(url=url))]]))
 
 # ---- Mini App ichidagi AI vositalari (esse mashqi va dalil topish): kunlik limit + fon ishlari
 AI_FREE_DAILY=int(os.getenv("AI_FREE_DAILY","1")); AI_PREMIUM_DAILY=int(os.getenv("AI_PREMIUM_DAILY","4"))
@@ -7548,6 +7562,12 @@ async def configure_miniapp(application):
             await application.bot.send_message(ADMIN_ID, "⚠️ DIQQAT: baza yo‘li nisbiy (" + DB_PATH + "). Render'da doimiy Disk ulanmagan bo‘lsa, har deployda sotib olingan paketlar, to‘lovlar va foydalanuvchilar YO‘QOLADI.\n\nYechim: Render → Disk qo‘shing (mount: /var/data) va Environment'da BOT_DB_PATH=/var/data/esse_bot.sqlite3 deb qo‘ying.")
         except Exception:
             logger.exception("disk warning send failed")
+    if os.getenv("BOT_DESC_SYNC", "1") != "0":   # v135: «Bu bot nimalar qila oladi?» matni (BotFather'dagi imlo xatosi tuzatildi, Mini ilova eslatildi)
+        try:
+            await application.bot.set_my_description(BOT_DESCRIPTION)
+            await application.bot.set_my_short_description(BOT_SHORT_DESCRIPTION)
+        except Exception:
+            logger.exception("bot tavsifini o‘rnatib bo‘lmadi")
     if miniapp_web_url():
         try:
             await application.bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Milliy sertifikat", web_app=WebAppInfo(url=miniapp_web_url())))
