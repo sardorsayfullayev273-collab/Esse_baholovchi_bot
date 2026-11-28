@@ -54,7 +54,7 @@
   const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   function payBox() {
     if (ST.access) return '';
-    return '<div class="akPay"><b>🔒 To‘liq kirish — ' + fmt(ST.price) + ' so‘m / ' + ST.days + ' kun</b><ul><li>G‘azal tabdili trenajyori: ' + ST.tab_total + ' ta bayt, 12 ta qoida</li><li>She’riy san’atlar: 38 san’at, ' + ST.total + ' ta amaliy bayt</li><li>AI tekshiruvi: xatongiz qaysi qoidadan ekanini ko‘rsatadi</li><li>Xatolar daftari va natijalar</li></ul><button class="primaryAction" onclick="akadPay()">💳 Obuna bo‘lish</button><p class="muted" style="margin:8px 0 0">Har bir qismdan 1 ta namuna bepul. To‘lov karta orqali, tasdiqlangach bo‘lim avtomatik ochiladi.</p></div>';
+    return '<div class="akPay"><b>🔒 To‘liq kirish — ' + fmt(ST.price) + ' so‘m / ' + ST.days + ' kun</b><ul><li>G‘azal tabdili trenajyori: ' + ST.tab_total + ' ta bayt, ' + (ST.tab_rules || 12) + ' ta qoida</li><li>She’riy san’atlar: 38 san’at, ' + ST.total + ' ta amaliy bayt</li><li>AI tekshiruvi: xatongiz qaysi qoidadan ekanini ko‘rsatadi</li><li>Xatolar daftari va natijalar</li></ul><button class="primaryAction" onclick="akadPay()">💳 Obuna bo‘lish</button><p class="muted" style="margin:8px 0 0">Har bir qismdan 1 ta namuna bepul. To‘lov karta orqali, tasdiqlangach bo‘lim avtomatik ochiladi.</p></div>';
   }
   function home() {
     CUR = null; const s = ST, pct = s.total ? Math.round(100 * s.done / s.total) : 0;
@@ -117,12 +117,16 @@
   window.akadFlag = async function () { if (!CUR) return; await req('/api/akad/flag', { qid: CUR.qid || CUR.id, text: 'foydalanuvchi shikoyati' }); notify('Rahmat! Adminga yuborildi.'); };
 
   // ------------------------------------------------ G'AZAL TABDILI
+  function exBox(list) {   // v135: qoidaga misollar — bayt va namunaviy tabdil
+    if (!list || !list.length) return '';
+    return '<details class="akEx"><summary>📌 Misollar (' + list.length + ')</summary>' + list.map((m, i) => '<div class="akExItem"><div class="akExN">' + (i + 1) + '-misol</div><div class="akVerse">' + esc(m.bayt) + '</div><div class="akExT"><b>Tabdil:</b> ' + esc(m.tabdil) + '</div></div>').join('') + '</details>';
+  }
   window.akadTabHome = async function () {
     root().innerHTML = '<div class="word">⏳ Yuklanmoqda...</div>';
     const d = await req('/api/akad/tab/rules'); if (!d.ok) { root().innerHTML = '<div class="result">' + esc(d.error || 'Xatolik') + '</div>'; return; }
     root().innerHTML = '<button class="back" onclick="akadHome()">‹ Mumtoz tahlil maktabi</button><h2>📖 G‘azal tabdili</h2>' +
       '<button class="primaryAction" onclick="akadTab()">▶️ Trenajyorni boshlash' + (ST.access ? '' : ' (bepul namuna)') + '</button><h3 style="margin:16px 0 6px">Tabdil qoidalari</h3>' +
-      d.items.map(x => '<div class="word ' + (x.locked ? 'akLock' : '') + '" style="margin-bottom:8px"><strong>' + (x.locked ? '🔒 ' : '') + x.id + '. ' + esc(x.nom) + '</strong>' + (x.locked ? '' : '<div class="muted" style="color:#0d2b22">' + esc(x.matn) + '</div>') + (ST.admin ? '<button class="akSm" data-id="' + x.id + '" onclick="akadEditRule(this.dataset.id, akadTabHome)">✏️ Tuzatish (admin)</button>' : '') + '</div>').join('') + (ST.admin ? '<button class="primaryAction" onclick="akadEditRule(\'\', akadTabHome)">➕ Yangi qoida (admin)</button>' : '') + payBox();
+      d.items.map(x => '<div class="word ' + (x.locked ? 'akLock' : '') + '" style="margin-bottom:8px"><strong>' + (x.locked ? '🔒 ' : '') + x.id + '. ' + esc(x.nom) + '</strong>' + (x.locked ? '' : '<div class="muted" style="color:#0d2b22">' + esc(x.matn) + '</div>') + exBox(x.misollar) + (ST.admin ? '<button class="akSm" data-id="' + x.id + '" onclick="akadEditRule(this.dataset.id, akadTabHome)">✏️ Tuzatish (admin)</button>' : '') + '</div>').join('') + (ST.admin ? '<button class="primaryAction" onclick="akadEditRule(\'\', akadTabHome)">➕ Yangi qoida (admin)</button>' : '') + payBox();
   };
   window.akadTab = async function () {
     root().innerHTML = '<div class="word">⏳ Bayt yuklanmoqda...</div>';

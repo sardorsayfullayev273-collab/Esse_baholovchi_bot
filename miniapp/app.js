@@ -1,6 +1,6 @@
 const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
-window.addEventListener("load",()=>loadMe().then(openSharedTest).then(updateAsarHero).then(()=>{loadCertHero();}).then(openDeepLink));
+window.addEventListener("load",()=>loadMe().then(openSharedTest).then(updateAsarHero).then(openDeepLink));
 
 let dict = [], mumtoz = [], active = [];
 const $ = id => document.getElementById(id);
@@ -238,20 +238,6 @@ async function loadCert(){
     h+='<div class="scBig">⏳ Kutilmoqda</div><p class="scSub">Taxminan <b>'+scFmt(c.result_from)+' – '+scFmt(c.result_to)+'</b> (imtihondan keyin ~21 ish kuni ichida). Rasmiy sana e’lon qilinsa shu yerda yangilanadi. Pastdagi eslatmani yoqing — natija chiqqanda xabar beramiz.</p>';
   }
   $('scResult').innerHTML=h;
-  // dekabr kartasi
-  const dOpen=scDays(c.reg_open), dClose=scDays(c.reg_close);
-  let chip='', cls='';
-  if(d.reg_state==='before'){ chip='Ro‘yxat boshlanishiga '+dOpen+' kun'; cls='wait'; }
-  else if(d.reg_state==='open'){ chip='Ro‘yxat OCHIQ • yopilishiga '+dClose+' kun'; cls='open'; }
-  else if(d.reg_state==='closed'){ chip='Ro‘yxat yopilgan'; cls='closed'; }
-  let n='<h3>📝 Dekabr sertifikati</h3>'+(chip?'<div class="scChip '+cls+'">'+chip+'</div>':'')
-    +'<div class="scRows"><div><span>Ro‘yxatdan o‘tish</span><b>'+scFmt(c.reg_open)+' – '+scFmt(c.reg_close)+'</b></div>'
-    +'<div><span>To‘lov muddati</span><b>'+scFmt(c.pay_close)+'gacha</b></div>'
-    +'<div><span>Imtihon</span><b>'+scFmt(c.exam_from)+' – '+scFmt(c.exam_to)+'</b></div>'
-    +(c.fee?'<div><span>To‘lov miqdori</span><b>'+fmtUzs(c.fee)+' so‘m</b></div>':'')+'</div>'
-    +'<p class="scWarn">⚠️ Ro‘yxatdan o‘tish sanasini o‘tkazib yubormang! Hududingizdagi o‘rinlar tugasa, ro‘yxat muddatdan oldin yopilib qoladi — birinchi kunlari ariza topshiring.</p>'
-    +'<a class="scLink" href="https://my.gov.uz" target="_blank" rel="noopener">my.gov.uz orqali ro‘yxatdan o‘tish ›</a>';
-  $('scNext').innerHTML=n;
   scRenderPrefs();
 }
 function scRenderPrefs(){
@@ -282,16 +268,6 @@ function scCalc(){
   if(pct>=86) t+='<p class="scAdm">🎓 Kirish imtihonida <b>maksimal ball</b>: 1-blok 93, 2-blok 63; majburiy ona tili bloki 11.</p>';
   else t+='<p class="scAdm">🎓 Proporsional ball: 1-blok ≈ <b>'+(93*pct/100).toFixed(1)+'</b>, 2-blok ≈ <b>'+(63*pct/100).toFixed(1)+'</b> (taxminiy); majburiy ona tili bloki 11.</p>';
   out.innerHTML=t;
-}
-async function loadCertHero(){
-  try{
-    if(!tg?.initData) return;
-    const d=await scLoad(); if(!d) return;
-    const c=d.cfg, el=$('certHeroS'), tt=$('certHeroT'); if(!el) return;
-    const dOpen=scDays(c.reg_open), dClose=scDays(c.reg_close);
-    if(d.reg_state==='open'){ el.textContent='RO‘YXAT OCHIQ • '+dClose+' kun qoldi'; tt.textContent='Dekabr sertifikatiga ro‘yxatdan o‘tishni o‘tkazib yubormang'; }
-    else if(d.reg_state==='before' && dOpen!=null && dOpen<=21){ el.textContent='DEKABR RO‘YXATI • '+dOpen+' kun qoldi'; tt.textContent='Natija, ro‘yxat sanalari va eslatmalar'; }
-  }catch(e){}
 }
 // bosh sahifa bo‘limlari: ko‘p ishlatilgani birinchi; admin qadagani — eng birinchi
 async function applyHomeOrder(){
@@ -1722,7 +1698,7 @@ function drawQR(canvas,text){
   for(let y=0;y<n;y++) for(let x=0;x<n;x++) if(m[y][x]) g.fillRect((x+quiet)*sc,(y+quiet)*sc,sc,sc);
 }
 
-const APP_VERSION='v134';
+const APP_VERSION='v135';
 function renderVersion(){
   const b=$('verBar'); if(!b) return;
   if(!(ME&&ME.is_admin)){ b.innerHTML=''; return; }   // v89: versiya faqat adminga ko'rinadi

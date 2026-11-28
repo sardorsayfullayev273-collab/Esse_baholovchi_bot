@@ -44,3 +44,10 @@
 #akad .akDanger{display:block;width:100%;margin-top:10px;border:1.5px solid #e2a6a6;background:#fff2f1;color:#b3261e;border-radius:14px;padding:13px;font-size:14px;font-weight:800;cursor:pointer}
 #akad .akChk{display:flex;gap:8px;align-items:center;margin:14px 2px;font-size:14px}
 #akad .akChk input{width:20px;height:20px}
+
+/* v135: qoidaga misollar */
+.akEx{margin-top:8px}
+.akEx summary{cursor:pointer;font-weight:700;color:#0f5c41;font-size:14px;padding:6px 0}
+.akExItem{margin:8px 0 12px;padding:10px;border-radius:12px;background:#f4faf6;border:1px solid #d7e8dd}
+.akExN{font-size:12px;color:#5a6b61;margin-bottom:4px}
+.akExT{font-size:14px;color:#0d2b22;line-height:1.45}

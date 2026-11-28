@@ -61,7 +61,7 @@
   function renderNext() {
     const home = $('home'); if (!home || !G) return;
     let c = $('gdNext');
-    if (!c) { c = document.createElement('section'); c.id = 'gdNext'; c.className = 'gdNext'; const hero = home.querySelector('.hero'); if (hero) hero.before(c); else home.prepend(c); }
+    if (!c) { c = document.createElement('section'); c.id = 'gdNext'; c.className = 'gdNext'; const grid = home.querySelector('.grid'); if (grid) grid.after(c); else home.appendChild(c); }   // v135: bo‘limlar tugmalari ostida
     const n = nextStep();
     c.innerHTML = '<small>' + esc(n.s) + '</small><b>' + esc(n.t) + '</b><div style="font-size:13px;opacity:.9;margin:-4px 0 10px">' + esc(n.x) + '</div><button type="button">' + esc(n.b) + ' ›</button>';
     c.querySelector('button').onclick = () => { try { GO[n.go](); } catch (e) {} };
@@ -73,7 +73,7 @@
       k.innerHTML = '<button class="gdX" type="button" aria-label="Yopish">✕</button><b>📚 Kurslar: chuqur tayyorgarlik</b><p>Esse kursi, badiiy asarlar va mumtoz adabiyot — har birining nima berishi shu yerda.</p><button class="go" type="button">Ko‘rish ›</button>';
       k.querySelector('.go').onclick = () => openSection('foydali');
       k.querySelector('.gdX').onclick = () => { LS(K.hc, String(Date.now())); k.remove(); };
-      c.after(k);
+      const hero = home.querySelector('.hero'); if (hero) hero.before(k); else c.after(k);   // v135: kurslar eslatmasi avvalgi joyida (tepada)
     } else if (!show && k) k.remove();
     const nav = document.querySelector('[data-k=foydali]'); if (nav) nav.classList.toggle('gdDot', courseReady() && !LS(K.fv));
   }
