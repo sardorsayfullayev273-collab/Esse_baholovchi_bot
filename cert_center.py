@@ -30,12 +30,8 @@ DEFAULTS = {
 }
 DATE_KEYS = ("result_from", "result_to", "result_date", "reg_open", "reg_close", "pay_close", "exam_from", "exam_to")
 SEND_HOUR = 9           # Toshkent vaqti bilan shu soatdan keyin yuboriladi
-KINDS = {
+KINDS = {      # v135: dekabr ro'yxatdan o'tish / to'lov eslatmalari olib tashlandi — faqat natija
     "result":   "📢 Natija e’lon qilinganda",
-    "reg_open": "📝 Dekabr ro‘yxati ochilganda",
-    "reg_soon": "⏳ Ro‘yxat yopilishiga 3 kun qolganda",
-    "reg_last": "🚨 Ro‘yxatdan o‘tishning oxirgi kuni",
-    "pay_last": "💳 To‘lovning oxirgi kuni",
 }
 HOME_SECS = ["national", "expert", "prep", "akad", "mashq", "eq", "alifbo", "dicts"]
 HOME_NAMES = {"national": "Diagnostik test", "expert": "Esse tekshirish", "prep": "Tayyorlov", "mashq": "Mashq",
@@ -200,12 +196,7 @@ def message_for(kind, c=None):
 
 def _trigger_dates(c):
     ro, rc, pc = _d(c["reg_open"]), _d(c["reg_close"]), _d(c["pay_close"])
-    out = {}
-    if ro: out["reg_open"] = ro
-    if rc:
-        out["reg_soon"] = rc - timedelta(days=3)
-        out["reg_last"] = rc
-    if pc: out["pay_last"] = pc
+    out = {}   # v135: ro'yxat/to'lov kunlari bo'yicha xabar yuborilmaydi
     rd = _d(c["result_date"])
     if rd: out["result"] = rd
     return out

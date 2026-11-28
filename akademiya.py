@@ -195,7 +195,7 @@ def state(uid, admin):
         lessons.setdefault(q["dars"], {"dars": q["dars"], "nom": q["dars_nom"], "n": 0})["n"] += 1
     return {"ok": True, "visible": True, "open": op, "title": TITLE, "access": acc, "admin": bool(admin), "price": PRICE, "days": DAYS,
             "until": until.strftime("%d.%m.%Y") if until else "", "days_left": max(0, (until - _now()).days) if until else 0,
-            "wm": _wm(uid), "done": int(done[0] or 0), "right": int(done[1] or 0), "total": len(SQ), "tab_total": len(TQ),
+            "wm": _wm(uid), "done": int(done[0] or 0), "right": int(done[1] or 0), "total": len(SQ), "tab_total": len(TQ), "tab_rules": len(TAB["qoidalar"]),
             "lessons": sorted(lessons.values(), key=lambda x: x["dars"]), "free_qid": SAN.get("free_qid"), "free_tab": TAB.get("free_id"),
             "left_today": max(0, DAILY - _used(uid, "serve")) if uid else 0}
 
@@ -243,7 +243,11 @@ def san_answer(uid, admin, qid, choice):
 # ------------------------------------------------------------ tabdil
 def tab_rules(uid, admin):
     acc = has_access(uid, admin); free_rule = str(TQ.get(TAB.get("free_id"), {}).get("ish", ""))
-    return {"ok": True, "access": acc, "items": [{"id": r["id"], "nom": r["nom"], "locked": not (acc or str(r["id"]) == free_rule), "matn": r["matn"] if (acc or str(r["id"]) == free_rule) else ""} for r in TAB["qoidalar"]]}
+    ex = {}   # v135: har qoidaga misollar (bayt + namunaviy tabdil) — faqat obunachiga / adminga
+    if acc:
+        for q in TQ.values(): ex.setdefault(str(q["ish"]), []).append({"bayt": q["bayt"], "tabdil": q["tabdil"]})
+    return {"ok": True, "access": acc, "items": [{"id": r["id"], "nom": r["nom"], "locked": not (acc or str(r["id"]) == free_rule), "matn": r["matn"] if (acc or str(r["id"]) == free_rule) else "",
+                                                  "misollar": ex.get(str(r["id"]), [])} for r in TAB["qoidalar"]]}
 
 
 def tab_next(uid, admin):

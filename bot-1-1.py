@@ -160,7 +160,7 @@ MAX_IMAGE_FILE_MB = float(os.getenv("MAX_IMAGE_FILE_MB", "12")) # rasm-fayl hajm
 MAX_IMAGE_SIDE = int(os.getenv("MAX_IMAGE_SIDE", "1280"))       # rasmning uzun tomoni (px)
 GROWTH_DAYS = 30
 REQUIRED_CHANNEL_URL = os.getenv("REQUIRED_CHANNEL_URL", "https://t.me/milliysertifikat_ona_tili1")
-APP_VERSION = "v134"
+APP_VERSION = "v135"
 MOCK_CERT_LEVELS = tuple(x.strip() for x in os.getenv("MOCK_CERT_LEVELS", "B+,A,A+").split(",") if x.strip())   # v79: mockda sertifikat faqat shu darajalarga
 MINIAPP_URL = os.getenv("MINIAPP_URL", "")
 BOT_USERNAME = os.getenv("BOT_USERNAME", "").lstrip("@").strip()  # post_init da avtomatik aniqlanadi
@@ -6920,7 +6920,7 @@ class HealthHandler(BaseHTTPRequestHandler):
             if self.path.startswith('/api/hub/'):
                 _r=lh_.handle_post(self.path,uid,body)
                 if _r is not None: self._json(_r[0],_r[1]); return
-            if self.path.startswith('/api/mock/') and self.path!='/api/mock/essay-sync':   # v93: essay-sync pastda alohida ishlanadi (avval mock_mod uni «Faqat admin» deb rad etardi)
+            if self.path.startswith('/api/mock/') and self.path not in ('/api/mock/essay-sync','/api/mock/essay-manual'):   # v93: essay-sync pastda alohida ishlanadi (avval mock_mod uni «Faqat admin» deb rad etardi); v135: essay-manual ham (talabgor qo'lda ball kiritganda «Faqat admin.» chiqardi)
                 _r=mk_.handle_post(self.path,uid,self._is_admin(uid),body)
                 if _r is not None: self._json(_r[0],_r[1]); return
             if self.path=='/api/national/prep/create':
