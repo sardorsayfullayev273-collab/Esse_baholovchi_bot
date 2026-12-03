@@ -51,3 +51,14 @@
 .akExItem{margin:8px 0 12px;padding:10px;border-radius:12px;background:#f4faf6;border:1px solid #d7e8dd}
 .akExN{font-size:12px;color:#5a6b61;margin-bottom:4px}
 .akExT{font-size:14px;color:#0d2b22;line-height:1.45}
+
+/* v135: namunaviy g'azal testlari — har savolda g'azal to'liq */
+#akad .gzQ{background:#fff;border:1px solid var(--line,#d7e8dd);border-radius:18px;padding:12px;margin:0 0 14px}
+#akad .gzBox{background:#f6faf7;border:1px solid #d7e8dd;border-radius:14px;padding:10px 12px;margin-bottom:10px}
+#akad .gzH{font-weight:800;color:#0f5c41;font-size:13px;margin-bottom:6px}
+#akad .gzB{display:flex;gap:6px;font-style:italic;line-height:1.5;font-size:15px;color:#0d2b22;margin:0 0 7px}
+#akad .gzN{font-style:normal;font-weight:700;color:#0f5c41;min-width:18px}
+#akad .gzL{font-size:12.5px;line-height:1.55;color:#40564b;border-top:1px dashed #cfe0d5;margin-top:8px;padding-top:7px}
+#akad .gzL span{display:inline-block;margin:0 10px 2px 0}
+#akad .gzQt{font-size:15.5px;line-height:1.5;margin:4px 0 10px;color:#0d2b22}
+#akad .gzOpts .akOpt{text-align:left}

@@ -72,3 +72,9 @@
 .vdSec{margin:18px 0 8px;font-size:15px}
 .vdPw{cursor:pointer;letter-spacing:1px}
 #videodars .vdQView .vdOpt.sel{border-color:var(--pri,#2a7de1)}
+
+/* v135: umumiy matn (g'azal) har savolda */
+.vdPass{background:#f6faf7;border:1px solid #d7e8dd;border-radius:14px;padding:10px 12px;margin:0 0 10px}
+.vdPassH{font-weight:800;color:#0f5c41;font-size:13px;margin-bottom:6px}
+.vdPassT{white-space:pre-wrap;font-style:italic;line-height:1.55;font-size:14.5px;color:#0d2b22}
+.vdPassG{font-size:12.5px;line-height:1.5;color:#40564b;border-top:1px dashed #cfe0d5;margin-top:8px;padding-top:7px}

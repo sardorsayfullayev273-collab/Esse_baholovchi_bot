@@ -434,12 +434,13 @@ function vdStRender(wrong){
   }
   if(wrong&&wrong.length) h+='<p class="vdErrBox">❌ Noto‘g‘ri javob berilgan savollar: '+wrong.map(i=>i+1).join(', ')+'. Qayta urinib ko‘ring.</p>';
   const locked=!adm&&!t.can_submit, correct=adm?t.items.map(x=>x.type==='open'?null:x.correct):(t.correct||[]), prev=(L&&L.answers)||[];
+  const pass=t.passage?'<div class="vdPass"><div class="vdPassH">📜 Matn</div><div class="vdPassT">'+vdE(t.passage)+'</div>'+(t.glossary?'<div class="vdPassG"><b>Lug‘at:</b> '+vdE(t.glossary)+'</div>':'')+'</div>':'';
   h+=t.items.map((q,i)=>{
     if(q.type==='open'){
       const val=locked?(typeof prev[i]==='string'?prev[i]:''):(VD.stAns[i]||'');
-      return '<div class="vdQView"><b>'+(i+1)+'. '+vdE(q.q)+'</b><small class="muted">✍️ ochiq savol</small>'+((adm&&q.answer)?'<div class="vdOpt right" style="pointer-events:none">✅ '+vdE(q.answer)+'</div>':'')+((!adm&&locked&&typeof correct[i]==='string')?'<div class="vdOpt right" style="pointer-events:none">✅ To‘g‘ri javob: '+vdE(correct[i])+'</div>':'')+(adm?'':'<textarea rows="3" maxlength="3000" '+(locked?'disabled':'oninput="VD.stAns['+i+']=this.value"')+' placeholder="Javobingizni yozing…">'+vdE(val)+'</textarea>')+'</div>';
+      return '<div class="vdQView">'+pass+'<b>'+(i+1)+'. '+vdE(q.q)+'</b><small class="muted">✍️ ochiq savol</small>'+((adm&&q.answer)?'<div class="vdOpt right" style="pointer-events:none">✅ '+vdE(q.answer)+'</div>':'')+((!adm&&locked&&typeof correct[i]==='string')?'<div class="vdOpt right" style="pointer-events:none">✅ To‘g‘ri javob: '+vdE(correct[i])+'</div>':'')+(adm?'':'<textarea rows="3" maxlength="3000" '+(locked?'disabled':'oninput="VD.stAns['+i+']=this.value"')+' placeholder="Javobingizni yozing…">'+vdE(val)+'</textarea>')+'</div>';
     }
-    return '<div class="vdQView'+(wrong&&wrong.indexOf(i)>=0?' bad':'')+'"><b>'+(i+1)+'. '+vdE(q.q)+'</b>'+q.options.map((o,j)=>{
+    return '<div class="vdQView'+(wrong&&wrong.indexOf(i)>=0?' bad':'')+'">'+pass+'<b>'+(i+1)+'. '+vdE(q.q).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')+'</b>'+q.options.map((o,j)=>{
       const sel=locked?prev[i]===j:VD.stAns[i]===j, right=correct[i]===j&&(adm||locked);
       return '<button type="button" class="vdOpt'+(right?' right':'')+(sel&&!right?' sel':'')+'" id="so_'+i+'_'+j+'" '+(adm||locked?'disabled':'onclick="vdStPick('+i+','+j+')"')+'><i>'+String.fromCharCode(65+j)+'</i>'+vdE(o)+'</button>'; }).join('')+'</div>';
   }).join('');
@@ -468,7 +469,7 @@ async function vdAdmTasks(){
   const d=await vdApi('/api/vd/st/list',{group_id:VD.gid}); if(!d.ok){ box.innerHTML='<p class="vdEmpty">'+vdE(d.error)+'</p>'; return; }
   VD.tasks=d.tasks; let h=vdGroupBar();
   if(!VD.groups.length) h+='<div class="vdLock">Avval «👥 O‘quvchilar» bo‘limida guruh oching va o‘quvchi qo‘shing.</div>';
-  else h+='<div class="rsAdmin"><button type="button" onclick="vdTaskForm()">➕ Maxsus topshiriq</button></div>';
+  else h+='<div class="rsAdmin"><button type="button" onclick="vdTaskForm()">➕ Maxsus topshiriq</button><button type="button" onclick="vdTplList()">📚 Tayyor testlar</button></div>';
   h+=d.tasks.length?d.tasks.map(t=>'<div class="vdCard'+(t.published?'':' hid')+'"><b>'+vdE(t.title)+'</b> <span class="vdChip new">'+vdE(vdGname(t.group_id))+'</span>'
     +'<small class="vdMeta">'+(t.closed_n?'🔒 yopiq: '+t.closed_n:'')+(t.closed_n&&t.open_n?' • ':'')+(t.open_n?'✍️ ochiq: '+t.open_n:'')+' • urinish: '+(t.max_attempts||'∞')+'<br>👀 ochgan: '+t.opened+'/'+t.students+' • 📨 topshirgan: '+t.submitted+'/'+t.students+(t.published?'':' • 🔒 yashirin')+'</small>'
     +'<div class="rsRow"><button type="button" class="main" onclick="vdTaskResults('+t.id+')">📊 Natijalar</button><button type="button" onclick="vdStOpen('+t.id+')">▶️ Ko‘rish</button><button type="button" onclick="vdTaskForm('+t.id+')">✏️</button>'
@@ -476,17 +477,27 @@ async function vdAdmTasks(){
     :(VD.groups.length?'<p class="vdEmpty">⭐ Hali maxsus topshiriq yo‘q. «➕ Maxsus topshiriq» ni bosing.</p>':'');
   box.innerHTML=h;
 }
+async function vdTplList(){
+  const box=$('vdAdm'); box.innerHTML='<p class="vdEmpty">Yuklanmoqda…</p>'; const d=await vdApi('/api/vd/admin/templates',{});
+  if(!d.ok){ box.innerHTML='<p class="vdEmpty">'+vdE(d.error||'Xatolik')+'</p>'; return; }
+  VD.tpls=d.items;
+  box.innerHTML='<button class="back" type="button" onclick="vdAdminRender()">‹ Orqaga</button><h3>📚 Tayyor testlar</h3><p class="muted" style="margin:0 0 8px">Tanlang — forma to‘ldirilib ochiladi. Guruhni tanlab «Saqlash» ni bosing.</p>'
+    +(d.items.length?d.items.map((x,i)=>'<button type="button" class="vdLes" onclick="vdTplUse('+i+')"><span class="vdNum">📝</span><span class="vdLesMid"><b>'+vdE(x.title)+'</b><small>'+x.n+' ta savol • g‘azal har savolda ko‘rinadi</small></span></button>').join(''):'<p class="vdEmpty">Tayyor test yo‘q.</p>');
+}
+function vdTplUse(i){ const x=(VD.tpls||[])[i]; if(x) vdTaskForm(0,x.task); }
 async function vdTaskPub(id,v){ await vdApi('/api/vd/admin/task_pub',{id,published:!!v}); vdAdmTasks(); }
 async function vdTaskDel(id){ if(!confirm('Topshiriq va barcha natijalari o‘chiriladi. Davom etasizmi?')) return; const d=await vdApi('/api/vd/admin/task_del',{id}); if(!d.ok) notify(d.error||'Xatolik'); vdAdmTasks(); }
 
-function vdTaskForm(id){
-  const T=id?VD.tasks.find(x=>x.id===id):null; VD.tEdit=id||0;
+function vdTaskForm(id,preset){
+  const T=id?VD.tasks.find(x=>x.id===id):(preset||null); VD.tEdit=id||0;
   VD.tq=(T?T.items:[]).map(q=>q.type==='open'?{type:'open',q:q.q,answer:q.answer||''}:{type:'closed',q:q.q,options:q.options.slice(),correct:q.correct});
-  const gs=VD.groups.map(g=>'<option value="'+g.id+'"'+((T?T.group_id:VD.gid)===g.id?' selected':'')+'>'+vdE(g.name)+'</option>').join('');
+  const gs=VD.groups.map(g=>'<option value="'+g.id+'"'+((T&&T.group_id||VD.gid)===g.id?' selected':'')+'>'+vdE(g.name)+'</option>').join('');
   $('vdAdm').innerHTML='<button class="back" type="button" onclick="vdAdminRender()">‹ Orqaga</button><h3>'+(T?'✏️ Maxsus topshiriqni tahrirlash':'⭐ Yangi maxsus topshiriq')+'</h3><div class="vdForm">'
     +'<label>Guruh</label><select id="tfGroup">'+gs+'</select>'
     +'<label>Nomi</label><input id="tfTitle" maxlength="120" placeholder="Masalan: Yakuniy nazorat" value="'+vdE(T?T.title:'')+'">'
     +'<label>Izoh (ixtiyoriy)</label><textarea id="tfDescr" rows="2" maxlength="1000" placeholder="O‘quvchiga ko‘rsatma">'+vdE(T?T.descr:'')+'</textarea>'
+    +'<label>Umumiy matn (ixtiyoriy) — masalan g‘azal; HAR SAVOLDA to‘liq ko‘rinadi</label><textarea id="tfPassage" rows="6" maxlength="4000" placeholder="G‘azal yoki o‘qish matni">'+vdE(T?T.passage||'':'')+'</textarea>'
+    +'<label>Lug‘at (ixtiyoriy)</label><textarea id="tfGloss" rows="2" maxlength="1500" placeholder="Shohid — guvoh • Ashk — ko‘zyosh">'+vdE(T?T.glossary||'':'')+'</textarea>'
     +'<label>Yopiq testdan o‘tish bali (%)</label><input id="tfPass" type="number" min="1" max="100" inputmode="numeric" value="'+(T?T.pass_pct:60)+'">'
     +'<label>Necha marta topshirish mumkin</label><select id="tfAtt">'+[[1,'1 marta'],[2,'2 marta'],[3,'3 marta'],[5,'5 marta'],[0,'Cheklanmagan']].map(a=>'<option value="'+a[0]+'"'+((T?T.max_attempts:1)===a[0]?' selected':'')+'>'+a[1]+'</option>').join('')+'</select>'
     +'<label>Savollar</label><div id="tfQs"></div>'
@@ -538,7 +549,7 @@ function vdTqImportOpen(){
 }
 async function vdTaskSave(){
   vdTqCollect();
-  const body={id:VD.tEdit||0,group_id:parseInt($('tfGroup').value,10)||0,title:$('tfTitle').value,descr:$('tfDescr').value,pass_pct:parseInt($('tfPass').value,10)||60,max_attempts:parseInt($('tfAtt').value,10),published:$('tfPub').checked,items:VD.tq};
+  const body={id:VD.tEdit||0,group_id:parseInt($('tfGroup').value,10)||0,title:$('tfTitle').value,descr:$('tfDescr').value,pass_pct:parseInt($('tfPass').value,10)||60,max_attempts:parseInt($('tfAtt').value,10),published:$('tfPub').checked,passage:$('tfPassage').value,glossary:$('tfGloss').value,items:VD.tq};
   const b=$('tfSave'); b.disabled=true; const d=await vdApi('/api/vd/admin/task_save',body); b.disabled=false;
   if(!d.ok){ notify(d.error||'Saqlab bo‘lmadi'); return; }
   vdToast('✅ Saqlandi'); VD.gid=body.group_id; await vdRefreshGroups(); vdAdminRender();

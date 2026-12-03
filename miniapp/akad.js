@@ -65,6 +65,7 @@
       (s.access ? '<p class="muted">✅ ' + (s.admin ? 'Admin kirishi' : 'Obuna faol: ' + esc(s.until) + ' gacha (' + s.days_left + ' kun)') + ' • bugungi savollar qoldig‘i: ' + (s.admin ? '∞' : s.left_today) + '</p>' : '') +
       '<button class="akCard" onclick="akadTabHome()"><div class="akRow"><b>📖 G‘azal tabdili</b><span class="akTag' + (s.access ? '' : ' pro') + '">' + (s.access ? s.tab_total + ' bayt' : '1 namuna bepul') + '</span></div><div class="muted" style="margin-top:6px">Qoidani toping, baytni tabdil qiling, AI xatoni qoida bo‘yicha tushuntiradi.</div></button>' +
       '<button class="akCard" onclick="akadSanHome()"><div class="akRow"><b>✨ She’riy san’atlar</b><span class="akTag' + (s.access ? '' : ' pro') + '">' + (s.access ? s.total + ' savol' : '1 namuna bepul') + '</span></div><div class="muted" style="margin-top:6px">Nazariya kartalari va amaliy baytlar: ajratilgan so‘zdan san’atni aniqlang.</div></button>' +
+      (s.gtest_n ? '<button class="akCard" onclick="akadGtHome()"><div class="akRow"><b>📝 Namunaviy g‘azal testlari</b><span class="akTag' + (s.access ? '' : ' pro') + '">' + s.gtest_n + ' savol</span></div><div class="muted" style="margin-top:6px">To‘liq g‘azal va lug‘at bilan: har savolda g‘azal ko‘z oldingizda turadi.</div></button>' : '') +
       (s.admin ? '<button class="akCard" onclick="akadAdmin()"><b>🛠 Muharrir (admin)</b><div class="muted">Savol va ma’lumot qo‘shish, xatoni tuzatish, o‘chirish — shu yerning o‘zida.</div></button>' : '') + payBox();
   }
   window.akadHome = home;
@@ -82,6 +83,47 @@
     const d = await req('/api/akad/theory'); if (!d.ok) { root().innerHTML = '<div class="result">' + esc(d.error || 'Xatolik') + '</div>'; return; }
     root().innerHTML = '<button class="back" onclick="akadSanHome()">‹ She’riy san’atlar</button><h2>📘 Nazariya</h2>' +
       d.items.map(x => '<div class="word ' + (x.locked ? 'akLock' : '') + '" style="margin-bottom:8px"><strong>' + (x.locked ? '🔒 ' : '') + esc(x.art) + '</strong>' + (x.locked ? '<div class="muted">Obuna bilan ochiladi</div>' : '<div class="muted" style="color:#0d2b22">' + esc(x.text) + '</div>') + (ST.admin ? '<button class="akSm" data-id="' + esc(x.art) + '" onclick="akadEditArt(this.dataset.id, akadTheory)">✏️ Tuzatish (admin)</button>' : '') + '</div>').join('') + (ST.admin ? '<button class="primaryAction" onclick="akadEditArt(\'\', akadTheory)">➕ Yangi san’at (admin)</button>' : '') + payBox();
+  };
+  // ------------------------------------------------ v135: NAMUNAVIY G'AZAL TESTLARI
+  let GT = null;
+  const fmtQ = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');   // **qalin** belgisi
+  function gazalBox(g) {   // g‘azal to‘liq: har bayt raqami bilan
+    return '<div class="gzBox"><div class="gzH">G‘azal</div>' + g.gazal.map((b, i) => { const ls = String(b).split('\n'); return '<div class="gzB"><span class="gzN">' + (i + 1) + '.</span><span>' + esc(ls[0]) + (ls[1] ? '<br>' + esc(ls[1]) : '') + '</span></div>'; }).join('') +
+      '<div class="gzL"><b>Lug‘at:</b> ' + (g.lugat || []).map(p => '<span><i>' + esc(p[0]) + '</i> — ' + esc(p[1]) + '</span>').join('') + '</div></div>';
+  }
+  window.akadGtHome = async function () {
+    root().innerHTML = '<div class="word">⏳ Yuklanmoqda...</div>';
+    const d = await req('/api/akad/gtest/list'); if (!d.ok) { root().innerHTML = '<button class="back" onclick="akadHome()">‹ Mumtoz tahlil maktabi</button><div class="result">' + esc(d.error || 'Xatolik') + '</div>'; return; }
+    root().innerHTML = '<button class="back" onclick="akadHome()">‹ Mumtoz tahlil maktabi</button><h2>📝 Namunaviy g‘azal testlari</h2><p class="muted">' + esc(d.manba) + '</p>' +
+      d.items.map(v => '<button class="akCard" onclick="' + (v.locked ? 'akadPay()' : 'akadGt(\'' + v.id + '\')') + '"><div class="akRow"><b>' + (v.locked ? '🔒 ' : '') + esc(v.nom) + '</b><span class="akTag' + (v.locked ? ' pro' : '') + '">' + v.n + ' savol' + (v.done ? ' • ' + v.right + '/' + v.n : '') + '</span></div><div class="muted" style="margin-top:6px">' + (v.locked ? 'Obuna bilan ochiladi' : 'G‘azal, lug‘at va ' + v.n + ' ta test savoli') + '</div></button>').join('') + payBox();
+  };
+  window.akadGt = async function (vid) {
+    root().innerHTML = '<div class="word">⏳ Yuklanmoqda...</div>';
+    const d = await req('/api/akad/gtest/get?id=' + encodeURIComponent(vid));
+    if (d.need_pay) { root().innerHTML = '<button class="back" onclick="akadGtHome()">‹ G‘azal testlari</button><div class="result"><h3>🔒 Obuna kerak</h3></div>' + payBox(); return; }
+    if (!d.ok) { root().innerHTML = '<button class="back" onclick="akadGtHome()">‹ G‘azal testlari</button><div class="result">' + esc(d.error || 'Xatolik') + '</div>'; return; }
+    GT = { d, ans: {} }; if (d.wm) { ST.wm = d.wm; watermark(); }
+    const box = gazalBox(d);
+    root().innerHTML = '<button class="back" onclick="akadGtHome()">‹ G‘azal testlari</button><h2>📝 ' + esc(d.nom) + '</h2><div id="gtScore" class="muted"></div>' +
+      d.savollar.map((q, qi) => '<div class="gzQ" id="gq_' + qi + '">' + box + '<div class="gzQt"><b>' + (qi + 1) + '.</b> ' + fmtQ(q.q).replace(/\n/g, '<br>') + '</div><div class="gzOpts">' +
+        q.opts.map((o, i) => '<button class="akOpt" id="go_' + qi + '_' + i + '" onclick="akadGtPick(' + qi + ',' + i + ')">' + 'ABCD'[i] + ') ' + esc(o) + '</button>').join('') + '</div><div id="gf_' + qi + '"></div></div>').join('') +
+      '<div id="gtEnd"></div>';
+    gtScore();
+  };
+  function gtScore() {
+    const a = GT.ans, n = GT.d.savollar.length, done = Object.keys(a).length, right = Object.values(a).filter(x => x).length; const el = $('gtScore');
+    if (el) el.textContent = 'Javob berildi: ' + done + ' / ' + n + ' • to‘g‘ri: ' + right;
+    if (done === n && $('gtEnd')) $('gtEnd').innerHTML = '<div class="akFb ' + (right === n ? 'ok' : (right >= Math.ceil(n * 0.6) ? 'ok' : 'bad')) + '"><b>Natija: ' + right + ' / ' + n + '</b></div><button class="primaryAction" onclick="akadGt(\'' + GT.d.id + '\')">🔁 Qaytadan ishlash</button><button class="akSm" onclick="akadGtHome()">‹ Variantlar</button>';
+  }
+  window.akadGtPick = async function (qi, oi) {
+    if (!GT || GT.ans[qi] !== undefined) return; const q = GT.d.savollar[qi]; GT.ans[qi] = null;
+    const r = await req('/api/akad/gtest/answer', { qid: q.id, choice: 'ABCD'[oi] });
+    if (!r.ok) { delete GT.ans[qi]; notify(r.error || 'Xatolik'); return; }
+    const ri = 'ABCD'.indexOf(r.right);
+    q.opts.forEach((o, i) => { const b = $('go_' + qi + '_' + i); if (!b) return; b.disabled = true; if (i === ri) b.classList.add('ok'); else if (i === oi) b.classList.add('bad'); });
+    GT.ans[qi] = !!r.correct;
+    $('gf_' + qi).innerHTML = '<div class="akFb ' + (r.correct ? 'ok' : 'bad') + '"><b>' + (r.correct ? '✅ To‘g‘ri' : '❌ To‘g‘ri javob: ' + r.right + ') ' + esc(r.right_text)) + '</b></div>';
+    gtScore();
   };
   function mark(verse, marks) {
     let t = esc(verse);
