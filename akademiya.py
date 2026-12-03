@@ -54,6 +54,10 @@ _SEED_SAN = copy.deepcopy(SAN); _SEED_TAB = copy.deepcopy(TAB)   # v124: asl (fa
 SQ = {q["id"]: q for q in SAN["savollar"]}
 TQ = {q["id"]: q for q in TAB["savollar"]}
 RULES = {str(r["id"]): r for r in TAB["qoidalar"]}
+try: GT = _load("akad_gtest.json")      # v135: «Namunaviy g'azal testlari» (g'azal + lug'at + savollar; har savolda g'azal to'liq ko'rinadi)
+except Exception: log.exception("akad gtest"); GT = {"variantlar": [], "free_id": "", "manba": ""}
+GV = {v["id"]: v for v in GT["variantlar"]}
+GQ = {q["id"]: (v, q) for v in GT["variantlar"] for q in v["savollar"]}
 
 
 def _now(): return datetime.utcnow().replace(microsecond=0)
@@ -195,7 +199,7 @@ def state(uid, admin):
         lessons.setdefault(q["dars"], {"dars": q["dars"], "nom": q["dars_nom"], "n": 0})["n"] += 1
     return {"ok": True, "visible": True, "open": op, "title": TITLE, "access": acc, "admin": bool(admin), "price": PRICE, "days": DAYS,
             "until": until.strftime("%d.%m.%Y") if until else "", "days_left": max(0, (until - _now()).days) if until else 0,
-            "wm": _wm(uid), "done": int(done[0] or 0), "right": int(done[1] or 0), "total": len(SQ), "tab_total": len(TQ), "tab_rules": len(TAB["qoidalar"]),
+            "wm": _wm(uid), "done": int(done[0] or 0), "right": int(done[1] or 0), "total": len(SQ), "tab_total": len(TQ), "tab_rules": len(TAB["qoidalar"]), "gtest_n": sum(len(v["savollar"]) for v in GT["variantlar"]),
             "lessons": sorted(lessons.values(), key=lambda x: x["dars"]), "free_qid": SAN.get("free_qid"), "free_tab": TAB.get("free_id"),
             "left_today": max(0, DAILY - _used(uid, "serve")) if uid else 0}
 
@@ -238,6 +242,40 @@ def san_answer(uid, admin, qid, choice):
     with db() as c:
         c.execute("INSERT INTO akad_prog(user_id,qid,ok,at) VALUES(?,?,?,?) ON CONFLICT(user_id,qid) DO UPDATE SET ok=excluded.ok, at=excluded.at", (int(uid), qid, 1 if ok else 0, _iso(_now()))); c.commit()
     return 200, {"ok": True, "correct": ok, "right": right, "qoida": SAN["qoidalar"].get(right, ""), "izoh": q.get("izoh", ""), "tanlangan_qoida": SAN["qoidalar"].get(match_art(choice) or "", "") if not ok else ""}
+
+
+# ------------------------------------------------------------ v135: namunaviy g'azal testlari
+def gtest_list(uid, admin):
+    acc = has_access(uid, admin); free = GT.get("free_id") or ""
+    with db() as c:
+        prog = {r[0]: r[1] for r in c.execute("SELECT qid, ok FROM akad_prog WHERE user_id=? AND qid LIKE 'gt:%'", (int(uid),)).fetchall()} if uid else {}
+    items = []
+    for v in GT["variantlar"]:
+        k = ["gt:" + q["id"] for q in v["savollar"]]
+        items.append({"id": v["id"], "nom": v["nom"], "n": len(k), "done": sum(1 for x in k if x in prog), "right": sum(1 for x in k if prog.get(x) == 1),
+                      "locked": not (acc or v["id"] == free)})
+    return {"ok": True, "access": acc, "manba": GT.get("manba", ""), "items": items}
+
+
+def gtest_get(uid, admin, vid):
+    v = GV.get(str(vid or ""))
+    if not v: return 404, {"ok": False, "error": "Variant topilmadi."}
+    if not (has_access(uid, admin) or v["id"] == (GT.get("free_id") or "")): return _need_pay()
+    return 200, {"ok": True, "id": v["id"], "nom": v["nom"], "manba": GT.get("manba", ""), "gazal": v["gazal"], "lugat": v["lugat"], "wm": _wm(uid),
+                 "savollar": [{"id": q["id"], "q": q["q"], "opts": q["opts"]} for q in v["savollar"]]}   # to'g'ri javob yuborilmaydi
+
+
+def gtest_answer(uid, admin, qid, choice):
+    vq = GQ.get(str(qid or ""))
+    if not vq: return 404, {"ok": False, "error": "Savol topilmadi."}
+    v, q = vq
+    if not (has_access(uid, admin) or v["id"] == (GT.get("free_id") or "")): return _need_pay()
+    ch = str(choice or "").strip().upper()[:1]
+    if ch not in "ABCD"[:len(q["opts"])] or not ch: return 400, {"ok": False, "error": "Javob variantini tanlang."}
+    ok = (ch == q["javob"])
+    with db() as c:
+        c.execute("INSERT INTO akad_prog(user_id,qid,ok,at) VALUES(?,?,?,?) ON CONFLICT(user_id,qid) DO UPDATE SET ok=excluded.ok, at=excluded.at", (int(uid), "gt:" + q["id"], 1 if ok else 0, _iso(_now()))); c.commit()
+    return 200, {"ok": True, "correct": ok, "right": q["javob"], "right_text": q["opts"]["ABCD".index(q["javob"])]}
 
 
 # ------------------------------------------------------------ tabdil
@@ -591,6 +629,8 @@ def api_get(path, uid, admin, query=None):
         try: d = int(g("dars", "0") or 0)
         except Exception: d = 0
         return san_next(uid, admin, d)
+    if p == "/api/akad/gtest/list": return 200, gtest_list(uid, admin)
+    if p == "/api/akad/gtest/get": return gtest_get(uid, admin, g("id"))
     if p == "/api/akad/tab/rules": return 200, tab_rules(uid, admin)
     if p == "/api/akad/tab/next": return tab_next(uid, admin)
     if p == "/api/akad/admin/content":
@@ -609,6 +649,7 @@ def api_post(path, body, uid, admin):
     if not isinstance(body, dict): return 400, {"ok": False, "error": "Noto‘g‘ri so‘rov."}
     if not (is_open() or admin): return 404, {"ok": False, "error": "Bo‘lim hozircha jarayonda."}
     if p == "/api/akad/san/answer": return san_answer(uid, admin, body.get("qid"), body.get("choice"))
+    if p == "/api/akad/gtest/answer": return gtest_answer(uid, admin, body.get("qid"), body.get("choice"))
     if p == "/api/akad/tab/rule": return tab_rule(uid, admin, str(body.get("id")), body.get("choice"))
     if p == "/api/akad/tab/check": return tab_check(uid, admin, str(body.get("id")), body.get("text"))
     if p == "/api/akad/flag": return 200, flag(uid, body.get("qid"), body.get("text"))

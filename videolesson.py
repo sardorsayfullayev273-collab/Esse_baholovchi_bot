@@ -12,6 +12,7 @@
   videoga bog'liq bo'lmagan yopiq (variantli) va ochiq (matnli) savollar; kim, qachon kirdi, qachon topshirdi, natijasi — hammasi admin ko'rinishida.
 Hamma API: POST /api/vd/...   (Telegram imzosi bot-1-1.py da tekshiriladi)."""
 import hashlib, hmac, json, logging, math, re, secrets, time
+from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from national_certificate import db, now
 
@@ -102,6 +103,9 @@ def init():
             started_at TEXT, at TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS vd_tsub_i ON vd_tsub(task_id, student_id);
         ''')
+        for col in ('passage', 'glossary'):   # v135: umumiy matn (masalan g'azal) — har savolda ko'rinadi + lug'at
+            if col not in [r[1] for r in c.execute('PRAGMA table_info(vd_task)').fetchall()]:
+                c.execute("ALTER TABLE vd_task ADD COLUMN %s TEXT NOT NULL DEFAULT ''" % col)
         # v135: parolni admin ko'rishi uchun (eski bazada ustun yo'q bo'lsa qo'shiladi; eski o'quvchilarda bo'sh qoladi)
         if 'pw_plain' not in [r[1] for r in c.execute('PRAGMA table_info(vd_student)').fetchall()]:
             c.execute("ALTER TABLE vd_student ADD COLUMN pw_plain TEXT NOT NULL DEFAULT ''")
@@ -705,6 +709,7 @@ def task_save(d, tid=None):
     except Exception: ma = 1
     ma = ma if ma in (0, 1, 2, 3, 5) else 1
     descr = str(d.get('descr') or '').strip()[:1000]
+    passage = str(d.get('passage') or '').replace('\r', '').strip()[:4000]; glossary = str(d.get('glossary') or '').replace('\r', '').strip()[:1500]
     with db() as c:
         if not c.execute('SELECT 1 FROM vd_group WHERE id=?', (int(d.get('group_id') or 0),)).fetchone(): raise ApiErr(400, 'Guruhni tanlang.')
         gid = int(d['group_id']); pub = 1 if d.get('published', True) else 0; ts = _iso()
@@ -712,12 +717,27 @@ def task_save(d, tid=None):
         if tid:
             old = _row(c, 'SELECT * FROM vd_task WHERE id=?', (int(tid),))
             if not old: raise ApiErr(404, 'Topshiriq topshiriqlar ro‘yxatida topilmadi.')
-            c.execute('UPDATE vd_task SET group_id=?,title=?,descr=?,items_json=?,pass_pct=?,max_attempts=?,published=?,updated_at=? WHERE id=?',
-                      (gid, title, descr, js, pp, ma, pub, ts, int(tid)))
+            c.execute('UPDATE vd_task SET group_id=?,title=?,descr=?,items_json=?,pass_pct=?,max_attempts=?,published=?,updated_at=?,passage=?,glossary=? WHERE id=?',
+                      (gid, title, descr, js, pp, ma, pub, ts, passage, glossary, int(tid)))
             return int(tid)
         pos = c.execute('SELECT COALESCE(MAX(pos),0)+1 FROM vd_task WHERE group_id=?', (gid,)).fetchone()[0]
-        return c.execute('INSERT INTO vd_task(group_id,title,descr,items_json,pass_pct,max_attempts,published,pos,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                         (gid, title, descr, js, pp, ma, pub, pos, ts, ts)).lastrowid
+        return c.execute('INSERT INTO vd_task(group_id,title,descr,items_json,pass_pct,max_attempts,published,pos,created_at,updated_at,passage,glossary) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+                         (gid, title, descr, js, pp, ma, pub, pos, ts, ts, passage, glossary)).lastrowid
+
+
+def task_templates():
+    """Admin: tayyor testlar (Mumtoz tahlil maktabidagi «Namunaviy g'azal testlari») — formani to'ldirib beradi; guruhni admin tanlaydi."""
+    try: raw = json.loads(Path(__file__).with_name('akad_gtest.json').read_text(encoding='utf-8'))
+    except Exception: return []
+    out = []
+    for v in raw.get('variantlar', []):
+        items = [{'type': 'closed', 'q': q['q'], 'options': q['opts'], 'correct': 'ABCD'.index(q['javob'])} for q in v['savollar']]
+        gz = '\n\n'.join('%d. %s' % (i + 1, b.replace('\n', '\n    ')) for i, b in enumerate(v['gazal']))
+        lg = ' • '.join('%s — %s' % (a, b) for a, b in v.get('lugat', []))
+        out.append({'key': v['id'], 'title': 'Namunaviy g‘azal testlari — ' + v['nom'], 'n': len(items), 'task': {
+            'title': 'Namunaviy g‘azal testlari — ' + v['nom'], 'descr': raw.get('manba', ''), 'passage': gz, 'glossary': lg,
+            'pass_pct': 60, 'max_attempts': 0, 'published': True, 'items': items}})
+    return out
 
 
 def task_publish(tid, v):
@@ -736,7 +756,7 @@ def tasks_admin(gid=None):
         out = []
         for r in rows:
             items = _items(r)
-            out.append({'id': r['id'], 'group_id': r['group_id'], 'title': r['title'], 'descr': r['descr'], 'items': items, 'pass_pct': r['pass_pct'],
+            out.append({'id': r['id'], 'group_id': r['group_id'], 'title': r['title'], 'descr': r['descr'], 'passage': r['passage'], 'glossary': r['glossary'], 'items': items, 'pass_pct': r['pass_pct'],
                         'max_attempts': r['max_attempts'], 'published': bool(r['published']),
                         'closed_n': sum(1 for x in items if x.get('type') != 'open'), 'open_n': sum(1 for x in items if x.get('type') == 'open'),
                         'opened': c.execute('SELECT COUNT(*) FROM vd_tprog WHERE task_id=?', (r['id'],)).fetchone()[0],
@@ -792,8 +812,8 @@ def stask_begin(s, admin, tid):
         t = _t_get(c, tid); _t_access(c, s, admin, t)
         items = _items(t)
         if admin:
-            return {'id': t['id'], 'title': t['title'], 'descr': t['descr'], 'pass_pct': t['pass_pct'], 'max_attempts': t['max_attempts'], 'admin': True,
-                    'items': items}
+            return {'id': t['id'], 'title': t['title'], 'descr': t['descr'], 'passage': t['passage'], 'glossary': t['glossary'], 'pass_pct': t['pass_pct'],
+                    'max_attempts': t['max_attempts'], 'admin': True, 'items': items}
         nowi = _iso(); first = False
         pr = _row(c, 'SELECT * FROM vd_tprog WHERE student_id=? AND task_id=?', (s['id'], t['id']))
         last_sub = c.execute('SELECT MAX(at) FROM vd_tsub WHERE student_id=? AND task_id=?', (s['id'], t['id'])).fetchone()[0]
@@ -811,7 +831,7 @@ def stask_begin(s, admin, tid):
         st, att, best = _t_state(c, s['id'], t['id'])
         last = _row(c, 'SELECT * FROM vd_tsub WHERE student_id=? AND task_id=? ORDER BY id DESC', (s['id'], t['id']))
         can = _t_can_submit(t, att, st)
-        out = {'id': t['id'], 'title': t['title'], 'descr': t['descr'], 'pass_pct': t['pass_pct'], 'max_attempts': t['max_attempts'], 'attempts': att,
+        out = {'id': t['id'], 'title': t['title'], 'descr': t['descr'], 'passage': t['passage'], 'glossary': t['glossary'], 'pass_pct': t['pass_pct'], 'max_attempts': t['max_attempts'], 'attempts': att,
                'state': st, 'can_submit': can,
                'items': [({'type': 'open', 'q': x['q']} if x.get('type') == 'open' else {'type': 'closed', 'q': x['q'], 'options': x['options']}) for x in items]}
         if last:
@@ -1009,6 +1029,7 @@ def _route(p, b, uid, admin):
     if a == 'student_edit':
         student_edit(_i(b.get('id')), b.get('name'), b.get('group_id'), (bool(b['active']) if 'active' in b else None), b.get('login')); return {'ok': True}
     if a == 'student_setpw': return {'ok': True, 'cred': student_setpw(_i(b.get('id')), b.get('password'))}
+    if a == 'templates': return {'ok': True, 'items': task_templates()}
     if a == 'task_save': return {'ok': True, 'id': task_save(b, _i(b.get('id')) or None)}
     if a == 'task_pub': task_publish(_i(b.get('id')), bool(b.get('published'))); return {'ok': True}
     if a == 'task_del': task_del(_i(b.get('id'))); return {'ok': True}
