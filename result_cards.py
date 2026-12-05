@@ -309,7 +309,7 @@ def slide_plan(t, style, data, n, N):
         y += h + 14
     d.rounded_rectangle((60, H - 290, W - 60, H - 140), radius=30, fill=t["accent"])
     d.text((W // 2, H - 236), "Natijani yaxshilashga tayyormisiz?", font=F(32, "b"), fill=t["onaccent"], anchor="mm")
-    d.text((W // 2, H - 184), "Yangi esse yuboring — har kuni bepul tekshiruv bor", font=F(24),
+    d.text((W // 2, H - 184), "Tuzatilgan esseni qayta tekshirtiring — o‘sishni ko‘ring", font=F(24),
            fill=t["onaccent"], anchor="mm")
     _footer(d, t)
     return img

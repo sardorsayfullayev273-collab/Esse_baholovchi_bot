@@ -94,6 +94,10 @@ try:
 except Exception:
     ta_ = None
 try:
+    import essay_promo as ep_   # v137: bepul esse natijasidan keyin to'lovga undovchi rasm + hammaga +1 bepul tekshiruv aksiyasi
+except Exception:
+    ep_ = None
+try:
     import guide_v134 as gd_   # v134: yo'riqnoma (tanishuv) + mavjud foydalanuvchilarga xavfsiz yangilanish
 except Exception:
     gd_ = None
@@ -160,7 +164,7 @@ MAX_IMAGE_FILE_MB = float(os.getenv("MAX_IMAGE_FILE_MB", "12")) # rasm-fayl hajm
 MAX_IMAGE_SIDE = int(os.getenv("MAX_IMAGE_SIDE", "1280"))       # rasmning uzun tomoni (px)
 GROWTH_DAYS = 30
 REQUIRED_CHANNEL_URL = os.getenv("REQUIRED_CHANNEL_URL", "https://t.me/milliysertifikat_ona_tili1")
-APP_VERSION = "v136"
+APP_VERSION = "v137"
 MOCK_CERT_LEVELS = tuple(x.strip() for x in os.getenv("MOCK_CERT_LEVELS", "B+,A,A+").split(",") if x.strip())   # v79: mockda sertifikat faqat shu darajalarga
 MINIAPP_URL = os.getenv("MINIAPP_URL", "")
 BOT_USERNAME = os.getenv("BOT_USERNAME", "").lstrip("@").strip()  # post_init da avtomatik aniqlanadi
@@ -954,6 +958,72 @@ async def evaluation_method_callback(update, context):
         await expert_offer_flow(query.message, query.from_user.id)
         return
 
+async def send_essay_upsell(message, uid):
+    """Bepul (va pullik) tekshiruv tugagan foydalanuvchiga natijadan keyin alohida chiroyli rasm-xabar. 24 soatda 1 marta. True — yuborildi."""
+    try:
+        if ep_ is None or int(uid) == int(ADMIN_ID): return False
+        st = mx.quota_status(uid, "essay", FREE_ESSAY_DAILY)
+        if st["free_left"] > 0 or st["credits"] > 0 or st.get("pass_until"): return False
+        if not ep_.upsell_due(uid): return False
+        pk = next((p for p in mp.packs_for(uid, "essay") if int(p.get("size", 0)) == 1 and not p.get("days")), None)
+        price = int((pk or {}).get("uzs") or mp.PACKS["p1"]["uzs"]); old = int((pk or {}).get("old_uzs") or 0); disc = int((pk or {}).get("discount") or 0)
+        offer = ""
+        try: offer = offer_line(uid) or ""
+        except Exception: offer = ""
+        cap = ep_.upsell_caption(price, old, disc, offer, auto_guide=bool(ep_.guide_get()))
+        kb = pack_keyboard("essay", uid)
+        try:
+            img = await asyncio.to_thread(ep_.make_upsell_card, price, old, disc)
+            await message.reply_photo(photo=img, caption=cap, parse_mode="HTML", reply_markup=kb)
+        except Exception:
+            logger.exception("upsell rasm")
+            await message.reply_text(cap, parse_mode="HTML", reply_markup=kb)
+        ep_.upsell_mark(uid); return True
+    except Exception:
+        logger.exception("upsell"); return False
+
+async def send_essay_guide(bot, uid, force=False):
+    """Admin yuklagan esse qo'llanmasini foydalanuvchiga yuboradi (har kimga bir marta; force — qayta)."""
+    if ep_ is None: return False
+    g = ep_.guide_get()
+    if not g or (not force and ep_.guide_was_sent(uid)): return False
+    try:
+        await bot.send_document(int(uid), g[0], caption=ep_.GUIDE_CAPTION, parse_mode="HTML", protect_content=True)
+    except Exception:
+        logger.exception("send_essay_guide uid=%s", uid)
+        try: await bot.send_message(ADMIN_ID, f"⚠️ Esse qo‘llanmasi {uid} ga yuborilmadi (bloklagan bo‘lishi mumkin). Qo‘lda: /qollanma yubor {uid}")
+        except Exception: pass
+        return False
+    ep_.guide_mark(uid); return True
+
+async def qollanma_cmd(update, context):
+    m = update.message
+    if m is None or int(update.effective_user.id) != int(ADMIN_ID) or ep_ is None: return
+    doc = m.document or (m.reply_to_message.document if (m.reply_to_message and m.reply_to_message.document) else None)
+    if doc:
+        await asyncio.to_thread(ep_.guide_set, doc.file_id, doc.file_name or "qollanma")
+        await m.reply_text(f"✅ Qo‘llanma saqlandi: {doc.file_name or 'fayl'}\nEndi esse paketi sotib olgan har bir foydalanuvchiga to‘lov tasdiqlangach avtomatik yuboriladi.\nSinash: /qollanma test"); return
+    a = [x.lower() for x in (context.args or [])]
+    if a[:1] == ["test"]:
+        ok = await send_essay_guide(context.bot, update.effective_user.id, force=True)
+        await m.reply_text("✅ Sizga yuborildi." if ok else "❌ Qo‘llanma yuklanmagan yoki yuborib bo‘lmadi."); return
+    if a[:1] == ["yubor"] and len(a) > 1 and a[1].isdigit():
+        ok = await send_essay_guide(context.bot, int(a[1]), force=True)
+        await m.reply_text("✅ Yuborildi." if ok else "❌ Yuborib bo‘lmadi."); return
+    if a[:1] == ["ochir"]:
+        await asyncio.to_thread(ep_.guide_clear); await m.reply_text("🗑 Qo‘llanma olib tashlandi."); return
+    await m.reply_text(await asyncio.to_thread(ep_.guide_status))
+
+async def yana_bepul_cmd(update, context):
+    if int(update.effective_user.id) != int(ADMIN_ID) or ep_ is None: return
+    txt = await asyncio.to_thread(ep_.admin, list(context.args or []))
+    await update.message.reply_text(txt)
+
+async def fb_go_cb(update, context):
+    q = update.callback_query; await q.answer()
+    context.user_data.clear(); context.user_data["stage"] = "topic"
+    await q.message.reply_text(essay_free_warning(q.from_user.id) + "📝 Esse mavzusi/vaziyatini yuboring.", reply_markup=MAIN_KEYBOARD)
+
 async def result_format_callback(update, context):
     query = update.callback_query
     await query.answer()
@@ -969,7 +1039,8 @@ async def result_format_callback(update, context):
     await query.message.reply_text("⏳ Natija tayyorlanmoqda...", reply_markup=MAIN_KEYBOARD)
     try:
         await send_result_gated(query.message, result, mode, query.from_user.id)
-        if miniapp_web_url():
+        _ups = await send_essay_upsell(query.message, query.from_user.id)   # v137: bepul tugagan bo'lsa — «yana bitta esse + ekspert qo'llanma»
+        if miniapp_web_url() and not _ups:
             await query.message.reply_text("🎓 Milliy sertifikat testini ham ishlashingiz mumkin:", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🎓 Milliy sertifikat", web_app=WebAppInfo(url=miniapp_web_url()))]]))
     except Exception:
         logger.exception("result format send error")
@@ -1106,7 +1177,7 @@ def essay_free_warning(uid):
     try: st = mx.quota_status(uid, "essay", FREE_ESSAY_DAILY)
     except Exception: return ""
     if st["free_left"] > 0:
-        t = f"🎁 Sizda {st['free_left']}/{FREE_ESSAY_DAILY} ta BEPUL esse tekshiruvi bor.\n"
+        t = f"🎁 Sizda {st['free_left']}/{max(FREE_ESSAY_DAILY, st['free_left'])} ta BEPUL esse tekshiruvi bor.\n"
         if st["free_left"] == 1:
             t += "✅ Bepul tekshiruv TO‘LIQ: ball, barcha xatolar va ularning izohi ko‘rsatiladi. Tuzatilgan esseni qayta tekshirish paketga kiradi.\n"
         return t + "\n"
@@ -1326,7 +1397,7 @@ async def balance_cmd(update, context):
     e = mx.quota_status(uid, "essay", FREE_ESSAY_DAILY); t = mx.quota_status(uid, "tool", ai_limit_for(uid))
     await update.message.reply_text(
         "💼 HISOBIM\n\n"
-        f"✍️ Esse tekshirish: bepul {e['free_left']}/{FREE_ESSAY_DAILY} qoldi • pullik {e['credits']} ta\n"
+        f"✍️ Esse tekshirish: bepul {e['free_left']}/{max(FREE_ESSAY_DAILY, e['free_left'])} qoldi • pullik {e['credits']} ta\n"
         + (f"🗓 7 kunlik paket: bugun {e['pass_left']}/{mp.PASS_DAILY_CAP} qoldi\n" if e.get('pass_until') else "") +
         f"🧠 Esse mashqi/dalil: bugun bepul {t['free_left']}/{ai_limit_for(uid)} qoldi • pullik {t['credits']} ta\n\n"
         f"💳 Paketlar: /paket  •  🌟 Premium: /premium  •  🎁 Do‘st taklif qilish: /taklif",
@@ -5204,7 +5275,7 @@ async def national_essay_choice_callback(update,context):
                                  [InlineKeyboardButton("⏭ Esse‘siz (esse 0 ball hisoblanadi)",callback_data="nes_none")]])
         await q.message.reply_text("✍️ ESSE YOZISH\n\n"+(f"Mavzu: «{topic}»\n\n" if topic else "")
             +"1) Pastdagi menyudan «✍️ Esse tekshirish» tugmasini bosing.\n2) Shu mavzuni yuboring.\n3) Esse matni, rasmi yoki PDF’ini yuboring.\n4) Natija chiqqach shu xabardagi «Natijani hisoblash» tugmasini bosing.\n\n"
-            +f"🎁 Sizda {st['free_left']}/{FREE_ESSAY_DAILY} ta bepul esse tekshiruvi bor.",reply_markup=kb)
+            +f"🎁 Sizda {st['free_left']}/{max(FREE_ESSAY_DAILY, st['free_left'])} ta bepul esse tekshiruvi bor.",reply_markup=kb)
 
 async def national_submit_answer_text(update,context,text):
     session=context.user_data.get('national_session')
@@ -5956,7 +6027,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 _st,_res=ex_.api_get(self.path,uid,self._is_admin(uid)); self._json(_res,_st); return
             if self.path=='/api/me':
                 uid=self._user()
-                self._json({'ok':uid is not None,'uid':uid,'is_admin':self._is_admin(uid),'free_essay_total':FREE_ESSAY_DAILY,'free_essay_left':(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['free_left'] if uid else FREE_ESSAY_DAILY),'essay_credits':(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['credits'] if uid else 0),'essay_pass_left':((mx.quota_status(uid,'essay',FREE_ESSAY_DAILY).get('pass_left') if mx.quota_status(uid,'essay',FREE_ESSAY_DAILY).get('pass_until') else None) if uid else None),'can_create':(not TEST_CREATE_ADMIN_ONLY) or self._is_admin(uid) or g92_.is_teacher(uid),'admin_username':str(globals().get('ADMIN_USERNAME','') or '').lstrip('@'),'ai_limit':ai_limit_for(uid) if uid else 0,'ai_used':mx.ai_used(uid) if uid else 0,'ai_credits':(mx.quota_status(uid,'tool',ai_limit_for(uid))['credits'] if uid else 0),'pack_stars':mp.price_stars(uid,'tool','p3'),'pack_size':PACK_ESSAYS,'packs':mp.packs_for(uid,'tool'),'bot_username':BOT_USERNAME,'gazal_price':mp.GAZAL_GROUP_UZS,'gazal_joined':(mp.group_has(uid,'gazal') if uid else False),'version':APP_VERSION,'premium_active':bool(uid and growth_premium_active(uid)),'premium_days_left':(max(1,(growth_premium_until(uid)-datetime.now(timezone.utc)).days+1) if (uid and growth_premium_active(uid)) else 0),'auto_pay':mp.auto_pay_enabled(),'card_auto':mp.card_auto_enabled(),'exam_date':os.getenv('EXAM_DATE','').strip(),'exam_name':os.getenv('EXAM_NAME','Milliy sertifikat imtihoni').strip(),'streak':(gt_.get_streak(uid) if uid else {'current':0,'best':0,'done_today':False}),'ref_link':(ref_link(uid) if uid else ''),'channel_url':REQUIRED_CHANNEL_URL,'ref_stats':(mp.ref_stats(uid) if uid else {'invited':0,'rewarded':0,'left':0}),'ref_inviter_bonus':mp.REF_INVITER_BONUS,'ref_invitee_bonus':mp.REF_INVITEE_BONUS,**(cc_ctl.me_flags(uid,self._is_admin(uid)) if cc_ctl is not None else {})}); return
+                self._json({'ok':uid is not None,'uid':uid,'is_admin':self._is_admin(uid),'free_essay_total':max(FREE_ESSAY_DAILY,(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['free_left'] if uid else 0)),'free_essay_left':(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['free_left'] if uid else FREE_ESSAY_DAILY),'essay_credits':(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['credits'] if uid else 0),'essay_pass_left':((mx.quota_status(uid,'essay',FREE_ESSAY_DAILY).get('pass_left') if mx.quota_status(uid,'essay',FREE_ESSAY_DAILY).get('pass_until') else None) if uid else None),'can_create':(not TEST_CREATE_ADMIN_ONLY) or self._is_admin(uid) or g92_.is_teacher(uid),'admin_username':str(globals().get('ADMIN_USERNAME','') or '').lstrip('@'),'ai_limit':ai_limit_for(uid) if uid else 0,'ai_used':mx.ai_used(uid) if uid else 0,'ai_credits':(mx.quota_status(uid,'tool',ai_limit_for(uid))['credits'] if uid else 0),'pack_stars':mp.price_stars(uid,'tool','p3'),'pack_size':PACK_ESSAYS,'packs':mp.packs_for(uid,'tool'),'bot_username':BOT_USERNAME,'gazal_price':mp.GAZAL_GROUP_UZS,'gazal_joined':(mp.group_has(uid,'gazal') if uid else False),'version':APP_VERSION,'premium_active':bool(uid and growth_premium_active(uid)),'premium_days_left':(max(1,(growth_premium_until(uid)-datetime.now(timezone.utc)).days+1) if (uid and growth_premium_active(uid)) else 0),'auto_pay':mp.auto_pay_enabled(),'card_auto':mp.card_auto_enabled(),'exam_date':os.getenv('EXAM_DATE','').strip(),'exam_name':os.getenv('EXAM_NAME','Milliy sertifikat imtihoni').strip(),'streak':(gt_.get_streak(uid) if uid else {'current':0,'best':0,'done_today':False}),'ref_link':(ref_link(uid) if uid else ''),'channel_url':REQUIRED_CHANNEL_URL,'ref_stats':(mp.ref_stats(uid) if uid else {'invited':0,'rewarded':0,'left':0}),'ref_inviter_bonus':mp.REF_INVITER_BONUS,'ref_invitee_bonus':mp.REF_INVITEE_BONUS,**(cc_ctl.me_flags(uid,self._is_admin(uid)) if cc_ctl is not None else {})}); return
             if self.path=='/api/quiz/list':
                 uid=self._user() if self.headers.get('X-Init-Data') else None
                 self._json({'ok':True,'items':mx.quiz_list(uid,self._is_admin(uid))}); return
@@ -7920,6 +7991,9 @@ async def _grant_manual_order(order, context):
     if kind == "books":
         try: await _books_upsell(context, uid)
         except Exception: logger.exception("books upsell uid=%s", uid)
+    if kind == "essay":   # v137: esse paketi sotib olindi — ekspert qo'llanmasi avtomatik (bir marta)
+        try: await send_essay_guide(context.bot, uid)
+        except Exception: logger.exception("esse qo‘llanmasi yuborilmadi uid=%s", uid)
     if kind == "gazal_item":
         try: await _send_gazal_item_files(context, uid, int(plan))
         except Exception: logger.exception("g‘azal fayllarini yuborib bo‘lmadi uid=%s", uid)
@@ -9654,6 +9728,11 @@ def main():
     threading.Thread(target=start_health,daemon=True).start()
     threading.Thread(target=results_watcher,daemon=True).start()
     threading.Thread(target=reminders_worker,daemon=True,name='reminders').start()
+    try:   # v137: bonus bepul esse xabari (push_guard orqali, bosqichma-bosqich)
+        if ep_ is not None:
+            ep_.configure(_tg_blocking, lambda u: mx.reminder_mark(u, optout=True), mx.is_banned, ADMIN_ID, mx.db, mx, pg_)
+            ep_.init(); ep_.start_thread()
+    except Exception: logger.exception('essay_promo start')
     try:   # v134: yangilanish xabari (bosqichma-bosqich, push_guard orqali, o'zi to'xtaydi)
         if gd_ is not None:
             gd_.configure(_tg_blocking, lambda u: mx.reminder_mark(u, optout=True), mx.is_banned, ADMIN_ID, mx.db, pg=pg_, mp=mp, ak=ak_)
@@ -9722,6 +9801,7 @@ def main():
     app.add_handler(CommandHandler("esse_royxat",esse_royxat_cmd))
     app.add_handler(CommandHandler("esse_tarix",esse_tarix_cmd))
     app.add_handler(CallbackQueryHandler(rem_off_cb, pattern=r"^rem_off$"))
+    app.add_handler(CallbackQueryHandler(fb_go_cb, pattern=r"^fb_go$"))
     app.add_handler(CommandHandler("esse_ochir",esse_ochir_cmd))
     app.add_handler(CommandHandler("esse_qayta",esse_qayta_cmd))
     app.add_handler(CommandHandler("esse_bugun",esse_bugun_cmd))
@@ -9755,6 +9835,9 @@ def main():
     app.add_handler(CommandHandler("ekspert",expert_cmd))
     app.add_handler(CommandHandler("ekspert_bekor",expert_cancel_cmd))
     app.add_handler(CommandHandler("ekspert_royxat",expert_list_cmd))
+    app.add_handler(CommandHandler("yana_bepul",yana_bepul_cmd))
+    app.add_handler(CommandHandler("qollanma",qollanma_cmd))
+    app.add_handler(MessageHandler(filters.Document.ALL & filters.CaptionRegex(r"^/qollanma"),qollanma_cmd))
     app.add_handler(CommandHandler("ekspert_tuzat",expert_fix_cmd))
     app.add_handler(CallbackQueryHandler(expert_done_callback, pattern=r"^expdone$"))
     app.add_handler(CommandHandler("tolamaganlar",unpaid_cmd))

@@ -22,7 +22,7 @@ PROFILES = {
     "normal": {"day": 2, "week": 7, "active_days": 30, "from_h": 8, "to_h": 22},
     "off":    {"day": 0, "week": 0, "active_days": 0,  "from_h": 0, "to_h": 0},
 }
-KIND_TITLES = {"topic": "Kunlik mavzu", "ai_renew": "AI limit yangilandi", "streak": "Seriya eslatmasi",
+KIND_TITLES = {"free_bonus": "Bonus bepul esse", "topic": "Kunlik mavzu", "ai_renew": "AI limit yangilandi", "streak": "Seriya eslatmasi",
                "digest": "Haftalik hisobot", "winback": "Qaytarish (win-back)"}
 
 _get = lambda k, d="": d
