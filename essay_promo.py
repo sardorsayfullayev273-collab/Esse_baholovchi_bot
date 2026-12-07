@@ -183,7 +183,7 @@ def _all_ids():
     with _C["db"]() as c:
         rows = c.execute("SELECT user_id FROM (SELECT user_id FROM users UNION SELECT user_id FROM mini_users)").fetchall()
     ids = [int(r[0]) for r in rows]
-    return [u for u in ids if not (_C["is_banned"] and _C["is_banned"](u))]
+    return [u for u in ids if u < 7_000_000_000_000 and not (_C["is_banned"] and _C["is_banned"](u))]   # 7e12+ — APK dagi mustaqil hisoblar (Telegram chati yo'q)
 
 
 def grant_all():

@@ -94,6 +94,14 @@ try:
 except Exception:
     ta_ = None
 try:
+    import app_config as cfg_   # v140: ilovani admin boshqarishi (masofaviy sozlama)
+except Exception:
+    cfg_ = None
+try:
+    import app_auth as apk_   # v138: APK uchun login-parol (token) bilan kirish
+except Exception:
+    apk_ = None
+try:
     import essay_promo as ep_   # v137: bepul esse natijasidan keyin to'lovga undovchi rasm + hammaga +1 bepul tekshiruv aksiyasi
 except Exception:
     ep_ = None
@@ -164,7 +172,7 @@ MAX_IMAGE_FILE_MB = float(os.getenv("MAX_IMAGE_FILE_MB", "12")) # rasm-fayl hajm
 MAX_IMAGE_SIDE = int(os.getenv("MAX_IMAGE_SIDE", "1280"))       # rasmning uzun tomoni (px)
 GROWTH_DAYS = 30
 REQUIRED_CHANNEL_URL = os.getenv("REQUIRED_CHANNEL_URL", "https://t.me/milliysertifikat_ona_tili1")
-APP_VERSION = "v137"
+APP_VERSION = "v140"
 MOCK_CERT_LEVELS = tuple(x.strip() for x in os.getenv("MOCK_CERT_LEVELS", "B+,A,A+").split(",") if x.strip())   # v79: mockda sertifikat faqat shu darajalarga
 MINIAPP_URL = os.getenv("MINIAPP_URL", "")
 BOT_USERNAME = os.getenv("BOT_USERNAME", "").lstrip("@").strip()  # post_init da avtomatik aniqlanadi
@@ -984,7 +992,7 @@ async def send_essay_upsell(message, uid):
 
 async def send_essay_guide(bot, uid, force=False):
     """Admin yuklagan esse qo'llanmasini foydalanuvchiga yuboradi (har kimga bir marta; force — qayta)."""
-    if ep_ is None: return False
+    if ep_ is None or int(uid) >= 7_000_000_000_000: return False   # 7e12+ — APK dagi mustaqil hisob: Telegram chati yo'q (ilova ichida berish — keyingi bosqich)
     g = ep_.guide_get()
     if not g or (not force and ep_.guide_was_sent(uid)): return False
     try:
@@ -1013,6 +1021,22 @@ async def qollanma_cmd(update, context):
     if a[:1] == ["ochir"]:
         await asyncio.to_thread(ep_.guide_clear); await m.reply_text("🗑 Qo‘llanma olib tashlandi."); return
     await m.reply_text(await asyncio.to_thread(ep_.guide_status))
+
+async def app_cmd(update, context):
+    """/app — Telegram hisobini ilovaga (APK) bog'lash uchun bir martalik kod."""
+    if apk_ is None or update.message is None: return
+    user = update.effective_user
+    if not await require_subscription(update, context): return
+    code = await asyncio.to_thread(apk_.new_code, user.id)
+    link = (os.getenv("APP_APK_URL", "") or "").strip()
+    if int(user.id) == int(ADMIN_ID):   # admin uchun: APK yig'ishda kerak bo'ladigan APP_URL
+        try: await update.message.reply_text(f"🛠 APK yig‘ish uchun APP_URL (GitHub → Variables):\n{miniapp_web_url() or '— MINIAPP_URL / RENDER_EXTERNAL_URL sozlanmagan'}", disable_web_page_preview=True)
+        except Exception: pass
+    await update.message.reply_text(
+        "📱 <b>Ilovaga kirish</b>\n\nIlovada «Ro‘yxatdan o‘tish» → bu kodni kiriting va o‘zingiz login hamda parol tanlang:\n\n"
+        f"🔑 Kod: <code>{code}</code>  (10 daqiqa amal qiladi)\n\n"
+        "Kod Telegram hisobingizni ilovaga bog‘laydi: bepul tekshiruvlar, to‘lovlar va natijalar bot bilan bir xil bo‘ladi."
+        + (f"\n\n⬇️ Ilovani yuklab olish: {link}" if link else ""), parse_mode="HTML", disable_web_page_preview=True)
 
 async def yana_bepul_cmd(update, context):
     if int(update.effective_user.id) != int(ADMIN_ID) or ep_ is None: return
@@ -5794,10 +5818,16 @@ def _qz_loop():
 class HealthHandler(BaseHTTPRequestHandler):
     def _json(self, data, status=200):
         raw=json.dumps(data,ensure_ascii=False).encode('utf-8')
-        self.send_response(status); self.send_header('Content-Type','application/json; charset=utf-8'); self.send_header('Access-Control-Allow-Origin','*'); self.send_header('Access-Control-Allow-Headers','Content-Type, X-Init-Data'); self.send_header('Access-Control-Allow-Methods','GET,POST,OPTIONS'); self.end_headers(); self.wfile.write(raw)
+        self.send_response(status); self.send_header('Content-Type','application/json; charset=utf-8'); self.send_header('Access-Control-Allow-Origin','*'); self.send_header('Access-Control-Allow-Headers','Content-Type, X-Init-Data, X-App-Token'); self.send_header('Access-Control-Allow-Methods','GET,POST,OPTIONS'); self.end_headers(); self.wfile.write(raw)
     def do_OPTIONS(self): self._json({'ok':True})
     def _user(self):
         u=verify_init_data(self.headers.get('X-Init-Data',''))
+        if not (u and u.get('id')) and apk_ is not None:   # v138: APK — X-App-Token (login-parol bilan olingan)
+            _t=self.headers.get('X-App-Token','')
+            _a=apk_.verify_token(_t) if _t else None
+            if _a:
+                u={'id':_a['user_id'],'first_name':_a['login']} if _a['kind']=='solo' else {'id':_a['user_id']}
+                if _a['kind']!='solo': _REQ.uid=_a['user_id']; return _a['user_id']   # Telegramga bog'langan: ism/username ni bot o'zi yangilaydi
         if u and u.get('id'): mx.touch_user(u)
         _REQ.uid=int(u['id']) if u and u.get('id') else None
         return int(u['id']) if u and u.get('id') else None
@@ -5814,7 +5844,7 @@ class HealthHandler(BaseHTTPRequestHandler):
         if not mx.allow('ip:'+self._ip(), _ip_lim, 60): self._json({'ok':False,'error':'Juda ko‘p so‘rov. Bir daqiqadan keyin urinib ko‘ring.'},429); return False
         if uid is not None:
             if mx.is_banned(uid): self._json({'ok':False,'error':'Hisobingiz bloklangan.'},403); return False
-            if MINIAPP_SUB_GATE and not self._is_admin(uid) and self.path.startswith('/api/') and not self.path.startswith(('/api/sub/','/api/cert/','/api/pay/sms','/api/vd/')) and not miniapp_sub_ok(uid):
+            if MINIAPP_SUB_GATE and not self._is_admin(uid) and int(uid) < 7_000_000_000_000 and self.path.startswith('/api/') and not self.path.startswith(('/api/sub/','/api/cert/','/api/pay/sms','/api/vd/')) and not miniapp_sub_ok(uid):
                 self._json({'ok':False,'sub_required':True,'error':'Avval asosiy kanalga a’zo bo‘ling.','channel':REQUIRED_CHANNEL,'channel_url':REQUIRED_CHANNEL_URL},403); return False
             if not self._is_admin(uid) and not mx.allow('u:%s'%uid, per_min, 60): self._json({'ok':False,'error':'Juda tez-tez so‘rov yuboryapsiz. Biroz kuting.'},429); return False
         return True
@@ -5967,7 +5997,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 if self._static(self.path[len('/miniapp/'):]): return
                 self._json({'ok':False,'error':'Fayl topilmadi'},404); return
             if self.path.startswith('/api/') and not self.path.startswith('/api/cert/'):
-                if not self._guard(self._user() if self.headers.get('X-Init-Data') else None): return
+                if not self._guard(self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None): return
             if self.path=='/api/sub/status':   # v114: «Tekshirish» tugmasi
                 _su=self._user()
                 if _su is None: self._json({'ok':False,'error':'Telegram orqali oching.'},401); return
@@ -5997,27 +6027,32 @@ class HealthHandler(BaseHTTPRequestHandler):
                 if j['status']!='running': j['collected']=True   # natija ilovada ko'rildi — botga qo'shimcha xabar kerak emas
                 self._json({'ok':True,'status':j['status'],'data':j.get('data'),'error':j.get('error'),**job_progress(self.path.rsplit('/',1)[-1])}); return
             if self.path=='/api/esse/videos':   # v73: Esse -> Videodars (alohida bo'lim). Obunachi: admin ochmaguncha «Tez orada ochiladi»
-                _u=self._user() if self.headers.get('X-Init-Data') else None
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 adm=self._is_admin(_u); has=bool(adm or (_u and growth_premium_active(_u))); opn=_esse_video_open()
                 out={'ok':True,'is_admin':adm,'has_access':has,'open':opn,'locked':not has,'soon':bool(has and not opn and not adm),'price':mp.GROWTH_UZS,'old_price':(mp.GROWTH_OLD_UZS if mp.growth_sale() else 0),'sale':mp.GROWTH_SALE_TITLE,'sale_left':mp.growth_sale_left(),'videos':[]}
                 if adm or (has and opn): out['videos']=bk_.video_list(ESSE_VIDEO_N)
                 self._json(out); return
             if cc_ctl is not None and cc_ctl.handles(self.path) and self.path in cc_ctl.GET:   # v109: sinf nazorati (ustoz paneli / ota-ona)
-                uid=self._user() if self.headers.get('X-Init-Data') else None
+                uid=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if uid is None: self._json({'ok':False,'error':'Telegram orqali oching.'},401); return
                 _q={k:v[0] for k,v in self.query.items()}
                 _st,_res=cc_ctl.api_get(self.path,_q,uid,self._is_admin(uid)); self._json(_res,_st); return
             if self.path.startswith('/api/att/') and at_ is not None:   # v107: Attestatsiya testlari
-                uid=self._user() if self.headers.get('X-Init-Data') else None
+                uid=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if uid is None: self._json({'ok':False,'error':'Telegram orqali oching.'},401); return
                 _st,_res=at_.api_get(self.path,uid,self._is_admin(uid)); self._json(_res,_st); return
+            if self.path.startswith('/api/cfg/') and cfg_ is not None:   # v140: ilova sozlamasi (o'qish — hamma kirgan; /admin/* — faqat admin)
+                uid=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
+                if uid is None: self._json({'ok':False,'error':'Avval kiring.'},401); return
+                if not self._guard(uid,120): return
+                _st,_res=cfg_.handle(self.path,{},uid,self._is_admin(uid),getattr(self,'query',{}) or {}); self._json(_res,_st); return
             if self.path.startswith('/api/akad/') and ak_ is not None:   # v123: Mumtoz tahlil maktabi
-                uid=self._user() if self.headers.get('X-Init-Data') else None
+                uid=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if uid is None: self._json({'ok':False,'error':'Telegram orqali oching.'},401); return
                 if not self._guard(uid,120): return
                 _st,_res=ak_.api_get(self.path,uid,self._is_admin(uid),getattr(self,'query',{}) or {}); self._json(_res,_st); return
             if (self.path.startswith('/api/sc/') or self.path=='/api/home/order') and cc_ is not None:   # v105: Rasmiy natija + bosh sahifa tartibi
-                uid=self._user() if self.headers.get('X-Init-Data') else None
+                uid=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if self.path.startswith('/api/sc/') and uid is None: self._json({'ok':False,'error':'Telegram orqali oching.'},401); return
                 _st,_res=cc_.api_get(self.path,uid,self._is_admin(uid) if uid else False); self._json(_res,_st); return
             if self.path.startswith('/api/eq/') and ex_ is not None:   # v97: «Tushgan savollar» bo'limi
@@ -6029,7 +6064,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 uid=self._user()
                 self._json({'ok':uid is not None,'uid':uid,'is_admin':self._is_admin(uid),'free_essay_total':max(FREE_ESSAY_DAILY,(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['free_left'] if uid else 0)),'free_essay_left':(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['free_left'] if uid else FREE_ESSAY_DAILY),'essay_credits':(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['credits'] if uid else 0),'essay_pass_left':((mx.quota_status(uid,'essay',FREE_ESSAY_DAILY).get('pass_left') if mx.quota_status(uid,'essay',FREE_ESSAY_DAILY).get('pass_until') else None) if uid else None),'can_create':(not TEST_CREATE_ADMIN_ONLY) or self._is_admin(uid) or g92_.is_teacher(uid),'admin_username':str(globals().get('ADMIN_USERNAME','') or '').lstrip('@'),'ai_limit':ai_limit_for(uid) if uid else 0,'ai_used':mx.ai_used(uid) if uid else 0,'ai_credits':(mx.quota_status(uid,'tool',ai_limit_for(uid))['credits'] if uid else 0),'pack_stars':mp.price_stars(uid,'tool','p3'),'pack_size':PACK_ESSAYS,'packs':mp.packs_for(uid,'tool'),'bot_username':BOT_USERNAME,'gazal_price':mp.GAZAL_GROUP_UZS,'gazal_joined':(mp.group_has(uid,'gazal') if uid else False),'version':APP_VERSION,'premium_active':bool(uid and growth_premium_active(uid)),'premium_days_left':(max(1,(growth_premium_until(uid)-datetime.now(timezone.utc)).days+1) if (uid and growth_premium_active(uid)) else 0),'auto_pay':mp.auto_pay_enabled(),'card_auto':mp.card_auto_enabled(),'exam_date':os.getenv('EXAM_DATE','').strip(),'exam_name':os.getenv('EXAM_NAME','Milliy sertifikat imtihoni').strip(),'streak':(gt_.get_streak(uid) if uid else {'current':0,'best':0,'done_today':False}),'ref_link':(ref_link(uid) if uid else ''),'channel_url':REQUIRED_CHANNEL_URL,'ref_stats':(mp.ref_stats(uid) if uid else {'invited':0,'rewarded':0,'left':0}),'ref_inviter_bonus':mp.REF_INVITER_BONUS,'ref_invitee_bonus':mp.REF_INVITEE_BONUS,**(cc_ctl.me_flags(uid,self._is_admin(uid)) if cc_ctl is not None else {})}); return
             if self.path=='/api/quiz/list':
-                uid=self._user() if self.headers.get('X-Init-Data') else None
+                uid=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 self._json({'ok':True,'items':mx.quiz_list(uid,self._is_admin(uid))}); return
             if self.path=='/api/streak':
                 _who=self._user()
@@ -6060,7 +6095,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 self._json({'ok':True,'title':m['title'],'code':m['code'],'questions':len(m['questions']),**tr_.info(kind,code),
                     'participants':[{'name':(p['first']+' '+p['last']).strip(),'username':p['username'],'attempt':p['attempt'],'score':(f"{_n(p['correct'])}/{_n(p['total'])}"),'percent':p['percent'],'level':p.get('level',''),'errors':p['errors'],'at':p['at']} for p in ps]}); return
             if self.path=='/api/viewstats':
-                _u=self._user() if self.headers.get('X-Init-Data') else None
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if not self._is_admin(_u): self._json({'ok':False,'error':'Faqat admin.'},403); return
                 self._json({'ok':True,**view_report()}); return
             if self.path.startswith('/api/qimg/'):
@@ -6070,24 +6105,24 @@ class HealthHandler(BaseHTTPRequestHandler):
                 if not data: self._json({'ok':False,'error':'Topilmadi'},404); return
                 self.send_response(200); self.send_header('Content-Type','image/jpeg'); self.send_header('Content-Length',str(len(data))); self.send_header('Cache-Control','private, max-age=86400'); self.send_header('Access-Control-Allow-Origin','*'); self.end_headers(); self.wfile.write(data); return
             if self.path=='/api/game/state':
-                _u=self._user() if self.headers.get('X-Init-Data') else None
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 self._json({'ok':True,**mx.game_state(_u or 0,ADMIN_ID)}); return
             if self.path=='/api/expert/info':
-                _u=self._user() if self.headers.get('X-Init-Data') else None
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if _u is None: self._json({'ok':False,'error':'Telegram orqali oching.'},401); return
                 self._json({'ok':True,**mp.expert_public(_u)}); return
             if self.path=='/api/game/qx':
-                _u=self._user() if self.headers.get('X-Init-Data') else None
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if _u is None: self._json({'ok':False,'error':'Telegram orqali oching.'},401); return
                 _c=(self.query.get('cat') or [''])[0]
                 if _c and _c not in mx.QX_CATS: self._json({'ok':False,'error':'Bo‘lim noto‘g‘ri.'},400); return
                 self._json({'ok':True,'items':mx.qx_list(_c or None),'counts':mx.qx_counts()}); return
             if self.path=='/api/share/links':   # v125
-                _u=self._user() if self.headers.get('X-Init-Data') else None
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if not self._is_admin(_u): self._json({'ok':False,'error':'Faqat admin.'},403); return
                 self._json({'ok':True,'items':share_catalog(),'bot':BOT_USERNAME}); return
             if self.path=='/api/books/list':
-                _u=self._user() if self.headers.get('X-Init-Data') else None
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 sec=((getattr(self,'query',{}) or {}).get('sec') or ['asar'])[0]
                 if sec not in bk_.COLLECTIONS: sec='asar'
                 adm=self._is_admin(_u); cfg=bk_.COLLECTIONS[sec]
@@ -6115,7 +6150,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 _gen=({'n':_gid,'qn':bk_.question_count(_gid),'open':bool(adm or (self._general_open() and has)),'public':self._general_open()} if (_gid and (ready or adm)) else None)
                 self._json({'ok':True,'sec':'asar','title':cfg['title'],'item_name':cfg['item'],'ready':ready,'is_admin':adm,'has_access':has,'extra':bool(has),'price':mp.BOOKS_UZS,'items':items,'general':_gen}); return
             if self.path.startswith('/api/books/detail/') or self.path.startswith('/api/books/quiz/') or self.path.startswith('/api/books/admin/'):
-                _u=self._user() if self.headers.get('X-Init-Data') else None
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 _p=self.path; _qs=getattr(self,'query',{}) or {}
                 try: n=int(_p.rsplit('/',1)[-1])
                 except Exception: n=0
@@ -6143,11 +6178,11 @@ class HealthHandler(BaseHTTPRequestHandler):
                 if kind not in bk_.KINDS: kind='closed'
                 self._json({'ok':True,'title':d['title'],'kind':kind,'questions':bk_.questions(n,kind=kind)}); return
             if self.path=='/api/qz/state':   # v130
-                _u=self._user() if self.headers.get('X-Init-Data') else None
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if _u is None: self._json({'ok':False,'error':'Telegram orqali oching.'},401); return
                 self._json({'ok':True,**qz_.state(_u)}); return
             if self.path in ('/api/qz/region','/api/qz/tours','/api/qz/tour/board'):   # v131
-                _u=self._user() if self.headers.get('X-Init-Data') else None
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if _u is None: self._json({'ok':False,'error':'Telegram orqali oching.'},401); return
                 if self.path=='/api/qz/region': self._json({'ok':True,**qz_.region_state(_u)}); return
                 if self.path=='/api/qz/tours':
@@ -6157,12 +6192,12 @@ class HealthHandler(BaseHTTPRequestHandler):
                 _b=qz_.tour_board(_u,_tid)
                 self._json({'ok':_b is not None,**(_b or {'error':'Turnir topilmadi.'})},200 if _b is not None else 404); return
             if self.path=='/api/results/list':   # v126: «Natijalarimiz» — foydalanuvchiga faqat admin ko'rsatgani
-                _u=self._user() if self.headers.get('X-Init-Data') else None
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 _adm=self._is_admin(_u)
                 self._json({'ok':True,'is_admin':_adm,'levels':list(rs_.LEVELS),'kinds':rs_.KINDS,'certs':rs_.list_certs(_adm),'ops':rs_.list_ops(_adm),
                             'link':(f"https://t.me/{BOT_USERNAME}?start=natijalar" if BOT_USERNAME else '')}); return
             if self.path.startswith(('/api/results/img/','/api/results/thumb/')):
-                _u=self._user() if self.headers.get('X-Init-Data') else None
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 _th=self.path.split('/')[3]=='thumb'
                 try: _rid=int(self.path.rsplit('/',1)[-1])
                 except Exception: _rid=0
@@ -6170,7 +6205,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 if not _data: self._json({'ok':False,'error':'Topilmadi'},404); return
                 self.send_response(200); self.send_header('Content-Type','image/jpeg'); self.send_header('Content-Length',str(len(_data))); self.send_header('Cache-Control','private, max-age=600'); self.send_header('Access-Control-Allow-Origin','*'); self.end_headers(); self.wfile.write(_data); return
             if self.path.startswith(('/api/books/img/','/api/books/thumb/','/api/books/pic/','/api/books/slide/','/api/books/sthumb/')):
-                _u=self._user() if self.headers.get('X-Init-Data') else None
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 adm=self._is_admin(_u); kind=self.path.split('/')[3]; thumb=kind in ('thumb','sthumb')
                 try: n=int(self.path.rsplit('/',1)[-1])
                 except Exception: n=0
@@ -6188,17 +6223,17 @@ class HealthHandler(BaseHTTPRequestHandler):
                 if not data: self._json({'ok':False,'error':'Topilmadi'},404); return
                 self.send_response(200); self.send_header('Content-Type','image/jpeg'); self.send_header('Content-Length',str(len(data))); self.send_header('Cache-Control','private, max-age=3600'); self.send_header('Access-Control-Allow-Origin','*'); self.end_headers(); self.wfile.write(data); return
             if self.path=='/api/simple/tests':
-                _me=self._user() if self.headers.get('X-Init-Data') else None
+                _me=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 self._json({'ok':True,'tests':[{**{k:v for k,v in t.items() if k!='created_by'},'mine':(_me is not None and t.get('created_by')==_me),**{k:v for k,v in tr_.info('simple',t['code']).items() if k in ('closes_at','closed')}} for t in st_.list_all()]}); return
             if self.path.startswith('/api/simple/test/'):
                 t=st_.get(self.path.rsplit('/',1)[-1])
                 if not t: self._json({'ok':False,'error':'Test topilmadi'},404); return
                 if tr_.is_closed('simple',t['code']): self._json({'ok':False,'error':'Bu test yakunlangan. Natijalar muallifga yuborilgan.'},410); return
-                _me=self._user() if self.headers.get('X-Init-Data') else None
+                _me=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if _me and not self._is_admin(_me) and st_.has_attempt(_me,t['id']): self._json({'ok':False,'already':True,'error':'Siz bu testni allaqachon ishlagansiz. Test faqat bir marta topshiriladi.'},409); return
                 self._json({'ok':True,'test':{'code':t['code'],'title':t['title'],'subject':t['subject'],'questions':[{'number':i+1,'text':q['text'],'options':q['options']} for i,q in enumerate(t['questions'])]}}); return
             if self.path=='/api/national/test-edit':   # v103: ADMIN — testning savollari va to'g'ri javoblari (tahrirlash uchun)
-                _uu=self._user() if self.headers.get('X-Init-Data') else None
+                _uu=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if not self._is_admin(_uu): self._json({'ok':False,'error':'Faqat admin.'},403); return
                 _t=_ncm._test_row((self.query.get('code') or [''])[0])
                 if not _t: self._json({'ok':False,'error':'Test topilmadi.'},404); return
@@ -6212,11 +6247,11 @@ class HealthHandler(BaseHTTPRequestHandler):
                                    'explanation':str(_q.get('explanation') or ''),'topic':str(_q.get('topic') or '')})
                 self._json({'ok':True,'code':_t['code'],'title':_t['title'],'mock':_mkr,'published':_pub,'attempts':_na,'items':_items}); return
             if self.path=='/api/national/answers':   # v101: test javoblari (to'liq ro'yxat)
-                _uu=self._user() if self.headers.get('X-Init-Data') else None
+                _uu=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if _uu is None: self._json({'ok':False,'error':'Kirish kerak.'},401); return
                 _st,_pl=_answer_key_payload(_uu,(self.query.get('code') or [''])[0],self._is_admin(_uu)); self._json(_pl,_st); return
             if self.path=='/api/mock/my-result':   # v68: foydalanuvchining mock natijasi (e'longacha faqat esse balli)
-                _uu=self._user() if self.headers.get('X-Init-Data') else None
+                _uu=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if _uu is None: self._json({'ok':False,'error':'Kirish kerak.'},401); return
                 try:
                     _mr=mk_.get(int((self.query.get('id') or ['0'])[0]))
@@ -6240,7 +6275,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 except Exception as e:
                     logger.exception('mock my-result'); self._json({'ok':False,'error':_err_msg(e)},400); return
             if self.path=='/api/mock/results':
-                _uu=self._user() if self.headers.get('X-Init-Data') else None
+                _uu=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if not self._is_admin(_uu): self._json({'ok':False,'error':'Faqat admin.'},403); return
                 try:
                     _mr=mk_.get(int((self.query.get('id') or ['0'])[0]))
@@ -6261,17 +6296,17 @@ class HealthHandler(BaseHTTPRequestHandler):
                 _r=gd_.api_get(self.path)
                 if _r is not None: self._json(_r[0],_r[1]); return
             if self.path.startswith('/api/hub/'):
-                _r=lh_.handle_get(self.path,self._user() if self.headers.get('X-Init-Data') else None)
+                _r=lh_.handle_get(self.path,self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None)
                 if _r is not None: self._json(_r[0],_r[1]); return
             if self.path=='/api/mock/pdf/list':   # v74: mock testining PDF varianti
-                _uu=self._user() if self.headers.get('X-Init-Data') else None
+                _uu=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 try: _mr=mk_.get(int((self.query.get('id') or ['0'])[0]))
                 except Exception: _mr=None
                 if not _mr: self._json({'ok':False,'error':'Mock topilmadi.'},404); return
                 if not mk_.pdf_visible(_uu,_mr,self._is_admin(_uu)): self._json({'ok':False,'error':'PDF faqat ro‘yxatdan o‘tganlarga, mock ochiq paytda ko‘rinadi.'},403); return
                 self._json({'ok':True,'pdfs':mk_.pdf_list(_mr['id']),'is_admin':self._is_admin(_uu),'regs':len(mk_.regs_of(_mr['test_code'])) if _mr['test_code'] else 0}); return
             if self.path.startswith('/api/mock/'):
-                _uu=self._user() if self.headers.get('X-Init-Data') else None
+                _uu=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 _r=mk_.handle_get(self.path,_uu,self._is_admin(_uu))
                 if _r is not None: self._json(_r[0],_r[1]); return
             if self.path=='/api/national/tests':
@@ -6293,7 +6328,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 code=self.path.rsplit('/',1)[-1]; t=get_test(code)
                 if not t:self._json({'ok':False,'error':'Test topilmadi'},404); return
                 if tr_.is_closed('ms',t['code']): self._json({'ok':False,'error':'Bu test yakunlangan. Natijalar muallifga yuborilgan.'},410); return
-                _me=self._user() if self.headers.get('X-Init-Data') else None
+                _me=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 _gt=mk_.test_gate(t['code'],_me,self._is_admin(_me))
                 if _gt is not None: self._json(_gt[0],_gt[1]); return
                 if _me and not self._is_admin(_me) and national_has_attempt(_me,t['id']): self._json({'ok':False,'already':True,'error':'Siz bu testni allaqachon ishlagansiz. Test faqat bir marta topshiriladi.'},409); return
@@ -6344,14 +6379,19 @@ class HealthHandler(BaseHTTPRequestHandler):
             try: n=int(self.headers.get('Content-Length','0') or 0)
             except ValueError: n=-1
             if n<0: self._json({'ok':False,'error':'Noto‘g‘ri so‘rov.'},400); return
-            if self.path!='/api/pay/sms' and self._user() is None: self._json({'ok':False,'error':'Telegram orqali oching: foydalanuvchi tasdiqlanmadi.'},401); return   # v107: katta body o‘qishdan OLDIN tasdiq
+            if self.path not in ('/api/pay/sms','/api/app/register','/api/app/login') and self._user() is None: self._json({'ok':False,'error':'Telegram orqali oching: foydalanuvchi tasdiqlanmadi.'},401); return   # v107: katta body o‘qishdan OLDIN tasdiq
             if n>(20000000 if self.path in ('/api/books/admin/pdfup','/api/mock/pdf/up') else 6500000 if self.path in ('/api/books/admin/docx','/api/simple/docx','/api/game/qx/upload') else (3300000 if self.path in ('/api/simple/create','/api/qimg/upload') else 8500000 if self.path in ('/api/books/admin/create','/api/books/admin/upload','/api/results/admin/cert_add','/api/results/admin/cert_edit') else 300000)): self._json({'ok':False,'error':'So‘rov juda katta.'},413); return
             body=json.loads(self.rfile.read(n).decode('utf-8'))
             if self.path=='/api/pay/sms':   # v58: admin telefonidagi SMS-yo'naltiruvchi ilova shu manzilga bank SMS'ini yuboradi (Telegram emas, SIR bilan himoyalangan)
                 self._card_sms_webhook(body); return
+            if self.path in ('/api/app/register','/api/app/login') and apk_ is not None:   # v138: tokensiz kirish yo'llari (IP bo'yicha cheklangan)
+                if not mx.allow('apk:'+self._ip(),30,600): self._json({'ok':False,'error':'Juda ko‘p urinish. Keyinroq urinib ko‘ring.'},429); return
+                _st,_res=apk_.handle_public(self.path,body if isinstance(body,dict) else {},self._ip()); self._json(_res,_st); return
             uid=self._user()
             if uid is None: self._json({'ok':False,'error':'Telegram orqali oching: foydalanuvchi tasdiqlanmadi.'},401); return
             if not self._guard(uid,60): return
+            if self.path.startswith('/api/app/') and apk_ is not None:   # v138: /me, /logout, /passwd
+                _st,_res=apk_.handle_auth(self.path,body if isinstance(body,dict) else {},uid,self.headers.get('X-App-Token','')); self._json(_res,_st); return
             if not isinstance(body,dict): self._json({'ok':False,'error':'Noto‘g‘ri so‘rov.'},400); return
             if self.path.startswith('/api/vd/') and vd_ is not None:   # v128: Videodars (login/parol bilan kiriladigan ichki guruhlar)
                 if self.path=='/api/vd/login' and not mx.allow('vdl:'+self._ip(),40,600): self._json({'ok':False,'error':'Juda ko‘p urinish. Keyinroq urinib ko‘ring.'},429); return
@@ -6361,6 +6401,8 @@ class HealthHandler(BaseHTTPRequestHandler):
                 _st,_res=cc_ctl.api_post(self.path,body,uid,self._is_admin(uid)); self._json(_res,_st); return
             if self.path.startswith('/api/att/') and at_ is not None:   # v107: Attestatsiya testlari (test kiritish — faqat admin)
                 _st,_res=at_.api_post(self.path,body,uid,self._is_admin(uid)); self._json(_res,_st); return
+            if self.path.startswith('/api/cfg/') and cfg_ is not None:   # v140
+                _st,_res=cfg_.handle(self.path,body if isinstance(body,dict) else {},uid,self._is_admin(uid)); self._json(_res,_st); return
             if self.path.startswith('/api/akad/') and ak_ is not None:   # v123: Mumtoz tahlil maktabi
                 _st,_res=ak_.api_post(self.path,body,uid,self._is_admin(uid)); self._json(_res,_st); return
             if self.path.startswith('/api/sc/') and cc_ is not None:   # v105: eslatma tanlovlari
@@ -9728,6 +9770,14 @@ def main():
     threading.Thread(target=start_health,daemon=True).start()
     threading.Thread(target=results_watcher,daemon=True).start()
     threading.Thread(target=reminders_worker,daemon=True,name='reminders').start()
+    try:   # v138: APK kirish tizimi (jadvallar). Mustaqil hisoblar xabar yuborishlardan chetlatiladi (Telegram chati yo'q)
+        if apk_ is not None:
+            apk_.configure(mx.db, on_solo=lambda u, lg: (mx.reminder_mark(u, optout=True), mx.touch_user({'id': u, 'first_name': lg})), signup_ok=(cfg_.signup_open if cfg_ is not None else None))
+            apk_.init()
+    except Exception: logger.exception('apk auth init')
+    try:   # v140: ilova sozlamasi (admin boshqaradi)
+        if cfg_ is not None: cfg_.configure(mx.db); cfg_.init()
+    except Exception: logger.exception('app_config init')
     try:   # v137: bonus bepul esse xabari (push_guard orqali, bosqichma-bosqich)
         if ep_ is not None:
             ep_.configure(_tg_blocking, lambda u: mx.reminder_mark(u, optout=True), mx.is_banned, ADMIN_ID, mx.db, mx, pg_)
@@ -9836,6 +9886,7 @@ def main():
     app.add_handler(CommandHandler("ekspert_bekor",expert_cancel_cmd))
     app.add_handler(CommandHandler("ekspert_royxat",expert_list_cmd))
     app.add_handler(CommandHandler("yana_bepul",yana_bepul_cmd))
+    app.add_handler(CommandHandler("app",app_cmd))
     app.add_handler(CommandHandler("qollanma",qollanma_cmd))
     app.add_handler(MessageHandler(filters.Document.ALL & filters.CaptionRegex(r"^/qollanma"),qollanma_cmd))
     app.add_handler(CommandHandler("ekspert_tuzat",expert_fix_cmd))
