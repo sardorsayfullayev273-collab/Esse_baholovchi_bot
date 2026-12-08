@@ -176,7 +176,7 @@ MAX_IMAGE_FILE_MB = float(os.getenv("MAX_IMAGE_FILE_MB", "12")) # rasm-fayl hajm
 MAX_IMAGE_SIDE = int(os.getenv("MAX_IMAGE_SIDE", "1280"))       # rasmning uzun tomoni (px)
 GROWTH_DAYS = 30
 REQUIRED_CHANNEL_URL = os.getenv("REQUIRED_CHANNEL_URL", "https://t.me/milliysertifikat_ona_tili1")
-APP_VERSION = "v142"
+APP_VERSION = "v143"
 MOCK_CERT_LEVELS = tuple(x.strip() for x in os.getenv("MOCK_CERT_LEVELS", "B+,A,A+").split(",") if x.strip())   # v79: mockda sertifikat faqat shu darajalarga
 MINIAPP_URL = os.getenv("MINIAPP_URL", "")
 BOT_USERNAME = os.getenv("BOT_USERNAME", "").lstrip("@").strip()  # post_init da avtomatik aniqlanadi
@@ -6007,6 +6007,8 @@ class HealthHandler(BaseHTTPRequestHandler):
                     _img=doc_.render_page(_tk['f'],_pth,_n,int(_q.get('w','0') or 0) or None)
                 except RuntimeError as e: self._json({'ok':False,'error':str(e)},404); return
                 except Exception as e: logger.warning('doc page failed: %s',e); self._json({'ok':False,'error':'Sahifani ochib bo‘lmadi.'},500); return
+                try: doc_.prefetch(_tk['f'],_pth,range(_n+1,_n+4))   # v143: keyingi sahifalar oldindan
+                except Exception: pass
                 self._png(_img); return
             if self.path=='/miniapp':
                 self.send_response(301); self.send_header('Location','/miniapp/'); self.end_headers(); return
@@ -6175,7 +6177,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 else:   # v40: nimalar borligini hamma ko'radi (soni), ichiga kirish huquqi alohida tekshiriladi
                     items=[{'n':x['n'],'title':x['title'],'author':x['author'],'pics':x['pics'],'files':x['files'],'pdf_new':x.get('pdf_new',False),'has_info':x['has_info'],'qn':x['qn'],'free':(x['n']==_fid)} for x in items]
                 _gid=bk_.general_id(create=bool(adm))
-                _gen=({'n':_gid,'qn':bk_.question_count(_gid),'open':bool(adm or (self._general_open() and has)),'public':self._general_open()} if (_gid and (ready or adm)) else None)
+                _gen=({'n':_gid,'qn':bk_.question_count(_gid),'open':bool(adm or mem or (self._general_open() and has)),'public':bool(self._general_open() or mem)} if (_gid and (ready or adm)) else None)
                 self._json({'ok':True,'sec':'asar','title':cfg['title'],'item_name':cfg['item'],'ready':ready,'is_admin':adm,'has_access':has,'extra':bool(has),'price':mp.BOOKS_UZS,'items':items,'general':_gen}); return
             if self.path.startswith('/api/books/detail/') or self.path.startswith('/api/books/quiz/') or self.path.startswith('/api/books/admin/'):
                 _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
@@ -6869,6 +6871,8 @@ class HealthHandler(BaseHTTPRequestHandler):
                     _pth=doc_.fetch_pdf(_tg,TELEGRAM_BOT_TOKEN); _np=doc_.page_count(_pth)
                 except RuntimeError as e: self._json({'ok':False,'error':str(e)},502); return
                 except Exception as e: logger.warning('doc open failed: %s',e); self._json({'ok':False,'error':'Faylni ochib bo‘lmadi.'},502); return
+                try: doc_.prefetch(_tg,_pth,range(0,min(_np,6)))   # v143: birinchi sahifalar fonda tayyorlanadi
+                except Exception: pass
                 self._json({'ok':True,'token':doc_.make_token(TELEGRAM_BOT_TOKEN,uid,_tg,_ttl),'pages':_np,'title':_ttl}); return
             if self.path=='/api/gazal/file/send':
                 if not uid: self._json({'ok':False,'error':'Telegram orqali oching.'},401); return

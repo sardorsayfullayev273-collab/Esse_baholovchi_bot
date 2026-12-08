@@ -4,7 +4,7 @@ va ilovaga faqat rasm sifatida beriladi: foydalanuvchi PDF faylning o'zini olmay
 • Kirish huquqini bot-1-1.py tekshiradi, bu yerda — qisqa muddatli imzolangan «doc token» (foydalanuvchiga bog'langan).
 • Disk keshi (vaqtinchalik papka): PDF + sahifa rasmlari, MAX_CACHE dan oshsa eng eskilari o'chadi. Render qayta ishga tushsa kesh tozalanadi — muammo emas.
 • PyMuPDF (requirements.txt da allaqachon bor) yoki pypdfium2 + Pillow kerak. Hech biri bo'lmasa available() False — bot eski usulda (botga yuborish) davom etadi."""
-import base64, hashlib, hmac, json, os, tempfile, threading, time, urllib.request
+import base64, collections, hashlib, hmac, json, os, queue, tempfile, threading, time, urllib.request
 
 CACHE_DIR = os.path.join(tempfile.gettempdir(), "docr")
 MAX_CACHE = int(os.getenv("DOCR_CACHE_MB", "400") or 400) * 1024 * 1024
@@ -15,6 +15,9 @@ TOKEN_TTL = 6 * 3600
 _LOCK = threading.Lock()           # pypdfium2 oqim-xavfsiz emas
 _DL_LOCK = threading.Lock()
 _pdfium = None
+_DOCS = collections.OrderedDict()   # ochiq hujjatlar (har sahifada qayta ochmaslik uchun) — eng ko'pi 2 ta
+_Q = queue.Queue(); _PENDING = set(); _WORKER = []
+_RENDERS = [0]
 
 
 def _backends():
@@ -134,47 +137,49 @@ def fetch_pdf(file_id, bot_token):
     return pth
 
 
+def _get_doc(name, m, path):
+    """Ochiq hujjat keshi (LOCK ichida chaqiriladi). Katta PDF ni har sahifada qayta o'qish — sekinlikning asosiy sababi edi."""
+    key = (name, path)
+    d = _DOCS.get(key)
+    if d is not None:
+        _DOCS.move_to_end(key); return d
+    d = m.open(path) if name == "fitz" else m.PdfDocument(path)
+    _DOCS[key] = d
+    while len(_DOCS) > 2:
+        _, old = _DOCS.popitem(last=False)
+        try: old.close()
+        except Exception: pass
+    return d
+
+
 def page_count(path):
     if not available(): raise RuntimeError("PDF o‘quvchi serverda o‘rnatilmagan.")
-    last = None
     for name, m in _backends():
         try:
             with _LOCK:
-                if name == "fitz":
-                    doc = m.open(path)
-                    try: return int(doc.page_count)
-                    finally: doc.close()
-                doc = m.PdfDocument(path)
-                try: return len(doc)
-                finally: doc.close()
-        except Exception as e:
-            last = e
+                d = _get_doc(name, m, path)
+                return int(d.page_count) if name == "fitz" else len(d)
+        except Exception:
+            continue
     raise RuntimeError("Bu fayl PDF emas yoki buzilgan.")
 
 
 def _render_with(name, m, path, n, w):
     from PIL import Image
+    doc = _get_doc(name, m, path)
     if name == "fitz":
-        doc = m.open(path)
-        try:
-            if n < 0 or n >= doc.page_count: raise IndexError("oob")
-            page = doc.load_page(n)
-            z = w / float(page.rect.width or 595)
-            pix = page.get_pixmap(matrix=m.Matrix(z, z), alpha=False)
-            return Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
-        finally:
-            doc.close()
-    doc = m.PdfDocument(path)
+        if n < 0 or n >= doc.page_count: raise IndexError("oob")
+        page = doc.load_page(n)
+        z = w / float(page.rect.width or 595)
+        pix = page.get_pixmap(matrix=m.Matrix(z, z), alpha=False)
+        return Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+    if n < 0 or n >= len(doc): raise IndexError("oob")
+    page = doc[n]
     try:
-        if n < 0 or n >= len(doc): raise IndexError("oob")
-        page = doc[n]
-        try:
-            pw = float(page.get_width() or 595)
-            return page.render(scale=w / pw).to_pil().convert("RGB")
-        finally:
-            page.close()
+        pw = float(page.get_width() or 595)
+        return page.render(scale=w / pw).to_pil().convert("RGB")
     finally:
-        doc.close()
+        page.close()
 
 
 def render_page(file_id, path, n, width=None):
@@ -197,7 +202,7 @@ def render_page(file_id, path, n, width=None):
             continue
     if oob: raise RuntimeError("Sahifa topilmadi.")
     if img is None: raise RuntimeError("Sahifani ochib bo‘lmadi.")
-    buf = io.BytesIO(); img.save(buf, "JPEG", quality=JPEG_Q, optimize=True); data = buf.getvalue()
+    buf = io.BytesIO(); img.save(buf, "JPEG", quality=JPEG_Q); data = buf.getvalue()   # optimize=True ni olib tashladik — sekinlashtirardi
     try:
         os.makedirs(CACHE_DIR, exist_ok=True)
         tmp = ip + ".part%d" % os.getpid()
@@ -205,4 +210,30 @@ def render_page(file_id, path, n, width=None):
         os.replace(tmp, ip)
     except Exception:
         pass
+    _RENDERS[0] += 1
+    if _RENDERS[0] % 60 == 0: _prune()
     return data
+
+
+# ---------------------------------------------------------------- oldindan tayyorlash (fon oqimi)
+def _worker():
+    while True:
+        fid, path, n, w = _Q.get()
+        try:
+            if os.path.exists(path): render_page(fid, path, n, w)
+        except Exception:
+            pass
+        finally:
+            _PENDING.discard((fid, n, w))
+
+
+def prefetch(file_id, path, pages, width=None):
+    """Keyingi sahifalarni fonda tayyorlab qo'yadi — o'quvchi varaqlaganda ular tayyor turadi."""
+    if not available(): return
+    w = max(480, min(int(width or PAGE_W), 1600))
+    if not _WORKER:
+        t = threading.Thread(target=_worker, daemon=True); t.start(); _WORKER.append(t)
+    for n in pages:
+        k = (file_id, n, w)
+        if k in _PENDING or os.path.exists(_img_path(file_id, n, w)): continue
+        _PENDING.add(k); _Q.put((file_id, path, n, w))

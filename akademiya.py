@@ -83,6 +83,12 @@ def init():
 
 # ------------------------------------------------------------ ochiq/yopiq va obuna
 def is_open(): return setting("akad_open", "0") == "1"
+
+
+def _member(uid):
+    """v143: ilova a'zosi (admin bergan login-parol, uid >= 7e12) — bo'lim ochiq va to'liq ruxsat. Telegram foydalanuvchilariga ta'sir qilmaydi."""
+    try: return uid is not None and int(uid) >= 7_000_000_000_000
+    except Exception: return False
 def set_open(on): set_setting("akad_open", "1" if on else "0")
 
 
@@ -109,7 +115,7 @@ def grant(uid, days, okey):
 
 
 def has_access(uid, admin=False):
-    return bool(admin or (uid and sub_until(uid)))
+    return bool(admin or _member(uid) or (uid and sub_until(uid)))
 
 
 def _used(uid, kind):
@@ -187,7 +193,7 @@ def _need_pay(msg="Bu bo‘lim obuna orqali ochiladi."):
 
 
 def state(uid, admin):
-    op = is_open()
+    op = is_open() or _member(uid)
     if not op and not admin: return {"ok": True, "visible": False}
     until = sub_until(uid) if uid else None
     acc = has_access(uid, admin)
@@ -623,7 +629,7 @@ def api_get(path, uid, admin, query=None):
     p = path.split("?")[0]; qs = query or {}
     g = lambda k, d="": (qs.get(k) or [d])[0] if isinstance(qs.get(k), list) else qs.get(k, d)
     if p == "/api/akad/state": return 200, state(uid, admin)
-    if not (is_open() or admin): return 404, {"ok": False, "error": "Bo‘lim hozircha jarayonda."}
+    if not (is_open() or admin or _member(uid)): return 404, {"ok": False, "error": "Bo‘lim hozircha jarayonda."}
     if p == "/api/akad/theory": return 200, theory_list(uid, admin)
     if p == "/api/akad/san/next":
         try: d = int(g("dars", "0") or 0)
@@ -647,7 +653,7 @@ def api_get(path, uid, admin, query=None):
 def api_post(path, body, uid, admin):
     p = path.split("?")[0]
     if not isinstance(body, dict): return 400, {"ok": False, "error": "Noto‘g‘ri so‘rov."}
-    if not (is_open() or admin): return 404, {"ok": False, "error": "Bo‘lim hozircha jarayonda."}
+    if not (is_open() or admin or _member(uid)): return 404, {"ok": False, "error": "Bo‘lim hozircha jarayonda."}
     if p == "/api/akad/san/answer": return san_answer(uid, admin, body.get("qid"), body.get("choice"))
     if p == "/api/akad/gtest/answer": return gtest_answer(uid, admin, body.get("qid"), body.get("choice"))
     if p == "/api/akad/tab/rule": return tab_rule(uid, admin, str(body.get("id")), body.get("choice"))
