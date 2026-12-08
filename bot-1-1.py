@@ -102,6 +102,10 @@ try:
 except Exception:
     apk_ = None
 try:
+    import doc_reader as doc_   # v142: PDF ni ilova ichida sahifa-rasm ko'rinishida o'qish
+except Exception as _e:
+    doc_ = None
+try:
     import essay_promo as ep_   # v137: bepul esse natijasidan keyin to'lovga undovchi rasm + hammaga +1 bepul tekshiruv aksiyasi
 except Exception:
     ep_ = None
@@ -172,7 +176,7 @@ MAX_IMAGE_FILE_MB = float(os.getenv("MAX_IMAGE_FILE_MB", "12")) # rasm-fayl hajm
 MAX_IMAGE_SIDE = int(os.getenv("MAX_IMAGE_SIDE", "1280"))       # rasmning uzun tomoni (px)
 GROWTH_DAYS = 30
 REQUIRED_CHANNEL_URL = os.getenv("REQUIRED_CHANNEL_URL", "https://t.me/milliysertifikat_ona_tili1")
-APP_VERSION = "v140"
+APP_VERSION = "v142"
 MOCK_CERT_LEVELS = tuple(x.strip() for x in os.getenv("MOCK_CERT_LEVELS", "B+,A,A+").split(",") if x.strip())   # v79: mockda sertifikat faqat shu darajalarga
 MINIAPP_URL = os.getenv("MINIAPP_URL", "")
 BOT_USERNAME = os.getenv("BOT_USERNAME", "").lstrip("@").strip()  # post_init da avtomatik aniqlanadi
@@ -1026,7 +1030,9 @@ async def app_cmd(update, context):
     """/app — Telegram hisobini ilovaga (APK) bog'lash uchun bir martalik kod."""
     if apk_ is None or update.message is None: return
     user = update.effective_user
-    if not await require_subscription(update, context): return
+    if int(user.id) != int(ADMIN_ID):   # v141: ilovaga kirishni admin beradi (to'lovdan keyin login-parol)
+        await update.message.reply_text("📱 Ilovaga kirish uchun login va parol kerak. Uni to‘lovdan keyin admin beradi.")
+        return
     code = await asyncio.to_thread(apk_.new_code, user.id)
     link = (os.getenv("APP_APK_URL", "") or "").strip()
     if int(user.id) == int(ADMIN_ID):   # admin uchun: APK yig'ishda kerak bo'ladigan APP_URL
@@ -1088,6 +1094,9 @@ def _esse_video_open():
     except Exception: return False
 
 def growth_premium_active(user_id):
+    try:
+        if user_id is not None and int(user_id)>=7_000_000_000_000: return True   # v141: ilova a'zosi (admin bergan hisob) — Premium imkoniyatlari ochiq
+    except Exception: pass
     exp=growth_premium_until(user_id)
     if not exp: return False
     from datetime import timezone
@@ -5826,8 +5835,8 @@ class HealthHandler(BaseHTTPRequestHandler):
             _t=self.headers.get('X-App-Token','')
             _a=apk_.verify_token(_t) if _t else None
             if _a:
-                u={'id':_a['user_id'],'first_name':_a['login']} if _a['kind']=='solo' else {'id':_a['user_id']}
-                if _a['kind']!='solo': _REQ.uid=_a['user_id']; return _a['user_id']   # Telegramga bog'langan: ism/username ni bot o'zi yangilaydi
+                u={'id':_a['user_id'],'first_name':_a['login']} if _a['kind'] in ('solo','paid') else {'id':_a['user_id']}
+                if _a['kind'] not in ('solo','paid'): _REQ.uid=_a['user_id']; return _a['user_id']   # Telegramga bog'langan: ism/username ni bot o'zi yangilaydi
         if u and u.get('id'): mx.touch_user(u)
         _REQ.uid=int(u['id']) if u and u.get('id') else None
         return int(u['id']) if u and u.get('id') else None
@@ -5849,6 +5858,9 @@ class HealthHandler(BaseHTTPRequestHandler):
             if not self._is_admin(uid) and not mx.allow('u:%s'%uid, per_min, 60): self._json({'ok':False,'error':'Juda tez-tez so‘rov yuboryapsiz. Biroz kuting.'},429); return False
         return True
     def _is_admin(self,uid): return uid is not None and int(uid)==int(ADMIN_ID)
+    def _is_member(self,uid):
+        """v141: ilova hisobi (admin bergan login-parol) — bitta umumiy to'lov bilan hamma bo'lim ochiq. Admin emas, faqat o'qish/foydalanish huquqi."""
+        return bool(apk_ is not None and apk_.is_member(uid))
     def _card_sms_webhook(self, body):
         """Bank SMS (kirim) -> buyurtmaga mos kelsa avtomatik tasdiqlanadi. Xizmatni card_grant_loop beradi (xato bo'lsa qayta urinadi)."""
         given=self.headers.get('X-Pay-Secret','') or (body.get('secret','') if isinstance(body,dict) else '')
@@ -5875,7 +5887,7 @@ class HealthHandler(BaseHTTPRequestHandler):
         self._json({'ok':True,'status':st,'order':oid})
     def _books_paid(self,_u):
         """Badiiy asarlar bo'limi ochiq va foydalanuvchi to'lagan (yoki admin)."""
-        return bool(self._is_admin(_u) or (mp.books_ready() and _u and mp.group_has(_u,'books')))
+        return bool(self._is_admin(_u) or self._is_member(_u) or (mp.books_ready() and _u and mp.group_has(_u,'books')))
     def _books_full_access(self,_u,n=None):
         """Asar ichini (rasm, ma'lumot, test) ko'ra oladimi: admin, to'lov qilgan yoki bepul namuna asar (v40)."""
         if self._books_paid(_u): return True
@@ -5891,10 +5903,10 @@ class HealthHandler(BaseHTTPRequestHandler):
         except Exception: return False
     def _gazal_paid(self,_u):
         """G'azal tahlili bo'limiga to'lagan (yoki admin)."""
-        return bool(self._is_admin(_u) or (self._gazal_open() and _u and mp.group_has(_u,'gazal_lib')))
+        return bool(self._is_admin(_u) or self._is_member(_u) or (self._gazal_open() and _u and mp.group_has(_u,'gazal_lib')))
     def _gazal_owns(self,_u,n):
         """G'azal tahlili papkasi (n) ochiqmi: admin, eski «hammasi» xaridi yoki shu papkaning o'zi sotib olinganmi."""
-        if self._is_admin(_u): return True
+        if self._is_admin(_u) or self._is_member(_u): return True
         if not (_u and n): return False
         try: return bool(mp.group_has(_u,'gazal_lib') or mp.group_has(_u,'gzi%d'%int(n)))
         except Exception: return False
@@ -5903,13 +5915,14 @@ class HealthHandler(BaseHTTPRequestHandler):
         Premium, Esse va Attestatsiya HOZIRCHA FAQAT ADMIN (foydalanuvchiga «Jarayonda»)."""
         if sec=='asar': return self._books_full_access(_u,n)
         if sec in bk_.MQ_SECS: return True   # v66: Mashq bo'limlari hamma uchun
+        if self._is_member(_u): return True   # v141: ilova a'zosi — hamma bo'lim ochiq
         if sec=='gazal': return bool(self._is_admin(_u) or self._gazal_open())   # papkalar hammaga ko'rinadi; ichki qism — _books_extra_access
         if sec=='general': return bool(self._is_admin(_u) or (self._general_open() and self._books_paid(_u)))
         if sec=='esse': return bool(self._is_admin(_u) or (_u and growth_premium_active(_u)))   # v56: namunaviy esselar — Premium obunachilarga
         return bool(self._is_admin(_u))
     def _books_extra_access(self,_u,sec='asar',n=None):
         """«Testlar» va «Ma'lumotlar»: admin, to'lovchi yoki bepul namuna asar. Pullik qilish shartini shu yerda o'zgartiring."""
-        if self._is_admin(_u): return True
+        if self._is_admin(_u) or self._is_member(_u): return True
         if sec=='general': return self._coll_full_access(_u,'general')
         if sec in bk_.MQ_SECS: return True   # v66
         if sec=='gazal': return self._gazal_owns(_u,n)
@@ -5981,6 +5994,20 @@ class HealthHandler(BaseHTTPRequestHandler):
         try:
             # ?api=... kabi query qismi route'ni buzmasligi uchun faqat path olinadi
             _u=urlparse(self.path); self.path=_u.path; self.query=parse_qs(_u.query)
+            if self.path=='/api/doc/page':   # v142: PDF sahifasi (JPEG). Imzolangan token + foydalanuvchiga bog'liq
+                uid=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
+                if uid is None or doc_ is None: self._json({'ok':False,'error':'Kirish kerak.'},401); return
+                if not self._guard(uid,600): return
+                _q={k:v[0] for k,v in self.query.items()}
+                _tk=doc_.read_token(TELEGRAM_BOT_TOKEN,_q.get('t',''),uid)
+                if not _tk: self._json({'ok':False,'error':'Seans tugadi. Faylni qayta oching.'},403); return
+                if not self._is_admin(uid) and not mx.allow('docpg:%s'%uid,2500,3600): self._json({'ok':False,'error':'Juda ko‘p so‘rov.'},429); return
+                try:
+                    _n=int(_q.get('n','0')); _pth=doc_.fetch_pdf(_tk['f'],TELEGRAM_BOT_TOKEN)
+                    _img=doc_.render_page(_tk['f'],_pth,_n,int(_q.get('w','0') or 0) or None)
+                except RuntimeError as e: self._json({'ok':False,'error':str(e)},404); return
+                except Exception as e: logger.warning('doc page failed: %s',e); self._json({'ok':False,'error':'Sahifani ochib bo‘lmadi.'},500); return
+                self._png(_img); return
             if self.path=='/miniapp':
                 self.send_response(301); self.send_header('Location','/miniapp/'); self.end_headers(); return
             if self.path=='/gcard.jpg':
@@ -6028,7 +6055,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 self._json({'ok':True,'status':j['status'],'data':j.get('data'),'error':j.get('error'),**job_progress(self.path.rsplit('/',1)[-1])}); return
             if self.path=='/api/esse/videos':   # v73: Esse -> Videodars (alohida bo'lim). Obunachi: admin ochmaguncha «Tez orada ochiladi»
                 _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
-                adm=self._is_admin(_u); has=bool(adm or (_u and growth_premium_active(_u))); opn=_esse_video_open()
+                adm=self._is_admin(_u); has=bool(adm or (_u and growth_premium_active(_u))); opn=bool(_esse_video_open() or self._is_member(_u))
                 out={'ok':True,'is_admin':adm,'has_access':has,'open':opn,'locked':not has,'soon':bool(has and not opn and not adm),'price':mp.GROWTH_UZS,'old_price':(mp.GROWTH_OLD_UZS if mp.growth_sale() else 0),'sale':mp.GROWTH_SALE_TITLE,'sale_left':mp.growth_sale_left(),'videos':[]}
                 if adm or (has and opn): out['videos']=bk_.video_list(ESSE_VIDEO_N)
                 self._json(out); return
@@ -6062,7 +6089,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 _st,_res=ex_.api_get(self.path,uid,self._is_admin(uid)); self._json(_res,_st); return
             if self.path=='/api/me':
                 uid=self._user()
-                self._json({'ok':uid is not None,'uid':uid,'is_admin':self._is_admin(uid),'free_essay_total':max(FREE_ESSAY_DAILY,(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['free_left'] if uid else 0)),'free_essay_left':(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['free_left'] if uid else FREE_ESSAY_DAILY),'essay_credits':(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['credits'] if uid else 0),'essay_pass_left':((mx.quota_status(uid,'essay',FREE_ESSAY_DAILY).get('pass_left') if mx.quota_status(uid,'essay',FREE_ESSAY_DAILY).get('pass_until') else None) if uid else None),'can_create':(not TEST_CREATE_ADMIN_ONLY) or self._is_admin(uid) or g92_.is_teacher(uid),'admin_username':str(globals().get('ADMIN_USERNAME','') or '').lstrip('@'),'ai_limit':ai_limit_for(uid) if uid else 0,'ai_used':mx.ai_used(uid) if uid else 0,'ai_credits':(mx.quota_status(uid,'tool',ai_limit_for(uid))['credits'] if uid else 0),'pack_stars':mp.price_stars(uid,'tool','p3'),'pack_size':PACK_ESSAYS,'packs':mp.packs_for(uid,'tool'),'bot_username':BOT_USERNAME,'gazal_price':mp.GAZAL_GROUP_UZS,'gazal_joined':(mp.group_has(uid,'gazal') if uid else False),'version':APP_VERSION,'premium_active':bool(uid and growth_premium_active(uid)),'premium_days_left':(max(1,(growth_premium_until(uid)-datetime.now(timezone.utc)).days+1) if (uid and growth_premium_active(uid)) else 0),'auto_pay':mp.auto_pay_enabled(),'card_auto':mp.card_auto_enabled(),'exam_date':os.getenv('EXAM_DATE','').strip(),'exam_name':os.getenv('EXAM_NAME','Milliy sertifikat imtihoni').strip(),'streak':(gt_.get_streak(uid) if uid else {'current':0,'best':0,'done_today':False}),'ref_link':(ref_link(uid) if uid else ''),'channel_url':REQUIRED_CHANNEL_URL,'ref_stats':(mp.ref_stats(uid) if uid else {'invited':0,'rewarded':0,'left':0}),'ref_inviter_bonus':mp.REF_INVITER_BONUS,'ref_invitee_bonus':mp.REF_INVITEE_BONUS,**(cc_ctl.me_flags(uid,self._is_admin(uid)) if cc_ctl is not None else {})}); return
+                self._json({'ok':uid is not None,'uid':uid,'is_admin':self._is_admin(uid),'free_essay_total':max(FREE_ESSAY_DAILY,(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['free_left'] if uid else 0)),'free_essay_left':(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['free_left'] if uid else FREE_ESSAY_DAILY),'essay_credits':(mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)['credits'] if uid else 0),'essay_pass_left':((mx.quota_status(uid,'essay',FREE_ESSAY_DAILY).get('pass_left') if mx.quota_status(uid,'essay',FREE_ESSAY_DAILY).get('pass_until') else None) if uid else None),'can_create':(not TEST_CREATE_ADMIN_ONLY) or self._is_admin(uid) or g92_.is_teacher(uid),'admin_username':str(globals().get('ADMIN_USERNAME','') or '').lstrip('@'),'ai_limit':ai_limit_for(uid) if uid else 0,'ai_used':mx.ai_used(uid) if uid else 0,'ai_credits':(mx.quota_status(uid,'tool',ai_limit_for(uid))['credits'] if uid else 0),'pack_stars':mp.price_stars(uid,'tool','p3'),'pack_size':PACK_ESSAYS,'packs':mp.packs_for(uid,'tool'),'bot_username':BOT_USERNAME,'gazal_price':mp.GAZAL_GROUP_UZS,'gazal_joined':(mp.group_has(uid,'gazal') if uid else False),'version':APP_VERSION,'premium_active':bool(uid and growth_premium_active(uid)),'premium_days_left':(max(1,(growth_premium_until(uid)-datetime.now(timezone.utc)).days+1) if (uid and growth_premium_active(uid) and growth_premium_until(uid)) else 0),'auto_pay':mp.auto_pay_enabled(),'card_auto':mp.card_auto_enabled(),'exam_date':os.getenv('EXAM_DATE','').strip(),'exam_name':os.getenv('EXAM_NAME','Milliy sertifikat imtihoni').strip(),'streak':(gt_.get_streak(uid) if uid else {'current':0,'best':0,'done_today':False}),'ref_link':(ref_link(uid) if uid else ''),'channel_url':REQUIRED_CHANNEL_URL,'ref_stats':(mp.ref_stats(uid) if uid else {'invited':0,'rewarded':0,'left':0}),'ref_inviter_bonus':mp.REF_INVITER_BONUS,'ref_invitee_bonus':mp.REF_INVITEE_BONUS,**(cc_ctl.me_flags(uid,self._is_admin(uid)) if cc_ctl is not None else {})}); return
             if self.path=='/api/quiz/list':
                 uid=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 self._json({'ok':True,'items':mx.quiz_list(uid,self._is_admin(uid))}); return
@@ -6127,7 +6154,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 if sec not in bk_.COLLECTIONS: sec='asar'
                 adm=self._is_admin(_u); cfg=bk_.COLLECTIONS[sec]
                 if sec=='gazal':   # pullik: ro'yxat (muqova, nom, fayllar soni) hamma ko'radi, fayllar faqat to'lovchiga
-                    gopen=self._gazal_open(); has=self._gazal_paid(_u)
+                    mem=self._is_member(_u); gopen=self._gazal_open() or mem; has=self._gazal_paid(_u)
                     if not (gopen or adm): self._json({'ok':True,'sec':sec,'title':cfg['title'],'item_name':cfg['item'],'is_admin':adm,'extra':False,'soon':True,'ready':False,'has_access':False,'items':[]}); return
                     items=[{'n':x['n'],'title':x['title'],'files':x['files'],'videos':len(bk_.video_list(x['n'])),'qn':x['qn'],'has_info':x['has_info'],'slides':x['slides'] if adm else 0,
                             'price':bk_.item_price(x['n']),'owned':self._gazal_owns(_u,x['n'])} for x in bk_.list_books('gazal')]
@@ -6138,9 +6165,10 @@ class HealthHandler(BaseHTTPRequestHandler):
                 if sec in bk_.MQ_SECS:   # v66: Mashq bo'limlari (Grammatika, Matn, Adabiyot, Esse) — hamma uchun ochiq
                     self._json({'ok':True,'sec':sec,'title':cfg['title'],'item_name':cfg['item'],'is_admin':adm,'extra':True,'soon':False,'ready':True,'has_access':True,'mq':True,'items':bk_.list_books(sec)}); return
                 if sec!='asar':   # Premium / Attestatsiya: kontent hozircha faqat admin uchun
-                    items=bk_.list_books(sec) if adm else []
-                    self._json({'ok':True,'sec':sec,'title':cfg['title'],'item_name':cfg['item'],'is_admin':adm,'extra':adm,'soon':not adm,'ready':True,'has_access':adm,'items':items}); return
-                ready=mp.books_ready(); has=bool(adm or (_u and mp.group_has(_u,'books')))
+                    _m=adm or self._is_member(_u)   # v141: ilova a'zosi ham ko'radi
+                    items=bk_.list_books(sec) if _m else []
+                    self._json({'ok':True,'sec':sec,'title':cfg['title'],'item_name':cfg['item'],'is_admin':adm,'extra':_m,'soon':not _m,'ready':True,'has_access':_m,'items':items}); return
+                mem=self._is_member(_u); ready=mp.books_ready() or mem; has=bool(adm or mem or (_u and mp.group_has(_u,'books')))
                 items=bk_.list_books('asar') if (ready or adm) else []
                 _fid=bk_.free_id()
                 if adm: items=[dict(x,free=(x['n']==_fid)) for x in items]
@@ -6390,6 +6418,9 @@ class HealthHandler(BaseHTTPRequestHandler):
             uid=self._user()
             if uid is None: self._json({'ok':False,'error':'Telegram orqali oching: foydalanuvchi tasdiqlanmadi.'},401); return
             if not self._guard(uid,60): return
+            if self.path.startswith('/api/app/admin/') and apk_ is not None:   # v141: admin foydalanuvchilarga login-parol beradi
+                if not self._is_admin(uid): self._json({'ok':False,'error':'Faqat admin.'},403); return
+                _st,_res=apk_.handle_admin(self.path,body if isinstance(body,dict) else {}); self._json(_res,_st); return
             if self.path.startswith('/api/app/') and apk_ is not None:   # v138: /me, /logout, /passwd
                 _st,_res=apk_.handle_auth(self.path,body if isinstance(body,dict) else {},uid,self.headers.get('X-App-Token','')); self._json(_res,_st); return
             if not isinstance(body,dict): self._json({'ok':False,'error':'Noto‘g‘ri so‘rov.'},400); return
@@ -6810,6 +6841,35 @@ class HealthHandler(BaseHTTPRequestHandler):
             if self.path=='/api/books/ready':
                 if not self._is_admin(uid): self._json({'ok':False,'error':'Faqat admin.'},403); return
                 mp.set_books_ready(bool(body.get('ready'))); self._json({'ok':True,'ready':mp.books_ready()}); return
+            if self.path=='/api/doc/open':   # v142: PDF ni ilova ichida ochish (fayl foydalanuvchiga berilmaydi — faqat sahifa rasmlari)
+                if not uid: self._json({'ok':False,'error':'Kirish kerak.'},401); return
+                if doc_ is None or not doc_.available(): self._json({'ok':False,'fallback':True,'error':'PDF o‘quvchi serverda yoqilmagan (pypdfium2 o‘rnatilmagan).'},501); return
+                _k=str(body.get('kind') or 'bf'); _tg=None; _ttl=''
+                if _k=='bf':
+                    try: _fid=int(body.get('id') or 0)
+                    except Exception: _fid=0
+                    _f=bk_.get_file(_fid); _fs=bk_.get_sec(_f['book_id']) if _f else None
+                    if not _f or _fs not in bk_.FILE_SECS: self._json({'ok':False,'error':'Fayl topilmadi.'},404); return
+                    if _fs!='gazal':
+                        if not (self._coll_full_access(uid,_fs,_f['book_id']) and self._books_extra_access(uid,_fs,_f['book_id'])): self._json({'ok':False,'error':'🔒 Bu bo‘lim yopiq yoki to‘lov talab qilinadi.'},403); return
+                    elif not self._gazal_owns(uid,_f['book_id']): self._json({'ok':False,'error':'🔒 Bu qo‘llanma hali sotib olinmagan.'},403); return
+                    _tg=_f['file_id']; _ttl=_f.get('title') or ''
+                elif _k=='mock':
+                    try: _mr=mk_.get(int(body.get('id') or 0))
+                    except Exception: _mr=None
+                    if not _mr: self._json({'ok':False,'error':'Mock topilmadi.'},404); return
+                    if not mk_.pdf_visible(uid,_mr,self._is_admin(uid)): self._json({'ok':False,'error':'PDF faqat ro‘yxatdan o‘tganlarga, mock ochiq paytda beriladi.'},403); return
+                    try: _f=mk_.pdf_get(int(body.get('pdf') or 0))
+                    except Exception: _f=None
+                    if not _f or _f['mock_id']!=_mr['id']: self._json({'ok':False,'error':'PDF topilmadi.'},404); return
+                    _tg=_f['file_id']; _ttl=_f.get('title') or ''
+                else: self._json({'ok':False,'error':'Noto‘g‘ri so‘rov.'},400); return
+                if not self._is_admin(uid) and not (mx.allow('docopen:%s'%uid,60,3600) and mx.allow('docopenday:%s'%uid,300,86400)): self._json({'ok':False,'error':'Juda ko‘p so‘rov. Birozdan keyin urinib ko‘ring.'},429); return
+                try:
+                    _pth=doc_.fetch_pdf(_tg,TELEGRAM_BOT_TOKEN); _np=doc_.page_count(_pth)
+                except RuntimeError as e: self._json({'ok':False,'error':str(e)},502); return
+                except Exception as e: logger.warning('doc open failed: %s',e); self._json({'ok':False,'error':'Faylni ochib bo‘lmadi.'},502); return
+                self._json({'ok':True,'token':doc_.make_token(TELEGRAM_BOT_TOKEN,uid,_tg,_ttl),'pages':_np,'title':_ttl}); return
             if self.path=='/api/gazal/file/send':
                 if not uid: self._json({'ok':False,'error':'Telegram orqali oching.'},401); return
                 try: fid=int(body.get('id') or 0)
@@ -9772,7 +9832,7 @@ def main():
     threading.Thread(target=reminders_worker,daemon=True,name='reminders').start()
     try:   # v138: APK kirish tizimi (jadvallar). Mustaqil hisoblar xabar yuborishlardan chetlatiladi (Telegram chati yo'q)
         if apk_ is not None:
-            apk_.configure(mx.db, on_solo=lambda u, lg: (mx.reminder_mark(u, optout=True), mx.touch_user({'id': u, 'first_name': lg})), signup_ok=(cfg_.signup_open if cfg_ is not None else None))
+            apk_.configure(mx.db, on_solo=lambda u, lg: (mx.reminder_mark(u, optout=True), mx.touch_user({'id': u, 'first_name': lg})), signup_ok=(cfg_.signup_open if cfg_ is not None else None), admin_id=ADMIN_ID)
             apk_.init()
     except Exception: logger.exception('apk auth init')
     try:   # v140: ilova sozlamasi (admin boshqaradi)
