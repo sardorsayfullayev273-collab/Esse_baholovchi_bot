@@ -8,6 +8,7 @@
   var TGW = window.Telegram && window.Telegram.WebApp;
   if (TGW && TGW.initData) return;                                   // Telegram ichida
   if (!/MilliySertifikatApp/.test(navigator.userAgent || '')) return; // oddiy brauzer
+  document.documentElement.classList.add('apkmode');   // v141: ilova ko'rinishi (apkui.css/js) faqat shu rejimda
   var K = 'ms_app_token', KP = 'ms_app_prof', KA = 'ms_api_base';
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
@@ -70,15 +71,17 @@
     if (overlay) { setMsg(msg); return; }
     var reg = false, onReady = function () {
       var title = el('h2', { style: { margin: '6px 0 2px', color: '#0c4232', textAlign: 'center' } }, ['Milliy sertifikat akademiyasi']);
-      var sub = el('p', { style: { margin: '0 0 8px', color: '#5a6b61', textAlign: 'center', fontSize: '14px' } }, ['Login va parol bilan kiring']);
-      var code = el('input', { id: 'apkCode', placeholder: 'Telegram kodi (botda /app yozing) — ixtiyoriy', inputMode: 'numeric', maxLength: 6 }); Object.assign(code.style, S.inp, { display: 'none' });
-      var login = el('input', { id: 'apkLogin', placeholder: 'Login (lotin harf, raqam)', autocapitalize: 'none', autocomplete: 'username' }); Object.assign(login.style, S.inp);
-      var pass = el('input', { id: 'apkPass', placeholder: 'Parol (kamida 6 belgi)', type: 'password', autocomplete: 'current-password' }); Object.assign(pass.style, S.inp);
+      var sub = el('p', { style: { margin: '0 0 8px', color: '#5a6b61', textAlign: 'center', fontSize: '14px' } }, ['Admin bergan login va parol bilan kiring']);
+      var code = el('input', { id: 'apkCode', placeholder: 'Admin kodi (Telegramdagi botda /app)', inputMode: 'numeric', maxLength: 6 }); Object.assign(code.style, S.inp, { display: 'none' });
+      var login = el('input', { id: 'apkLogin', placeholder: 'Login', autocapitalize: 'none', autocomplete: 'username' }); Object.assign(login.style, S.inp);
+      var pass = el('input', { id: 'apkPass', placeholder: 'Parol', type: 'password', autocomplete: 'current-password' }); Object.assign(pass.style, S.inp);
       var msgEl = el('div', { id: 'apkMsg', style: { color: '#c0392b', fontSize: '14px', minHeight: '18px', margin: '4px 0' } }, [msg || '']);
       var go = el('button', { id: 'apkGo', type: 'button' }, ['Kirish']); Object.assign(go.style, S.btn);
-      var sw = el('button', { id: 'apkSw', type: 'button', style: { background: 'none', border: '0', color: '#0f7a55', fontSize: '14px', width: '100%', padding: '8px' } }, ['Hisobingiz yo‘qmi? Ro‘yxatdan o‘tish']);
-      var hint = el('p', { id: 'apkHint', style: { display: 'none', color: '#5a6b61', fontSize: '13px', margin: '4px 0' } }, ['Telegramdagi bot bilan bog‘lash uchun botda /app yozing va kodni kiriting — bepul tekshiruvlar va to‘lovlaringiz ilovada ham ko‘rinadi. Kodsiz ham ro‘yxatdan o‘tish mumkin.']);
-      sw.addEventListener('click', function () { reg = !reg; code.style.display = reg ? 'block' : 'none'; hint.style.display = reg ? 'block' : 'none'; go.textContent = reg ? 'Ro‘yxatdan o‘tish' : 'Kirish'; sw.textContent = reg ? 'Hisobingiz bormi? Kirish' : 'Hisobingiz yo‘qmi? Ro‘yxatdan o‘tish'; setMsg(''); });
+      var hint = el('p', { id: 'apkHint', style: { color: '#5a6b61', fontSize: '13px', margin: '8px 0 2px', textAlign: 'center', lineHeight: '1.45' } }, ['Login va parolni to‘lovdan keyin admin beradi.']);
+      var contact = el('button', { id: 'apkContact', type: 'button', style: { background: 'none', border: '0', color: '#0f7a55', fontSize: '14px', width: '100%', padding: '6px', fontWeight: '600' } }, ['Admin bilan bog‘lanish']);
+      contact.addEventListener('click', function () { openExt(ADMIN_URL); });
+      var sw = el('button', { id: 'apkSw', type: 'button', style: { background: 'none', border: '0', color: '#9aa8a0', fontSize: '12px', width: '100%', padding: '8px' } }, ['Admin kirishi']);
+      sw.addEventListener('click', function () { reg = !reg; code.style.display = reg ? 'block' : 'none'; go.textContent = reg ? 'Admin sifatida bog‘lash' : 'Kirish'; sw.textContent = reg ? 'Oddiy kirish' : 'Admin kirishi'; setMsg(''); });
       go.addEventListener('click', function () {
         go.disabled = true; setMsg('');
         var body = { login: login.value, password: pass.value, device: (navigator.platform || 'android') };
@@ -89,27 +92,21 @@
           else setMsg((r && r.error) || 'Xatolik. Qayta urinib ko‘ring.');
         }).catch(function () { go.disabled = false; setMsg('Internetga ulanib bo‘lmadi.'); });
       });
-      var card = el('div', { style: S.card }, [title, sub, code, login, pass, msgEl, go, sw, hint]);
+      var card = el('div', { style: S.card }, [title, sub, code, login, pass, msgEl, go, hint, contact, sw]);
       overlay = el('div', { id: 'apkAuth', style: S.box }, [card]); document.body.appendChild(overlay);
     };
     if (document.body) onReady(); else document.addEventListener('DOMContentLoaded', onReady);
   }
   function setMsg(m) { var d = document.getElementById && document.getElementById('apkMsg'); if (d) d.textContent = m || ''; }
 
-  // ---------- hisob tugmasi (chiqish, parol) ----------
-  function addAccountButton() {
-    var b = el('button', { id: 'apkAcc', type: 'button', title: 'Hisob' }, ['⚙']);
-    Object.assign(b.style, { position: 'fixed', right: '10px', bottom: '92px', zIndex: '9990', width: '38px', height: '38px', borderRadius: '19px', border: '0', background: 'rgba(12,66,50,.78)', color: '#fff', fontSize: '18px' });
-    b.addEventListener('click', function () {
-      var p = prof(), act = prompt('Hisob: ' + (p.login || '') + '\n\n1 — Parolni almashtirish\n2 — Chiqish\n\nRaqamni kiriting:', '');
-      if (act === '2') { api('/api/app/logout', {}, true).then(function () {}, function () {}); lsSet(K, null); lsSet(KP, null); location.reload(); }
-      else if (act === '1') { var o = prompt('Joriy parol:'); if (o === null) return; var n = prompt('Yangi parol (kamida 6 belgi):'); if (n === null) return;
-        api('/api/app/passwd', { old: o, 'new': n }, true).then(function (r) { alert(r && r.ok ? 'Parol almashtirildi.' : ((r && r.error) || 'Xatolik')); }); }
-    });
-    document.body.appendChild(b);
+  // ---------- ilova ko'rinishi (v141): bosh sahifa, menyu, profil — apkui.js ----------
+  function loadUI() {
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'apkui.css?v=142'; document.head.appendChild(l);
+    var j = document.createElement('script'); j.src = 'apkui.js?v=142'; document.body.appendChild(j);
   }
+  var ADMIN_URL = 'https://t.me/Sardor_Sayfullayev777';
 
   if (!tok()) { showAuth(''); }
-  else if (document.body) addAccountButton(); else document.addEventListener('DOMContentLoaded', addAccountButton);
+  else if (document.body) loadUI(); else document.addEventListener('DOMContentLoaded', loadUI);
   window.apkLogout = function () { lsSet(K, null); lsSet(KP, null); location.reload(); };
 })();

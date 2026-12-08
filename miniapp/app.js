@@ -2743,8 +2743,8 @@ async function loadAccount(){
   let h='<div class="result"><h3 style="margin-top:0">💼 Hisobim</h3>'
     +'<p>✍️ Esse tekshirish: bepul <b>'+fl+'/'+ft+'</b> qoldi • pullik <b>'+(m.essay_credits||0)+'</b> ta'+(m.essay_pass_left!=null?' • 7 kunlik paket: bugun <b>'+m.essay_pass_left+'</b> ta qoldi':'')+'</p>'
     +'<p>🧠 Esse mashqi / dalil: bugun <b>'+Math.max(0,(m.ai_limit||0)-(m.ai_used||0))+'/'+(m.ai_limit||0)+'</b> bepul qoldi • pullik <b>'+(m.ai_credits||0)+'</b> ta</p>'
-    +(m.premium_active?'<p>🌟 Premium faol: yana <b>'+m.premium_days_left+'</b> kun</p>':'<p class="muted">🌟 Premium: Bosh sahifa → Boshqa imkoniyatlar → Premium.</p>')
-    +'<p class="muted">💳 Paket sotib olish va to‘lov — botda: /paket. Premium: /premium.</p></div>';
+    +(document.documentElement.classList.contains('apkmode')?'':((m.premium_active?'<p>🌟 Premium faol: yana <b>'+m.premium_days_left+'</b> kun</p>':'<p class="muted">🌟 Premium: Bosh sahifa → Boshqa imkoniyatlar → Premium.</p>')
+    +'<p class="muted">💳 Paket sotib olish va to‘lov — botda: /paket. Premium: /premium.</p>'))+'</div>';
   box.innerHTML=h;
 }
 

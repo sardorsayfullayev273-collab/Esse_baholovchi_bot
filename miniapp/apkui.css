@@ -1,0 +1,50 @@
+/* v141 — FAQAT APK: <html class="apkmode">. Telegram Mini App ga ta'sir qilmaydi. */
+.apkmode .nav{grid-template-columns:repeat(4,1fr)}
+.apkmode .grid button b.apkEm{font-size:24px;line-height:1}
+.apkmode #refCard,.apkmode #chanBtn{display:none!important}
+.apkmode .apkPf{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 8px}
+.apkmode .apkPf button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:13px 12px;border:1px solid #cfe3d9;border-radius:16px;background:#fff;color:#0c4232;font-size:15px;font-weight:700}
+.apkmode .apkPf button small{font-size:12px;font-weight:500;color:#5a6b61}
+.apkmode .apkPf button.danger{color:#b3261e;border-color:#f0c9c6}
+.apkmode .apkPf button.wideBtn{grid-column:1/-1}
+.apkmode #apkAcc{display:none!important}
+/* admin: foydalanuvchilar */
+#apkUsers{padding-bottom:110px}
+#apkUsers h2{margin:6px 14px 4px}
+#apkUsers .auCard{margin:10px 14px;padding:14px;border:1px solid #cfe3d9;border-radius:18px;background:#fff}
+#apkUsers input{width:100%;box-sizing:border-box;padding:12px;margin:5px 0;border:1.5px solid #b9d6c9;border-radius:12px;font-size:16px}
+#apkUsers .auRow2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#apkUsers .auGo{width:100%;padding:13px;margin-top:8px;border:0;border-radius:13px;background:#0f7a55;color:#fff;font-size:16px;font-weight:700}
+#apkUsers .auRes{margin-top:10px;padding:12px;border-radius:12px;background:#eef8f2;border:1px dashed #0f7a55;font-size:15px;line-height:1.5;word-break:break-all}
+#apkUsers .auRes button{margin:6px 6px 0 0;padding:8px 12px;border:0;border-radius:10px;background:#0f7a55;color:#fff;font-weight:700}
+#apkUsers .auItem{padding:12px 0;border-top:1px solid #e3efe8}
+#apkUsers .auItem:first-child{border-top:0}
+#apkUsers .auHead{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+#apkUsers .auHead b{font-size:16px;color:#0c4232}
+#apkUsers .auTag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:9px;background:#e1f3ea;color:#0f7a55;white-space:nowrap}
+#apkUsers .auTag.bad{background:#fde7e5;color:#b3261e}
+#apkUsers .auTag.warn{background:#fff1d6;color:#9a6200}
+#apkUsers .auMeta{font-size:13px;color:#5a6b61;margin:3px 0 7px}
+#apkUsers .auAct{display:flex;flex-wrap:wrap;gap:6px}
+#apkUsers .auAct button{padding:7px 10px;border:1px solid #cfe3d9;border-radius:10px;background:#f6fbf8;color:#0c4232;font-size:13px;font-weight:600}
+#apkUsers .auAct button.d{color:#b3261e;border-color:#f0c9c6;background:#fff7f6}
+#apkUsers .auEmpty{padding:18px 0;text-align:center;color:#5a6b61}
+
+.apkmode .grid button b.apkEm{background:linear-gradient(145deg,#128a63,#0b5a41);border-radius:14px}
+.apkmode .apkSub{margin:0 14px 10px;padding:11px 13px;border-radius:14px;background:#e8f6ef;color:#0c4232;font-size:14px;line-height:1.45}
+.apkmode .apkSub.warn{background:#fff1d6;color:#7a4b00}
+.apkmode .apkSub.hidden{display:none}
+
+/* PDF o'quvchi */
+#apkReader{position:fixed;inset:0;z-index:100000;background:#2b2f2d;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#apkReader .rdBar{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:#0c4232;color:#fff}
+#apkReader .rdBar button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:10px;min-width:40px;height:38px;font-size:20px}
+#apkReader .rdTitle{flex:1;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#apkReader .rdCnt{font-size:13px;opacity:.85;min-width:44px;text-align:center}
+#apkReader .rdBox{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:8px 0 24px}
+#apkReader .rdBox.zoomed{overflow-x:auto}
+#apkReader .rdPg{margin:0 auto 10px;width:100%;max-width:900px;background:#fff;position:relative;display:flex;align-items:center;justify-content:center}
+#apkReader .rdPg img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
+#apkReader .rdLoad{color:#9aa8a0;font-size:18px}
+#apkReader .rdLoad.err{font-size:14px;padding:12px;text-align:center}
+#apkReader .rdWm{position:absolute;left:0;right:0;top:56px;bottom:0;pointer-events:none;background-repeat:repeat}
