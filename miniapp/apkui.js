@@ -159,39 +159,52 @@
     if (RD.el.parentNode) RD.el.parentNode.removeChild(RD.el);
     document.body.style.overflow = ''; RD = null;
   }
-  function openReader(d, key, title) {
+  function openReader(key, title) {
     closeReader();
     var el = document.createElement('div'); el.id = 'apkReader';
-    el.innerHTML = '<div class="rdBar"><button type="button" class="rdBack">‹</button><span class="rdTitle"></span><span class="rdCnt">1/' + d.pages + '</span><button type="button" class="rdZ">🔍</button></div><div class="rdBox"></div><div class="rdWm"></div>';
-    el.querySelector('.rdTitle').textContent = title || d.title || 'Hujjat';
+    el.innerHTML = '<div class="rdBar"><button type="button" class="rdBack">‹</button><span class="rdTitle"></span><span class="rdCnt"></span><button type="button" class="rdZ">🔍</button></div><div class="rdBox"><div class="rdWait">📖 Yuklanmoqda…<small>Birinchi ochilishda bir necha soniya ketishi mumkin</small></div></div><div class="rdWm"></div>';
+    el.querySelector('.rdTitle').textContent = title || 'Hujjat';
     el.querySelector('.rdWm').style.backgroundImage = wmUrl();
     document.body.appendChild(el); document.body.style.overflow = 'hidden';
-    var box = el.querySelector('.rdBox'), cnt = el.querySelector('.rdCnt');
-    RD = { el: el, box: box, urls: [], io: null, key: 'rd:' + key, ratio: 1.414, zoom: 1, loaded: {} };
+    var box = el.querySelector('.rdBox');
+    RD = { el: el, box: box, urls: [], io: null, key: 'rd:' + key, ratio: 1.414, zoom: 1, loaded: {}, queue: [], active: 0 };
     el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     el.querySelector('.rdBack').onclick = closeReader;
-    el.querySelector('.rdZ').onclick = function () { RD.zoom = RD.zoom === 1 ? 1.6 : (RD.zoom === 1.6 ? 2.4 : 1); box.classList.toggle('zoomed', RD.zoom > 1); Array.prototype.forEach.call(box.children, function (c) { c.style.width = (RD.zoom * 100) + '%'; }); };
+    el.querySelector('.rdZ').onclick = function () { RD.zoom = RD.zoom === 1 ? 1.6 : (RD.zoom === 1.6 ? 2.4 : 1); box.classList.toggle('zoomed', RD.zoom > 1); Array.prototype.forEach.call(box.querySelectorAll('.rdPg'), function (c) { c.style.width = (RD.zoom * 100) + '%'; }); };
+    return RD;
+  }
+  function fillReader(d) {
+    var R = RD; if (!R) return; var box = R.box, cnt = R.el.querySelector('.rdCnt');
+    box.innerHTML = ''; cnt.textContent = '1/' + d.pages;
+    if (d.title) R.el.querySelector('.rdTitle').textContent = d.title;
     var pages = [];
     for (var i = 0; i < d.pages; i++) {
       var pg = document.createElement('div'); pg.className = 'rdPg'; pg.setAttribute('data-n', i); pg.style.aspectRatio = '1 / 1.414';
       pg.innerHTML = '<span class="rdLoad">' + (i + 1) + '</span>'; box.appendChild(pg); pages.push(pg);
     }
-    function load(pg) {
-      var n = +pg.getAttribute('data-n'); if (RD.loaded[n]) return; RD.loaded[n] = 1;
-      fetch('/api/doc/page?t=' + encodeURIComponent(d.token) + '&n=' + n).then(function (r) { if (!r.ok) throw new Error('x'); return r.blob(); }).then(function (b) {
-        if (!RD) return; var u = URL.createObjectURL(b); RD.urls.push(u);
-        var im = new Image(); im.draggable = false;
-        im.onload = function () { if (!RD) return; if (n === 0 || !RD.set) { RD.ratio = im.naturalHeight / im.naturalWidth; RD.set = 1; pages.forEach(function (p) { if (!p.querySelector('img')) p.style.aspectRatio = '1 / ' + RD.ratio; }); }
-          pg.style.aspectRatio = '1 / ' + (im.naturalHeight / im.naturalWidth); pg.innerHTML = ''; pg.appendChild(im); if (n === 0 || n === +(RD.restoreN || 0)) restore(); };
-        im.src = u;
-      }).catch(function () { RD && (RD.loaded[n] = 0); pg.innerHTML = '<span class="rdLoad err" data-retry="1">⚠️ Yuklanmadi — bosib qayta urining</span>'; });
-    }
-    pages.forEach(function (p) { p.onclick = function (e) { if (e.target.getAttribute && e.target.getAttribute('data-retry')) { p.innerHTML = '<span class="rdLoad">…</span>'; load(p); } }; });
-    var saved = 0; try { saved = parseInt(localStorage.getItem(RD.key) || '0', 10) || 0; } catch (e) {}
+    var saved = 0; try { saved = parseInt(localStorage.getItem(R.key) || '0', 10) || 0; } catch (e) {}
     var restored = false;
-    function restore() { if (restored || !saved) return; restored = true; setTimeout(function () { if (RD) box.scrollTop = (box.scrollHeight - box.clientHeight) * saved / 1000; }, 60); }
-    RD.io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) load(e.target); }); }, { root: box, rootMargin: '1400px 0px' });
-    pages.forEach(function (p) { RD.io.observe(p); });
+    function restore() { if (restored || !saved) return; restored = true; setTimeout(function () { if (RD === R) box.scrollTop = (box.scrollHeight - box.clientHeight) * saved / 1000; }, 60); }
+    function pump() {
+      while (R.active < 3 && R.queue.length) {
+        var pg = R.queue.shift(), n = +pg.getAttribute('data-n'); R.active++;
+        (function (pg, n) {
+          fetch('/api/doc/page?t=' + encodeURIComponent(d.token) + '&n=' + n).then(function (r) { if (!r.ok) throw new Error('x'); return r.blob(); }).then(function (b) {
+            if (RD !== R) return; var u = URL.createObjectURL(b); R.urls.push(u);
+            var im = new Image(); im.draggable = false;
+            im.onload = function () { if (RD !== R) return;
+              if (!R.set) { R.ratio = im.naturalHeight / im.naturalWidth; R.set = 1; pages.forEach(function (p) { if (!p.querySelector('img')) p.style.aspectRatio = '1 / ' + R.ratio; }); }
+              pg.style.aspectRatio = '1 / ' + (im.naturalHeight / im.naturalWidth); pg.innerHTML = ''; pg.appendChild(im); if (n === 0) restore(); };
+            im.src = u;
+          }).catch(function () { if (RD === R) { R.loaded[n] = 0; pg.innerHTML = '<span class="rdLoad err" data-retry="1">⚠️ Yuklanmadi — bosib qayta urining</span>'; } })
+            .then(function () { R.active--; if (RD === R) pump(); });
+        })(pg, n);
+      }
+    }
+    function want(pg) { var n = +pg.getAttribute('data-n'); if (R.loaded[n]) return; R.loaded[n] = 1; R.queue.push(pg); pump(); }
+    pages.forEach(function (p) { p.onclick = function (e) { if (e.target.getAttribute && e.target.getAttribute('data-retry')) { p.innerHTML = '<span class="rdLoad">…</span>'; want(p); } }; });
+    R.io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) want(e.target); }); }, { root: box, rootMargin: '900px 0px' });
+    pages.forEach(function (p) { R.io.observe(p); });
     box.addEventListener('scroll', function () {
       var mid = box.scrollTop + box.clientHeight / 2, lo = 0;
       for (var k = 0; k < pages.length; k++) { if (pages[k].offsetTop <= mid) lo = k; else break; }
@@ -200,12 +213,14 @@
   }
   var _busy = false;
   function openDoc(o) {
-    if (_busy) return; _busy = true; say('📖 Ochilmoqda…');
+    if (_busy) return; _busy = true;
+    var R = openReader(o.kind + ':' + o.id + ':' + (o.pdf || ''), '');   // darrov ochiladi — foydalanuvchi kutib qolmaydi
     post('/api/doc/open', o).then(function (r) {
       _busy = false;
-      if (!r || !r.ok) { say((r && r.error) || 'Faylni ochib bo‘lmadi.'); return; }
-      openReader(r, o.kind + ':' + o.id + ':' + (o.pdf || ''), r.title);
-    }).catch(function () { _busy = false; say('Internetga ulanib bo‘lmadi.'); });
+      if (RD !== R) return;
+      if (!r || !r.ok) { closeReader(); say((r && r.error) || 'Faylni ochib bo‘lmadi.'); return; }
+      fillReader(r);
+    }).catch(function () { _busy = false; closeReader(); say('Internetga ulanib bo‘lmadi.'); });
   }
   window.apkOpenDoc = openDoc;
   window.sendGazalFile = function (id) { openDoc({ kind: 'bf', id: id }); };
@@ -227,6 +242,26 @@
   }
   try { new MutationObserver(function (ms) { ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) fixText(n); }); }); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
 
-  function init() { fixHome(); fixNav(); fixProfile(); ensureUsersPage(); fixText(document.body); }
+  /* ---------- 8. Narxlarni yashirish (ilovada bitta umumiy to'lov — hamma bo'lim ochiq). Ekspert/AI esse va mock aksiyasi, admin ekranlari — istisno ---------- */
+  var KEEP = '#expert,#mock,#admin,#panel,#apkUsers,#teacher,#teacherStats,#testResults,#national,#nationalCreate,#apkAuth,.adminOnly';
+  var PRICE_RE = /\s*(?:Narx(?:i)?\s*:?\s*)?[(•–—-]*\s*\d{1,3}(?:[\s\u00a0.,]\d{3})*\s*(?:so[‘'’ʻ`]?m|sum|UZS)\b\)?/gi;
+  var BUY_RE = /Sotib olish|Xarid qilish|Obuna bo‘lish|To‘lov qilish|Obunani uzaytirish|Kartaga to‘lov/i;
+  function stripPrices(root) {
+    if (!root || !root.nodeType) return;
+    var el = root.nodeType === 1 ? root : root.parentNode; if (!el || (el.closest && el.closest(KEEP))) return;
+    var h = $('home');
+    if (h && (root === document.body || h.contains(root) || root === h)) Array.prototype.forEach.call(h.children, function (c) {
+      if (c.id === 'homeMock' || c.id === 'hero' || c.id === 'verBar' || c.id === 'akadHome' || c.classList.contains('grid') || c.classList.contains('hmCard')) return;
+      if (/\d[\d\s]*\s*so[‘'’ʻ`]?m/i.test(c.textContent || '')) c.style.display = 'none';
+    });
+    var w = document.createTreeWalker(root.nodeType === 1 ? root : el, NodeFilter.SHOW_TEXT, null), n, batch = [];
+    while ((n = w.nextNode())) { var p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(p.tagName)) continue; if (PRICE_RE.test(n.nodeValue)) batch.push(n); PRICE_RE.lastIndex = 0; }
+    batch.forEach(function (t) { if (t.parentNode && t.parentNode.closest && t.parentNode.closest(KEEP)) return; t.nodeValue = t.nodeValue.replace(PRICE_RE, '').replace(/\(\s*\)/g, ''); });
+    var scope = root.nodeType === 1 ? root : el;
+    if (scope.querySelectorAll) Array.prototype.forEach.call(scope.querySelectorAll('button,a'), function (b) { if (!b.closest(KEEP) && BUY_RE.test(b.textContent || '')) b.style.display = 'none'; });
+  }
+  try { new MutationObserver(function (ms) { ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1 || n.nodeType === 3) stripPrices(n); }); }); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+
+  function init() { fixHome(); fixNav(); fixProfile(); ensureUsersPage(); fixText(document.body); stripPrices(document.body); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -48,3 +48,5 @@
 #apkReader .rdLoad{color:#9aa8a0;font-size:18px}
 #apkReader .rdLoad.err{font-size:14px;padding:12px;text-align:center}
 #apkReader .rdWm{position:absolute;left:0;right:0;top:56px;bottom:0;pointer-events:none;background-repeat:repeat}
+#apkReader .rdWait{color:#cfe3d9;text-align:center;padding:90px 20px;font-size:18px}
+#apkReader .rdWait small{display:block;margin-top:10px;font-size:13px;opacity:.7}

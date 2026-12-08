@@ -101,8 +101,8 @@
 
   // ---------- ilova ko'rinishi (v141): bosh sahifa, menyu, profil — apkui.js ----------
   function loadUI() {
-    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'apkui.css?v=142'; document.head.appendChild(l);
-    var j = document.createElement('script'); j.src = 'apkui.js?v=142'; document.body.appendChild(j);
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'apkui.css?v=143'; document.head.appendChild(l);
+    var j = document.createElement('script'); j.src = 'apkui.js?v=143'; document.body.appendChild(j);
   }
   var ADMIN_URL = 'https://t.me/Sardor_Sayfullayev777';
 
