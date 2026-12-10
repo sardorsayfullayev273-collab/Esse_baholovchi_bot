@@ -102,6 +102,10 @@ try:
 except Exception:
     apk_ = None
 try:
+    import app_extra as appx_   # v146: videodarslar (YouTube), e'lonlar, bugungi reja, qidiruv, statistika
+except Exception as _e:
+    appx_ = None
+try:
     import doc_reader as doc_   # v142: PDF ni ilova ichida sahifa-rasm ko'rinishida o'qish
 except Exception as _e:
     doc_ = None
@@ -6414,6 +6418,9 @@ class HealthHandler(BaseHTTPRequestHandler):
             body=json.loads(self.rfile.read(n).decode('utf-8'))
             if self.path=='/api/pay/sms':   # v58: admin telefonidagi SMS-yo'naltiruvchi ilova shu manzilga bank SMS'ini yuboradi (Telegram emas, SIR bilan himoyalangan)
                 self._card_sms_webhook(body); return
+            if self.path=='/api/ax/info' and appx_ is not None:   # v146: to'lov yo'riqnomasi va yangilanish ma'lumoti — kirishdan oldin ham ochiq
+                if not mx.allow('axinfo:'+self._ip(),60,600): self._json({'ok':False,'error':'Juda ko‘p so‘rov.'},429); return
+                _st,_res=appx_.handle(self.path,{},None,False); self._json(_res,_st); return
             if self.path in ('/api/app/register','/api/app/login') and apk_ is not None:   # v138: tokensiz kirish yo'llari (IP bo'yicha cheklangan)
                 if not mx.allow('apk:'+self._ip(),30,600): self._json({'ok':False,'error':'Juda ko‘p urinish. Keyinroq urinib ko‘ring.'},429); return
                 _st,_res=apk_.handle_public(self.path,body if isinstance(body,dict) else {},self._ip()); self._json(_res,_st); return
@@ -6423,6 +6430,8 @@ class HealthHandler(BaseHTTPRequestHandler):
             if self.path.startswith('/api/app/admin/') and apk_ is not None:   # v141: admin foydalanuvchilarga login-parol beradi
                 if not self._is_admin(uid): self._json({'ok':False,'error':'Faqat admin.'},403); return
                 _st,_res=apk_.handle_admin(self.path,body if isinstance(body,dict) else {}); self._json(_res,_st); return
+            if self.path.startswith('/api/ax/') and appx_ is not None:   # v146
+                _st,_res=appx_.handle(self.path,body if isinstance(body,dict) else {},uid,self._is_admin(uid)); self._json(_res,_st); return
             if self.path.startswith('/api/app/') and apk_ is not None:   # v138: /me, /logout, /passwd
                 _st,_res=apk_.handle_auth(self.path,body if isinstance(body,dict) else {},uid,self.headers.get('X-App-Token','')); self._json(_res,_st); return
             if not isinstance(body,dict): self._json({'ok':False,'error':'Noto‘g‘ri so‘rov.'},400); return
@@ -6865,6 +6874,17 @@ class HealthHandler(BaseHTTPRequestHandler):
                     except Exception: _f=None
                     if not _f or _f['mock_id']!=_mr['id']: self._json({'ok':False,'error':'PDF topilmadi.'},404); return
                     _tg=_f['file_id']; _ttl=_f.get('title') or ''
+                elif _k=='eguide':   # v145: pullik esse tekshirganga beriladigan ekspert qo'llanmasi — ilova ichida o'qiladi
+                    _g=ep_.guide_get() if ep_ is not None else None
+                    if not _g: self._json({'ok':False,'error':'Qo‘llanma hali yuklanmagan. Tez orada qo‘yiladi.'},404); return
+                    if not self._is_admin(uid):
+                        try: _qs=mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)
+                        except Exception: _qs={}
+                        if not (_qs.get('credits') or _qs.get('pass_until') or ep_.guide_was_sent(uid)): self._json({'ok':False,'error':'🔒 Esse qo‘llanmasi 1 ta pullik esse tekshirgandan keyin ochiladi.'},403); return
+                        try:
+                            if not ep_.guide_was_sent(uid): ep_.guide_mark(uid)   # bir marta ochilgach — doimiy qoladi
+                        except Exception: pass
+                    _tg=_g[0]; _ttl='Esse qo‘llanmasi'
                 else: self._json({'ok':False,'error':'Noto‘g‘ri so‘rov.'},400); return
                 if not self._is_admin(uid) and not (mx.allow('docopen:%s'%uid,60,3600) and mx.allow('docopenday:%s'%uid,300,86400)): self._json({'ok':False,'error':'Juda ko‘p so‘rov. Birozdan keyin urinib ko‘ring.'},429); return
                 try:
@@ -9838,6 +9858,8 @@ def main():
         if apk_ is not None:
             apk_.configure(mx.db, on_solo=lambda u, lg: (mx.reminder_mark(u, optout=True), mx.touch_user({'id': u, 'first_name': lg})), signup_ok=(cfg_.signup_open if cfg_ is not None else None), admin_id=ADMIN_ID)
             apk_.init()
+            if appx_ is not None:
+                appx_.configure(mx.db); appx_.init()
     except Exception: logger.exception('apk auth init')
     try:   # v140: ilova sozlamasi (admin boshqaradi)
         if cfg_ is not None: cfg_.configure(mx.db); cfg_.init()
