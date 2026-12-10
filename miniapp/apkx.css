@@ -1,0 +1,64 @@
+/* v146 — FAQAT APK: apkx.js ekranlari */
+.axPage{padding-bottom:110px}
+.axHead{display:flex;align-items:center;gap:8px;padding:10px 14px 4px;position:sticky;top:0;z-index:3;background:inherit}
+.axHead h2{flex:1;margin:0;font-size:19px;color:#0c4232}
+.axBack{border:0;background:#e5f2ec;color:#0c4232;width:38px;height:38px;border-radius:12px;font-size:24px;line-height:1}
+.axHeadR .axPlus{border:0;background:#0f7a55;color:#fff;border-radius:12px;padding:9px 13px;font-weight:700;font-size:14px}
+.axBody{padding:4px 14px}
+.axEmpty{text-align:center;color:#5a6b61;padding:34px 12px;line-height:1.6}.axEmpty.sm{padding:12px}
+.axSum{background:linear-gradient(135deg,#eaf7f0,#fff);border:1px solid #cfe3d9;border-radius:16px;padding:12px 14px;margin:6px 0 4px;color:#0c4232}
+.axBar{height:8px;border-radius:6px;background:#dcebe3;overflow:hidden;margin-top:7px}.axBar.sm{height:5px;margin-top:5px}
+.axBar i{display:block;height:100%;background:linear-gradient(90deg,#0f7a55,#2fb37f);border-radius:6px}
+.axCat{margin:16px 2px 6px;font-size:15px;color:#0f7a55}
+.axVid{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #d6e8de;border-radius:16px;padding:8px;margin:7px 0}
+.axTh{position:relative;width:112px;flex:none;aspect-ratio:16/9;border-radius:11px;overflow:hidden;background:#0c4232}
+.axTh img{width:100%;height:100%;object-fit:cover;display:block}
+.axOk{position:absolute;right:5px;top:5px;background:#0f7a55;color:#fff;border-radius:50%;width:22px;height:22px;font-size:13px;display:flex;align-items:center;justify-content:center}
+.axVi{flex:1;min-width:0}.axVi b{display:block;font-size:14.5px;color:#0c4232;line-height:1.3}.axVi small{color:#5a6b61;font-size:12px}
+.axAdm{display:flex;flex-direction:column;gap:4px}.axAdm button{border:1px solid #cfe3d9;background:#f6fbf8;border-radius:9px;padding:5px 8px}
+.axFrame{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
+.axFrame iframe,.axFrame>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+.axPT{margin:12px 2px 2px;font-size:18px;color:#0c4232}.axMeta{color:#5a6b61;font-size:13px;margin:0 2px 6px}.axDesc{color:#33453b;line-height:1.55;margin:6px 2px}
+.axPlNav{display:flex;gap:8px;margin:12px 0}.axPlNav button{flex:1;border:1px solid #cfe3d9;background:#fff;border-radius:13px;padding:12px;font-weight:700;color:#0c4232}.axPlNav button:disabled{opacity:.4}
+.axMark{width:100%;border:0;border-radius:13px;background:#e5f2ec;color:#0c4232;padding:12px;font-weight:700}
+.axQ{width:100%;box-sizing:border-box;padding:13px 14px;border:1.5px solid #b9d6c9;border-radius:14px;font-size:16px;margin:8px 0}
+.axHit{display:block;width:100%;text-align:left;background:#fff;border:1px solid #d6e8de;border-radius:14px;padding:11px 13px;margin:6px 0;color:#0c4232}
+.axHit b{display:block;font-size:15px}.axHit small{color:#5a6b61}
+.axNt{background:#fff;border:1px solid #d6e8de;border-radius:16px;padding:12px 14px;margin:9px 0}.axNt.pin{border-color:#f0c24d;background:#fffaf0}
+.axNtH{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.axNtH b{color:#0c4232;font-size:15.5px}.axNtH small{color:#7a8a81;white-space:nowrap}
+.axNt p{margin:7px 0;line-height:1.55;color:#33453b}
+.axLink{border:0;background:#0f7a55;color:#fff;border-radius:11px;padding:8px 14px;font-weight:700}.axDel{border:0;background:none;color:#b3261e;margin-left:8px}
+.axStats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0}
+.axStats div{background:#fff;border:1px solid #d6e8de;border-radius:16px;padding:12px;text-align:center}
+.axStats b{display:block;font-size:24px;color:#0c4232}.axStats small{color:#5a6b61;font-size:12px}
+.axChart{display:flex;align-items:flex-end;gap:4px;height:110px;background:#fff;border:1px solid #d6e8de;border-radius:16px;padding:10px 8px 6px}
+.axCol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.axCol i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#2fb37f,#0f7a55)}.axCol small{font-size:9px;color:#7a8a81}
+.axBig{display:block;width:100%;text-align:left;background:#fff;border:1px solid #d6e8de;border-radius:16px;padding:15px 16px;margin:9px 0;font-size:16px;font-weight:700;color:#0c4232}
+.axBig small{display:block;margin-top:3px;font-weight:500;font-size:12.5px;color:#5a6b61}
+.axSeg{display:flex;gap:7px}.axSeg button{flex:1;border:1.5px solid #cfe3d9;background:#fff;border-radius:13px;padding:12px 6px;font-weight:700;color:#0c4232}.axSeg button.on{background:#0f7a55;color:#fff;border-color:#0f7a55}
+.axLst{list-style:none;margin:6px 0;padding:0;background:#fff;border:1px solid #d6e8de;border-radius:14px}.axLst li{display:flex;justify-content:space-between;gap:10px;padding:10px 13px;border-top:1px solid #e8f1ec}.axLst li:first-child{border-top:0}.axLst b{color:#0f7a55;white-space:nowrap}
+.axLb{display:block;font-size:13px;color:#4a5b52;margin:11px 0 0}
+.axPage input,.axPage textarea,.axSheetB input,.axSheetB textarea{width:100%;box-sizing:border-box;padding:12px;margin:5px 0;border:1.5px solid #b9d6c9;border-radius:12px;font-size:16px;font-family:inherit}
+.axRow2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.axGo{width:100%;padding:14px;margin-top:10px;border:0;border-radius:14px;background:#0f7a55;color:#fff;font-size:16px;font-weight:700}
+.axRes{margin-top:12px;padding:12px;border-radius:14px;background:#eef8f2;border:1px dashed #0f7a55}.axRes pre{white-space:pre-wrap;word-break:break-all;font-size:13px;margin:8px 0}.axRes button{border:0;background:#0f7a55;color:#fff;border-radius:10px;padding:8px 12px;font-weight:700}
+.axChk{display:flex;gap:8px;align-items:center;margin:8px 0}.axChk input{width:auto;margin:0}
+.axSheetBg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100001;display:flex;align-items:flex-end}
+.axSheet{width:100%;max-height:88vh;overflow:auto;background:#fff;border-radius:22px 22px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.axSheetH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.axSheetH b{font-size:17px;color:#0c4232}.axX{border:0;background:#eef5f1;border-radius:10px;width:34px;height:34px}
+.axToast{position:fixed;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top,0px));z-index:100002;background:#0c4232;color:#fff;padding:13px 15px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-weight:600}
+/* bosh sahifa */
+#apkTop{display:flex;gap:6px;margin-left:auto;align-items:center}
+#apkTop button{position:relative;border:0;background:rgba(255,255,255,.18);border-radius:12px;width:38px;height:38px;font-size:18px;color:#fff}
+#apkTop i{position:absolute;right:-3px;top:-3px;background:#e53935;color:#fff;border-radius:9px;min-width:17px;height:17px;font-size:11px;font-style:normal;line-height:17px;font-weight:700;padding:0 3px}
+#apkTop i.hidden{display:none}
+#apkPlan{margin:0 14px 12px;padding:13px 14px;border:1px solid #cfe3d9;border-radius:18px;background:#fff;box-shadow:0 2px 8px rgba(12,66,50,.07)}
+#apkPlan .axPH{display:flex;justify-content:space-between;align-items:center;color:#0c4232;margin-bottom:6px}#apkPlan .axPH span{background:#fff1d6;color:#9a6200;border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px}
+.axPR{display:flex;align-items:center;gap:10px;margin:8px 0}.axPR>span{font-size:20px}.axPR>div{flex:1;font-size:13.5px;color:#33453b}.axPR b{font-weight:600}.axPR em{font-style:normal;font-size:12.5px;color:#5a6b61;min-width:38px;text-align:right}
+.axPR.ok em{color:#0f7a55;font-weight:700}.axAll{margin-top:8px;text-align:center;color:#0f7a55;font-weight:700}
+/* qorong'u rejim (filtr usuli) */
+html.apkdark{filter:invert(1) hue-rotate(180deg);background:#fff}
+html.apkdark img,html.apkdark video,html.apkdark iframe,html.apkdark .axTh,html.apkdark #apkAuth .logo{filter:invert(1) hue-rotate(180deg)}
+html.apkdark #apkReader img{filter:none}
+html.apkdark #apkReader.rdNight img{filter:invert(1) hue-rotate(180deg)}

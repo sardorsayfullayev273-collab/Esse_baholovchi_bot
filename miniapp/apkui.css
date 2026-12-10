@@ -41,8 +41,7 @@
 #apkReader .rdBar button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:10px;min-width:40px;height:38px;font-size:20px}
 #apkReader .rdTitle{flex:1;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #apkReader .rdCnt{font-size:13px;opacity:.85;min-width:44px;text-align:center}
-#apkReader .rdBox{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:8px 0 24px}
-#apkReader .rdBox.zoomed{overflow-x:auto}
+#apkReader .rdBox{flex:1;overflow-y:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:8px 0 24px;touch-action:pan-x pan-y}
 #apkReader .rdPg{margin:0 auto 10px;width:100%;max-width:900px;background:#fff;position:relative;display:flex;align-items:center;justify-content:center}
 #apkReader .rdPg img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
 #apkReader .rdLoad{color:#9aa8a0;font-size:18px}
@@ -50,3 +49,36 @@
 #apkReader .rdWm{position:absolute;left:0;right:0;top:56px;bottom:0;pointer-events:none;background-repeat:repeat}
 #apkReader .rdWait{color:#cfe3d9;text-align:center;padding:90px 20px;font-size:18px}
 #apkReader .rdWait small{display:block;margin-top:10px;font-size:13px;opacity:.7}
+#apkReader.rdHide .rdBar{display:none}
+#apkReader .rdCnt{cursor:pointer;background:rgba(255,255,255,.14);border-radius:9px;padding:6px 8px}
+.apkmode #apkResume{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);margin:0 14px 12px;padding:13px 14px;border:1px solid #cfe3d9;border-radius:18px;background:linear-gradient(135deg,#eaf7f0,#fff);text-align:left;color:#0c4232;box-shadow:0 2px 8px rgba(12,66,50,.08)}
+.apkmode #apkResume>span{font-size:26px}
+.apkmode #apkResume div{flex:1;min-width:0}
+.apkmode #apkResume small{display:block;font-size:12px;color:#0f7a55;font-weight:700}
+.apkmode #apkResume b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apkmode #apkResume em{font-style:normal;font-size:12px;color:#5a6b61}
+.apkmode #apkResume i{font-style:normal;font-size:24px;color:#0f7a55}
+#expert .apkGuide{display:flex;align-items:center;gap:12px;margin:10px 14px;padding:13px 14px;border:1px solid #cfe3d9;border-radius:18px;background:linear-gradient(135deg,#eaf7f0,#fff)}
+#expert .apkGuide>span{font-size:28px}
+#expert .apkGuide div{flex:1;min-width:0}
+#expert .apkGuide b{display:block;font-size:15px;color:#0c4232}
+#expert .apkGuide small{display:block;font-size:12px;color:#5a6b61;margin-top:2px}
+#expert .apkGuide button{border:0;border-radius:12px;background:#0f7a55;color:#fff;font-weight:700;padding:10px 14px}
+
+#apkReader .rdBar button.on{background:#f5b800;color:#2b1f00}
+#apkReader.rdNight .rdPg img{filter:invert(1) hue-rotate(180deg)}
+#apkReader.rdNight .rdPg{background:#111}
+#apkReader .rdPanel{position:absolute;right:10px;top:calc(56px + env(safe-area-inset-top,0px));width:min(300px,86vw);max-height:60vh;overflow:auto;background:#fff;color:#0c4232;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:10px;z-index:5}
+#apkReader .rdPH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#apkReader .rdPH button{border:0;background:#eef5f1;border-radius:9px;width:32px;height:32px}
+#apkReader .rdAdd{width:100%;border:0;border-radius:12px;background:#0f7a55;color:#fff;font-weight:700;padding:11px;margin-bottom:6px}
+#apkReader .rdBI{display:flex;gap:6px;margin:4px 0}
+#apkReader .rdBI button{border:1px solid #cfe3d9;border-radius:10px;background:#f6fbf8;padding:9px;color:#0c4232;font-weight:600}
+#apkReader .rdBI button:first-child{flex:1;text-align:left}
+#apkReader .rdNo{color:#6a7a71;text-align:center;padding:10px;font-size:14px}
+#apkReader .rdBar{gap:6px}
+#apkReader .rdBar button{min-width:38px;height:36px;font-size:18px;padding:0 6px}
+.apkmode .chips,.auChips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.auChips button{border:1px solid #cfe3d9;background:#fff;border-radius:999px;padding:7px 11px;font-size:13px;font-weight:600;color:#0c4232}
+.auChips button.on{background:#0f7a55;color:#fff;border-color:#0f7a55}
+.auChips button i{font-style:normal;opacity:.75;font-size:12px}

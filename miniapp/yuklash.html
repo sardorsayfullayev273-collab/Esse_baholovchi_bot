@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Milliy sertifikat akademiyasi — ilovani yuklab olish</title>
+<meta name="theme-color" content="#0c4232">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#eaf5ef;color:#0c4232;line-height:1.55}
+.hero{background:linear-gradient(160deg,#0c4232,#0f7a55);color:#fff;text-align:center;padding:34px 20px 40px}
+.hero img{width:84px;height:84px;border-radius:20px;background:#fff;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.hero h1{font-size:24px;margin:14px 0 4px}.hero p{margin:0;opacity:.9}
+.wrap{max-width:560px;margin:-22px auto 40px;padding:0 14px}
+.card{background:#fff;border:1px solid #cfe3d9;border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 4px 16px rgba(12,66,50,.07)}
+.btn{display:block;width:100%;text-align:center;text-decoration:none;border:0;border-radius:16px;background:#f5b800;color:#2b1f00;font-size:19px;font-weight:800;padding:17px;cursor:pointer}
+.btn.g{background:#0f7a55;color:#fff;font-size:16px;padding:13px;margin-top:8px}
+h2{font-size:17px;margin:0 0 10px}ol{margin:0;padding-left:20px}li{margin:8px 0}
+.note{background:#fff7e0;border:1px solid #f0d48a;border-radius:14px;padding:12px;font-size:14px;margin-top:10px}
+.qr{text-align:center}.qr img{width:190px;height:190px;image-rendering:pixelated}
+small{color:#5a6b61}
+</style></head><body>
+<div class="hero"><img src="logo.png" alt="" onerror="this.style.display='none'"><h1>Milliy sertifikat akademiyasi</h1><p>Telefoningiz uchun rasmiy ilova</p></div>
+<div class="wrap">
+  <div class="card"><a id="dl" class="btn" href="Milliy-sertifikat.apk" download>⬇️ Ilovani yuklab olish (Android)</a><small id="ver"></small></div>
+  <div class="card"><h2>📲 O‘rnatish — 4 qadam</h2><ol>
+    <li>Yuqoridagi tugmani bosib, <b>Milliy-sertifikat.apk</b> faylini yuklab oling.</li>
+    <li>Yuklangan faylni oching. «Noma’lum manbalardan o‘rnatish» so‘ralsa — <b>Ruxsat berish</b> ni tanlang.</li>
+    <li>«Play Protect» ogohlantirsa, <b>OK</b> emas, kichik <b>«O‘rnatish»</b> (Install anyway) yozuvini bosing.</li>
+    <li>Ilovani oching va admin bergan <b>login va parol</b> bilan kiring.</li></ol>
+    <div class="note">Ilova xavfsiz: uni akademiyaning o‘zi chiqargan. Ogohlantirish faqat ilova Google Play’da emasligi uchun chiqadi.</div></div>
+  <div class="card" id="payCard" style="display:none"><h2 id="payT">💳 Login va parolni qanday olaman?</h2><div id="payX" style="white-space:pre-wrap"></div><div id="payC"></div></div>
+  <div class="card qr" id="qrCard" style="display:none"><h2>📷 QR kod</h2><img id="qr" alt="QR kod"><br><small>Do‘stlaringizga ko‘rsating — telefon kamerasi bilan skanerlansin.</small></div>
+</div>
+<script>
+fetch('/api/ax/info',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.json()}).then(function(r){
+  if(!r||!r.ok)return; var p=r.pay||{},u=r.upd||{};
+  if(u.url){document.getElementById('dl').href=u.url}
+  if(u.latest_name)document.getElementById('ver').textContent='Eng yangi versiya: '+u.latest_name;
+  if(p.text||p.card||p.price){document.getElementById('payCard').style.display='block';
+    if(p.title)document.getElementById('payT').textContent='💳 '+p.title;
+    document.getElementById('payX').textContent=[p.text,p.price?'Narx: '+p.price:'',p.card?'Karta: '+p.card+(p.owner?' ('+p.owner+')':''):''].filter(Boolean).join('\n');
+    var c=document.getElementById('payC');
+    if(p.contact_user)c.innerHTML+='<a class="btn g" href="https://t.me/'+encodeURIComponent(p.contact_user)+'">✈️ Telegramda adminga yozish</a>';
+    if(p.contact_phone)c.innerHTML+='<a class="btn g" href="tel:'+p.contact_phone.replace(/[^\d+]/g,'')+'">📞 '+p.contact_phone.replace(/</g,'')+'</a>';}
+}).catch(function(){});
+var q=new Image();q.onload=function(){document.getElementById('qr').src='qr.png';document.getElementById('qrCard').style.display='block'};q.src='qr.png';
+</script></body></html>

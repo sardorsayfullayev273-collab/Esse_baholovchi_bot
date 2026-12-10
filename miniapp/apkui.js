@@ -12,9 +12,14 @@
       .catch(function () { return { ok: false, error: 'Internetga ulanib bo‘lmadi.' }; });
   }
 
+  var _vm = /MilliySertifikatApp\/(\d+)/.exec(navigator.userAgent || '');
+  window.APKU = { $: $, esc: esc, say: say, post: post, pages: {}, homeHooks: [], versionCode: _vm ? +_vm[1] : 0,
+    back: function () { if (typeof depth !== 'undefined' && depth > 0) history.back(); else window.goHome(); } };
+  function runHomeHooks() { window.APKU.homeHooks.forEach(function (f) { try { f(); } catch (e) {} }); }
+
   /* ---------- 1. Bosh sahifa ---------- */
   var REMOVE = ['more', 'prepq', 'resq'];              // Boshqa imkoniyatlar, Kunlik savol, Natijalarimiz
-  var ORDER = { national: 1, expert: 2, akad: 3, essewin: 4, books: 5, gazal: 6, attestwin: 7, dicts: 8, alifbo: 9, vdq: 10 };
+  var ORDER = { national: 1, expert: 2, akad: 3, apkVideos: 4, essewin: 5, books: 6, gazal: 7, attestwin: 8, dicts: 9, alifbo: 10, vdq: 11 };
   function mk(sec, emoji, title, sub) {
     var b = document.createElement('button');
     b.setAttribute('data-sec', sec); b.setAttribute('data-apk', '1');
@@ -77,43 +82,79 @@
 
   /* ---------- 4. Olib tashlangan bo'limlarga yo'llar ---------- */
   var GONE = { more: 1, prep: 1, results: 1, foydali: 1, premium: 1, teacher: 1 };   // teacherStats — mock PDF ro'yxati ham shu konteynerda, yopmaymiz
-  var _open = window.openSection;
+  var _open = window.openSection, _goHome = window.goHome;
+  var curSec = 'home', depth = 0, ignorePop = 0;
+  try { history.replaceState({ s: 'home' }, ''); } catch (e) {}
+  function pushNav(id, extra) { try { history.pushState(Object.assign({ s: id }, extra || {}), ''); depth++; } catch (e) {} }
   window.openSection = function (id) {
-    if (GONE[id]) { goHome(); return; }
+    if (GONE[id]) { window.goHome(); return; }
+    if (RD) closeReader(true);
     var r = _open.apply(this, arguments);
     if (id === 'apkUsers') renderUsers();
+    if (window.APKU.pages[id]) { try { window.APKU.pages[id](); } catch (e) { console.warn(e); } }
+    if (id !== curSec) { curSec = id; pushNav(id); }
+    try { document.querySelector('.app').scrollTop = 0; window.scrollTo(0, 0); } catch (e) {}
     return r;
   };
+  window.goHome = function () {
+    if (RD) closeReader(true);
+    _goHome.apply(this, arguments); curSec = 'home';
+    if (depth > 0) { var d = depth; depth = 0; ignorePop++; try { history.go(-d); } catch (e) { ignorePop--; } }
+    try { renderResume(); } catch (e) {}
+    runHomeHooks();
+  };
+  window.addEventListener('popstate', function (e) {
+    if (ignorePop > 0) { ignorePop--; return; }
+    if (depth > 0) depth--;
+    if (RD) { closeReader(true); return; }            // ochiq PDF — «orqaga» uni yopadi
+    var st = (e.state && e.state.s) || 'home';
+    if (st === curSec) return;
+    curSec = st;
+    if (st === 'home') _goHome.call(window); else _open.call(window, st);
+    if (st === 'home') { try { renderResume(); } catch (x) {} runHomeHooks(); }
+  });
 
   /* ---------- 5. Admin: ilova foydalanuvchilari ---------- */
   function ensureUsersPage() {
     if ($('apkUsers')) return;
     var m = document.createElement('main'); m.id = 'apkUsers'; m.className = 'page hidden';
     m.innerHTML =
-      '<button class="back" onclick="openSection(\'profil\')">‹ Profil</button><h2>👥 Ilova foydalanuvchilari</h2>' +
+      '<div class="axHead"><button type="button" class="axBack" onclick="APKU.back()">‹</button><h2>👥 Foydalanuvchilar</h2><span class="axHeadR"></span></div>' +
       '<section class="auCard"><b>Yangi foydalanuvchi</b>' +
       '<input id="auLogin" placeholder="Login (lotin harf, raqam, 4–24 belgi)" autocapitalize="none" autocomplete="off">' +
       '<input id="auPass" placeholder="Parol (bo‘sh qoldirsangiz o‘zi yaratiladi)" autocomplete="off">' +
       '<div class="auRow2"><input id="auDays" placeholder="Muddat (kun)" inputmode="numeric" value="365"><input id="auNote" placeholder="Izoh (ism, to‘lov sanasi)"></div>' +
       '<button class="auGo" id="auCreate" type="button">Hisob yaratish</button><div id="auResult"></div></section>' +
-      '<section class="auCard"><input id="auQ" placeholder="🔍 Login yoki izoh bo‘yicha qidirish"><div id="auList"><div class="auEmpty">Yuklanmoqda…</div></div></section>';
-    document.body.appendChild(m);
+      '<section class="auCard"><div id="auChips" class="auChips"></div><input id="auQ" placeholder="🔍 Login yoki izoh bo‘yicha qidirish"><div id="auList"><div class="auEmpty">Yuklanmoqda…</div></div></section>';
+    var appEl = document.querySelector('.app') || document.body; appEl.insertBefore(m, appEl.querySelector('nav') || null);
     $('auCreate').onclick = createUser;
     var t; $('auQ').oninput = function () { clearTimeout(t); t = setTimeout(loadUsers, 300); };
+    $('auChips').onclick = function (e) { var b = e.target.closest('button[data-f]'); if (!b) return; UF = b.getAttribute('data-f'); loadUsers(); };
   }
   function renderUsers() { ensureUsersPage(); loadUsers(); }
   function fmtDate(s) { try { var d = new Date(s); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear(); } catch (e) { return ''; } }
+  var UF = 'all';
+  function remindText(u) {
+    var d = u.expires_at ? fmtDate(u.expires_at) : '';
+    return 'Hurmatli ' + u.login + '! “Milliy sertifikat akademiyasi” ilovasiga obunangiz ' + (u.active ? d + ' da tugaydi' : (d ? d + ' da tugagan' : 'tugagan')) + '. Davom ettirish uchun to‘lovni amalga oshirib, chekni yuboring — muddatni darrov uzaytiramiz.';
+  }
   function loadUsers() {
     post('/api/app/admin/list', { q: ($('auQ') && $('auQ').value) || '' }).then(function (r) {
       var L = $('auList'); if (!L) return;
       if (!r || !r.ok) { L.innerHTML = '<div class="auEmpty">' + esc((r && r.error) || 'Xatolik') + '</div>'; return; }
-      if (!r.items.length) { L.innerHTML = '<div class="auEmpty">Hozircha foydalanuvchi yo‘q.</div>'; return; }
+      var all = r.items, cnt = { all: all.length, soon: 0, exp: 0, blk: 0 };
+      all.forEach(function (u) { if (u.blocked) cnt.blk++; else if (!u.active) cnt.exp++; else if (u.days_left != null && u.days_left <= 7) cnt.soon++; });
+      var ch = $('auChips'); if (ch) ch.innerHTML = [['all', 'Hammasi'], ['soon', '⏳ Tugayotgan'], ['exp', '❌ Tugagan'], ['blk', '⛔ Bloklangan']].map(function (c) { return '<button type="button" data-f="' + c[0] + '" class="' + (UF === c[0] ? 'on' : '') + '">' + c[1] + ' <i>' + cnt[c[0]] + '</i></button>'; }).join('');
+      var items = all.filter(function (u) { return UF === 'all' ? true : UF === 'blk' ? u.blocked : UF === 'exp' ? (!u.blocked && !u.active) : (!u.blocked && u.active && u.days_left != null && u.days_left <= 7); });
+      if (UF === 'soon') items.sort(function (a, b) { return (a.days_left || 0) - (b.days_left || 0); });
+      r = { items: items, max_devices: r.max_devices };
+      if (!r.items.length) { L.innerHTML = '<div class="auEmpty">' + (UF === 'all' ? 'Hozircha foydalanuvchi yo‘q.' : 'Bu bo‘limda hech kim yo‘q.') + '</div>'; return; }
       L.innerHTML = r.items.map(function (u) {
         var tag = u.blocked ? '<span class="auTag bad">Bloklangan</span>' : (!u.active ? '<span class="auTag bad">Muddati tugagan</span>' : (u.days_left != null && u.days_left <= 7 ? '<span class="auTag warn">' + u.days_left + ' kun qoldi</span>' : '<span class="auTag">Faol</span>'));
         var exp = u.expires_at ? ('Muddat: ' + fmtDate(u.expires_at) + (u.days_left != null && u.active ? ' (' + u.days_left + ' kun)' : '')) : 'Muddat: cheksiz';
         return '<div class="auItem" data-u="' + u.uid + '" data-l="' + esc(u.login) + '"><div class="auHead"><b>' + esc(u.login) + '</b>' + tag + '</div>' +
           '<div class="auMeta">' + exp + ' • qurilma: ' + u.devices + '/' + (r.max_devices || 2) + (u.note ? ' • ' + esc(u.note) : '') + '</div>' +
-          '<div class="auAct"><button data-a="ext">＋ Uzaytirish</button><button data-a="pw">🔑 Parol</button><button data-a="blk">' + (u.blocked ? '✅ Ochish' : '⛔ Bloklash') + '</button><button data-a="kick">📵 Chiqarish</button><button class="d" data-a="del">🗑</button></div></div>';
+          '<div class="auAct"><button data-a="ext">＋ Uzaytirish</button><button data-a="pw">🔑 Parol</button><button data-a="blk">' + (u.blocked ? '✅ Ochish' : '⛔ Bloklash') + '</button><button data-a="kick">📵 Chiqarish</button><button data-a="rem">📨 Eslatma</button><button class="d" data-a="del">🗑</button></div></div>';
       }).join('');
       L.onclick = function (e) {
         var b = e.target.closest('button[data-a]'); if (!b) return; var it = b.closest('.auItem'), uid = +it.getAttribute('data-u'), lg = it.getAttribute('data-l'), a = b.getAttribute('data-a');
@@ -121,6 +162,7 @@
         else if (a === 'pw') { var np = prompt(lg + ': yangi parol (bo‘sh — o‘zi yaratiladi):', ''); if (np === null) return; post('/api/app/admin/reset', { uid: uid, password: np }).then(function (x) { if (x.ok) showCred(lg, x.password, null); else say(x.error); }); }
         else if (a === 'blk') { var blocked = b.textContent.indexOf('Bloklash') >= 0; if (blocked && !confirm(lg + ' bloklansinmi? U darhol chiqib ketadi.')) return; post('/api/app/admin/block', { uid: uid, blocked: blocked }).then(function (x) { say(x.ok ? (blocked ? 'Bloklandi.' : 'Blok olindi.') : x.error); loadUsers(); }); }
         else if (a === 'kick') { post('/api/app/admin/kick', { uid: uid }).then(function (x) { say(x.ok ? 'Barcha qurilmalardan chiqarildi.' : x.error); loadUsers(); }); }
+        else if (a === 'rem') { var uu = items.filter(function (x) { return x.uid === uid; })[0]; var tx = remindText(uu); if (navigator.share) navigator.share({ text: tx }).catch(function () {}); else { try { navigator.clipboard.writeText(tx).then(function () { say('Eslatma matni nusxalandi.'); }); } catch (e) { prompt('Nusxalang:', tx); } } }
         else if (a === 'del') { if (!confirm(lg + ' butunlay o‘chirilsinmi?')) return; post('/api/app/admin/delete', { uid: uid }).then(function (x) { say(x.ok ? 'O‘chirildi.' : x.error); loadUsers(); }); }
       };
     });
@@ -151,37 +193,91 @@
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="260" height="200"><text x="20" y="120" transform="rotate(-28 130 100)" font-family="Arial" font-size="20" fill="rgba(0,0,0,0.07)">' + t + '</text></svg>';
     return 'url("data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '")';
   }
-  function closeReader() {
+  function closeReader(fromNav) {
     if (!RD) return;
+    var wasPushed = RD.pushed;
     try { localStorage.setItem(RD.key, String(Math.round((RD.box.scrollTop / Math.max(1, RD.box.scrollHeight - RD.box.clientHeight)) * 1000))); } catch (e) {}
+    try { if (RD.last) { RD.last.p = RD.cur || 1; RD.last.n = RD.pages || 0; RD.last.t = Date.now(); localStorage.setItem('ms_last_doc', JSON.stringify(RD.last)); } } catch (e) {}
     if (RD.io) RD.io.disconnect();
     RD.urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} });
     if (RD.el.parentNode) RD.el.parentNode.removeChild(RD.el);
     document.body.style.overflow = ''; RD = null;
+    if (wasPushed && fromNav !== true && depth > 0) { ignorePop++; depth--; try { history.back(); } catch (e) { ignorePop--; } }
+    try { renderResume(); } catch (e) {}
   }
   function openReader(key, title) {
     closeReader();
     var el = document.createElement('div'); el.id = 'apkReader';
-    el.innerHTML = '<div class="rdBar"><button type="button" class="rdBack">‹</button><span class="rdTitle"></span><span class="rdCnt"></span><button type="button" class="rdZ">🔍</button></div><div class="rdBox"><div class="rdWait">📖 Yuklanmoqda…<small>Birinchi ochilishda bir necha soniya ketishi mumkin</small></div></div><div class="rdWm"></div>';
+    el.innerHTML = '<div class="rdBar"><button type="button" class="rdBack" aria-label="Orqaga">‹</button><span class="rdTitle"></span><span class="rdCnt"></span><button type="button" class="rdBm" aria-label="Xatcho‘p">🔖</button><button type="button" class="rdNt" aria-label="Tungi rejim">🌙</button><button type="button" class="rdZ" aria-label="Kattalashtirish">🔍</button></div><div class="rdBox"><div class="rdWait">📖 Yuklanmoqda…<small>Birinchi ochilishda bir necha soniya ketishi mumkin</small></div></div><div class="rdWm"></div>';
     el.querySelector('.rdTitle').textContent = title || 'Hujjat';
     el.querySelector('.rdWm').style.backgroundImage = wmUrl();
+    try { if (localStorage.getItem('ms_rd_night') === '1') el.classList.add('rdNight'); } catch (e) {}
     document.body.appendChild(el); document.body.style.overflow = 'hidden';
     var box = el.querySelector('.rdBox');
-    RD = { el: el, box: box, urls: [], io: null, key: 'rd:' + key, ratio: 1.414, zoom: 1, loaded: {}, queue: [], active: 0 };
+    RD = { el: el, box: box, urls: [], io: null, key: 'rd:' + key, ratio: 1.414, zoom: 1, loaded: {}, queue: [], active: 0, lastTap: 0 };
     el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    el.querySelector('.rdBack').onclick = closeReader;
-    el.querySelector('.rdZ').onclick = function () { RD.zoom = RD.zoom === 1 ? 1.6 : (RD.zoom === 1.6 ? 2.4 : 1); box.classList.toggle('zoomed', RD.zoom > 1); Array.prototype.forEach.call(box.querySelectorAll('.rdPg'), function (c) { c.style.width = (RD.zoom * 100) + '%'; }); };
+    el.querySelector('.rdBack').onclick = function () { closeReader(); };
+    el.querySelector('.rdNt').onclick = function () { var on = el.classList.toggle('rdNight'); try { localStorage.setItem('ms_rd_night', on ? '1' : '0'); } catch (e) {} };
+    RD.pushed = 1; pushNav(curSec, { r: 1 });
     return RD;
   }
   function fillReader(d) {
-    var R = RD; if (!R) return; var box = R.box, cnt = R.el.querySelector('.rdCnt');
-    box.innerHTML = ''; cnt.textContent = '1/' + d.pages;
-    if (d.title) R.el.querySelector('.rdTitle').textContent = d.title;
+    var R = RD; if (!R) return; var box = R.box, cnt = R.el.querySelector('.rdCnt'), el = R.el;
+    box.innerHTML = ''; cnt.textContent = '1/' + d.pages; R.pages = d.pages; R.cur = 1; R.token = d.token;
+    if (d.title) el.querySelector('.rdTitle').textContent = d.title;
+    function pageUrl(n, w) { return '/api/doc/page?t=' + encodeURIComponent(d.token) + '&n=' + n + (w ? '&w=' + w : ''); }
     var pages = [];
     for (var i = 0; i < d.pages; i++) {
       var pg = document.createElement('div'); pg.className = 'rdPg'; pg.setAttribute('data-n', i); pg.style.aspectRatio = '1 / 1.414';
       pg.innerHTML = '<span class="rdLoad">' + (i + 1) + '</span>'; box.appendChild(pg); pages.push(pg);
     }
+    /* --- kattalashtirish: ikki barmoq, ikki marta bosish, tugma --- */
+    function setZoom(z, cx, cy) {
+      z = Math.max(1, Math.min(3.2, z)); var r = box.getBoundingClientRect(), px = cx == null ? r.width / 2 : cx - r.left, py = cy == null ? r.height / 2 : cy - r.top;
+      var fx = (box.scrollLeft + px) / Math.max(1, box.scrollWidth), fy = (box.scrollTop + py) / Math.max(1, box.scrollHeight);
+      R.zoom = z; var base = Math.min(box.clientWidth, 900);
+      Array.prototype.forEach.call(box.querySelectorAll('.rdPg'), function (c) { if (z <= 1.001) { c.style.width = ''; c.style.maxWidth = ''; } else { c.style.width = (base * z) + 'px'; c.style.maxWidth = 'none'; } });
+      box.scrollLeft = fx * box.scrollWidth - px; box.scrollTop = fy * box.scrollHeight - py;
+    }
+    function hiRes() {
+      if (R.zoom < 1.35 || RD !== R) return; var br = box.getBoundingClientRect();
+      pages.filter(function (pg) { var r = pg.getBoundingClientRect(); return r.bottom > br.top - 100 && r.top < br.bottom + 100 && pg.querySelector('img') && !pg.getAttribute('data-hi'); }).slice(0, 4).forEach(function (pg) {
+        pg.setAttribute('data-hi', '1'); var n = +pg.getAttribute('data-n');
+        fetch(pageUrl(n, 1600)).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { if (RD !== R) return; var u = URL.createObjectURL(b); R.urls.push(u); var im = pg.querySelector('img'); if (im) im.src = u; }).catch(function () { pg.removeAttribute('data-hi'); });
+      });
+    }
+    el.querySelector('.rdZ').onclick = function () { setZoom(R.zoom < 1.2 ? 1.8 : (R.zoom < 2.4 ? 2.8 : 1)); setTimeout(hiRes, 200); };
+    var pinch = null; function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+    box.addEventListener('touchstart', function (e) { if (e.touches.length === 2) pinch = { d: dist(e.touches), z: R.zoom }; }, { passive: true });
+    box.addEventListener('touchmove', function (e) { if (pinch && e.touches.length === 2) { e.preventDefault(); setZoom(pinch.z * dist(e.touches) / pinch.d, (e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2); } }, { passive: false });
+    box.addEventListener('touchend', function (e) { if (pinch && e.touches.length < 2) { pinch = null; setTimeout(hiRes, 150); } });
+    box.addEventListener('click', function (e) {
+      if (e.target.getAttribute && e.target.getAttribute('data-retry')) return;
+      var now = Date.now();
+      if (now - R.lastTap < 300) { clearTimeout(R.tapT); R.lastTap = 0; setZoom(R.zoom > 1.2 ? 1 : 2.2, e.clientX, e.clientY); setTimeout(hiRes, 200); return; }
+      R.lastTap = now; R.tapT = setTimeout(function () { el.classList.toggle('rdHide'); }, 300);
+    });
+    /* --- sahifaga o'tish va xatcho'plar --- */
+    function jump(n) { var t = box.querySelector('.rdPg[data-n="' + (n - 1) + '"]'); if (t) box.scrollTop = t.offsetTop - 6; }
+    cnt.onclick = function () { var v = prompt('Sahifa raqami (1–' + d.pages + '):', String(R.cur || 1)); var n = parseInt(v, 10); if (n >= 1 && n <= d.pages) jump(n); };
+    function bmGet() { try { return JSON.parse(localStorage.getItem('rdbm:' + R.key) || '[]'); } catch (e) { return []; } }
+    function bmSet(a) { try { localStorage.setItem('rdbm:' + R.key, JSON.stringify(a)); } catch (e) {} }
+    var bmBtn = el.querySelector('.rdBm');
+    function bmMark() { bmBtn.classList.toggle('on', bmGet().indexOf(R.cur) >= 0); }
+    bmBtn.onclick = function () {
+      var old = el.querySelector('.rdPanel'); if (old) { old.remove(); return; }
+      var p = document.createElement('div'); p.className = 'rdPanel';
+      function draw() { var a = bmGet().sort(function (x, y) { return x - y; }), has = a.indexOf(R.cur) >= 0;
+        p.innerHTML = '<div class="rdPH"><b>🔖 Xatcho‘plar</b><button type="button" data-x="1">✕</button></div><button type="button" class="rdAdd" data-t="1">' + (has ? '✓ ' + R.cur + '-sahifa xatcho‘pda — olib tashlash' : '＋ ' + R.cur + '-sahifani xatcho‘pga qo‘shish') + '</button>' +
+          (a.length ? a.map(function (n) { return '<div class="rdBI"><button type="button" data-g="' + n + '">📄 ' + n + '-sahifa</button><button type="button" data-r="' + n + '">✕</button></div>'; }).join('') : '<div class="rdNo">Hali xatcho‘p yo‘q</div>'); }
+      draw(); p.onclick = function (e) { var b = e.target.closest('button'); if (!b) return;
+        if (b.getAttribute('data-x')) { p.remove(); return; }
+        if (b.getAttribute('data-t')) { var a = bmGet(), i2 = a.indexOf(R.cur); if (i2 >= 0) a.splice(i2, 1); else a.push(R.cur); bmSet(a); draw(); bmMark(); return; }
+        if (b.getAttribute('data-g')) { p.remove(); jump(+b.getAttribute('data-g')); return; }
+        if (b.getAttribute('data-r')) { bmSet(bmGet().filter(function (x) { return x !== +b.getAttribute('data-r'); })); draw(); bmMark(); } };
+      el.appendChild(p);
+    };
+    /* --- sahifalarni yuklash (bir vaqtda 3 ta) --- */
     var saved = 0; try { saved = parseInt(localStorage.getItem(R.key) || '0', 10) || 0; } catch (e) {}
     var restored = false;
     function restore() { if (restored || !saved) return; restored = true; setTimeout(function () { if (RD === R) box.scrollTop = (box.scrollHeight - box.clientHeight) * saved / 1000; }, 60); }
@@ -189,12 +285,12 @@
       while (R.active < 3 && R.queue.length) {
         var pg = R.queue.shift(), n = +pg.getAttribute('data-n'); R.active++;
         (function (pg, n) {
-          fetch('/api/doc/page?t=' + encodeURIComponent(d.token) + '&n=' + n).then(function (r) { if (!r.ok) throw new Error('x'); return r.blob(); }).then(function (b) {
+          fetch(pageUrl(n)).then(function (r) { if (!r.ok) throw new Error('x'); return r.blob(); }).then(function (b) {
             if (RD !== R) return; var u = URL.createObjectURL(b); R.urls.push(u);
             var im = new Image(); im.draggable = false;
             im.onload = function () { if (RD !== R) return;
               if (!R.set) { R.ratio = im.naturalHeight / im.naturalWidth; R.set = 1; pages.forEach(function (p) { if (!p.querySelector('img')) p.style.aspectRatio = '1 / ' + R.ratio; }); }
-              pg.style.aspectRatio = '1 / ' + (im.naturalHeight / im.naturalWidth); pg.innerHTML = ''; pg.appendChild(im); if (n === 0) restore(); };
+              pg.style.aspectRatio = '1 / ' + (im.naturalHeight / im.naturalWidth); pg.innerHTML = ''; pg.appendChild(im); if (n === 0) restore(); if (R.zoom >= 1.35) hiRes(); };
             im.src = u;
           }).catch(function () { if (RD === R) { R.loaded[n] = 0; pg.innerHTML = '<span class="rdLoad err" data-retry="1">⚠️ Yuklanmadi — bosib qayta urining</span>'; } })
             .then(function () { R.active--; if (RD === R) pump(); });
@@ -205,11 +301,25 @@
     pages.forEach(function (p) { p.onclick = function (e) { if (e.target.getAttribute && e.target.getAttribute('data-retry')) { p.innerHTML = '<span class="rdLoad">…</span>'; want(p); } }; });
     R.io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) want(e.target); }); }, { root: box, rootMargin: '900px 0px' });
     pages.forEach(function (p) { R.io.observe(p); });
-    box.addEventListener('scroll', function () {
+    var st; box.addEventListener('scroll', function () {
       var mid = box.scrollTop + box.clientHeight / 2, lo = 0;
       for (var k = 0; k < pages.length; k++) { if (pages[k].offsetTop <= mid) lo = k; else break; }
-      cnt.textContent = (lo + 1) + '/' + d.pages;
+      cnt.textContent = (lo + 1) + '/' + d.pages; R.cur = lo + 1; bmMark();
+      if (R.zoom >= 1.35) { clearTimeout(st); st = setTimeout(hiRes, 250); }
     }, { passive: true });
+  }
+
+  function renderResume() {
+    var g = document.querySelector('#home .grid'); if (!g) return;
+    var old = $('apkResume'); if (old) old.remove();
+    var d = null; try { d = JSON.parse(localStorage.getItem('ms_last_doc') || 'null'); } catch (e) {}
+    if (!d || !d.o || !d.title) return;
+    var ago = Math.max(0, Math.round((Date.now() - (d.t || 0)) / 86400000));
+    var b = document.createElement('button'); b.id = 'apkResume'; b.type = 'button';
+    b.innerHTML = '<span>📖</span><div><small>Davom ettirish</small><b></b><em>' + (d.p ? d.p + (d.n ? '/' + d.n : '') + '-sahifa' : '') + (ago ? ' • ' + ago + ' kun oldin' : ' • bugun') + '</em></div><i>›</i>';
+    b.querySelector('b').textContent = d.title;
+    b.onclick = function () { openDoc(d.o); };
+    g.parentNode.insertBefore(b, g);
   }
   var _busy = false;
   function openDoc(o) {
@@ -219,7 +329,7 @@
       _busy = false;
       if (RD !== R) return;
       if (!r || !r.ok) { closeReader(); say((r && r.error) || 'Faylni ochib bo‘lmadi.'); return; }
-      fillReader(r);
+      R.last = { o: o, title: r.title || '' }; fillReader(r);
     }).catch(function () { _busy = false; closeReader(); say('Internetga ulanib bo‘lmadi.'); });
   }
   window.apkOpenDoc = openDoc;
@@ -249,6 +359,8 @@
   function stripPrices(root) {
     if (!root || !root.nodeType) return;
     var el = root.nodeType === 1 ? root : root.parentNode; if (!el || (el.closest && el.closest(KEEP))) return;
+    var h0 = $('home');   // eskirgan reklama lavhalari («Kurslar: chuqur tayyorgarlik» va h.k.) — ilovada Kurslar bo'limi yo'q
+    if (h0) Array.prototype.forEach.call(h0.children, function (c) { if (c.id === 'homeMock' || c.id === 'hero' || c.id === 'verBar' || c.id === 'akadHome' || c.classList.contains('grid') || c.classList.contains('hmCard') || c.id === 'apkPlan' || c.id === 'apkResume') return; if (/foydali|Kurslar:|prepq|openSection\('more'\)/.test(c.innerHTML || '')) c.style.display = 'none'; });
     var h = $('home');
     if (h && (root === document.body || h.contains(root) || root === h)) Array.prototype.forEach.call(h.children, function (c) {
       if (c.id === 'homeMock' || c.id === 'hero' || c.id === 'verBar' || c.id === 'akadHome' || c.classList.contains('grid') || c.classList.contains('hmCard')) return;
@@ -262,6 +374,16 @@
   }
   try { new MutationObserver(function (ms) { ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1 || n.nodeType === 3) stripPrices(n); }); }); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
 
-  function init() { fixHome(); fixNav(); fixProfile(); ensureUsersPage(); fixText(document.body); stripPrices(document.body); }
+  /* ---------- 9. Ekspert esse sahifasida: sovg'a qo'llanma ---------- */
+  function addGuideCard() {
+    var ex = $('expert'); if (!ex || ex.querySelector('.apkGuide')) return;
+    var c = document.createElement('div'); c.className = 'apkGuide';
+    c.innerHTML = '<span>📘</span><div><b>Esse bo‘yicha ekspert qo‘llanma</b><small>1 ta pullik esse tekshirganingizga sovg‘a</small></div><button type="button">Ochish</button>';
+    c.querySelector('button').onclick = function () { openDoc({ kind: 'eguide' }); };
+    var h = ex.querySelector('h2,h1,.title') || ex.firstElementChild;
+    if (h && h.parentNode === ex) ex.insertBefore(c, h.nextSibling); else ex.insertBefore(c, ex.firstChild);
+  }
+
+  function init() { fixHome(); fixNav(); fixProfile(); ensureUsersPage(); fixText(document.body); stripPrices(document.body); renderResume(); addGuideCard(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
