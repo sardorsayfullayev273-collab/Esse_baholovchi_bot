@@ -650,6 +650,10 @@ def group_add(uid, grp, order_id):
         c.commit()
 
 def group_has(uid, grp="gazal"):
+    try:
+        if int(uid) >= 7_000_000_000_000: return True   # v147: ilova a'zosi (admin bergan hisob) — barcha guruh/qo'llanma/kurslar ochiq (bitta umumiy to'lov)
+    except Exception:
+        pass
     with db() as c:
         return c.execute("SELECT 1 FROM group_members WHERE user_id=? AND grp=?", (int(uid), grp)).fetchone() is not None
 

@@ -2,7 +2,7 @@
 """v146 — APK qulayliklari (server): videodarslar (YouTube), e'lonlar, bugungi reja/faollik, qidiruv, statistika,
 ommaviy hisob yaratish, to'lov yo'riqnomasi va yangilanish sozlamalari.
 Barcha yo'llar /api/ax/*. Ommaviy: faqat `info`. Qolganlari — ilova a'zosi yoki admin; `admin/*` — faqat admin."""
-import json, random, re, secrets
+import hashlib, json, random, re, secrets
 from datetime import datetime, timedelta, timezone
 
 APP_ID_BASE = 7_000_000_000_000
@@ -10,7 +10,14 @@ _C = {"db": None}
 _YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _YT_URL = re.compile(r"(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#]*&)?v=|embed/|shorts/|live/|v/))([A-Za-z0-9_-]{11})")
 SETTINGS = ("pay_title", "pay_text", "pay_card", "pay_owner", "pay_price", "contact_user", "contact_phone",
-            "upd_min_code", "upd_latest_code", "upd_latest_name", "upd_url", "upd_notes", "goal_read_min", "goal_video_min")
+            "upd_min_code", "upd_latest_code", "upd_latest_name", "upd_url", "upd_notes", "goal_read_min", "goal_video_min", "exam_date", "exam_title", "roadmap")
+DEFAULT_ROAD = [
+    {"id": "diag", "title": "Diagnostik test", "desc": "Darajangizni aniqlang", "target": "national", "rule": "tests", "n": 1, "cat": ""},
+    {"id": "video", "title": "Videodarslar", "desc": "Asosiy mavzularni ko‘rib chiqing", "target": "apkVideos", "rule": "videos", "n": 0, "cat": ""},
+    {"id": "lit", "title": "Asarlar va g‘azallar", "desc": "Badiiy asarlar va g‘azal tahlilini o‘rganing", "target": "books", "rule": "manual", "n": 0, "cat": ""},
+    {"id": "essay", "title": "Esse", "desc": "Esse yozish qo‘llanmasi va namunalar", "target": "essewin", "rule": "manual", "n": 0, "cat": ""},
+    {"id": "mock", "title": "Mock imtihon", "desc": "Haqiqiy imtihon rejimida sinab ko‘ring", "target": "mock", "rule": "tests", "n": 3, "cat": ""},
+]
 DEFAULTS = {"pay_title": "Ilovaga kirish", "pay_text": "To‘lovni amalga oshiring va chekni adminga yuboring. Admin sizga login va parol beradi.",
             "goal_read_min": "10", "goal_video_min": "15", "upd_min_code": "0", "upd_latest_code": "0", "upd_url": "/miniapp/Milliy-sertifikat.apk"}
 
@@ -31,6 +38,8 @@ def init():
         c.execute("CREATE TABLE IF NOT EXISTS app_notice(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', pinned INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL)")
         c.execute("CREATE TABLE IF NOT EXISTS app_act(user_id INTEGER NOT NULL, day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id, day, k))")
         c.execute("CREATE INDEX IF NOT EXISTS ix_app_act_day ON app_act(day)")
+        c.execute("CREATE TABLE IF NOT EXISTS app_road(user_id INTEGER NOT NULL, sid TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(user_id, sid))")
+        c.execute("CREATE TABLE IF NOT EXISTS app_mistake(user_id INTEGER NOT NULL, k TEXT NOT NULL, test TEXT NOT NULL DEFAULT '', qnum INTEGER NOT NULL DEFAULT 0, q TEXT NOT NULL DEFAULT '', user_ans TEXT NOT NULL DEFAULT '', correct TEXT NOT NULL DEFAULT '', correct_text TEXT NOT NULL DEFAULT '', expl TEXT NOT NULL DEFAULT '', wrong_n INTEGER NOT NULL DEFAULT 1, box INTEGER NOT NULL DEFAULT 0, due TEXT NOT NULL, mastered INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, PRIMARY KEY(user_id, k))")
         c.commit()
 
 
@@ -62,9 +71,33 @@ def info_public():
             "upd": {"min_code": _int(d["upd_min_code"]), "latest_code": _int(d["upd_latest_code"]), "latest_name": d.get("upd_latest_name", ""), "url": d.get("upd_url", ""), "notes": d.get("upd_notes", "")}}
 
 
+def _loads(v):
+    try: return json.loads(v)
+    except Exception: return []
+
+
+def _clean_road(lst):
+    out = []
+    for i, st in enumerate((lst or [])[:12]):
+        if not isinstance(st, dict): continue
+        t = str(st.get("title") or "").strip()[:80]
+        if not t: continue
+        rule = st.get("rule") if st.get("rule") in ("manual", "tests", "videos", "visits") else "manual"
+        tgt = re.sub(r"[^\w-]", "", str(st.get("target") or ""))[:24]
+        out.append({"id": re.sub(r"[^\w-]", "", str(st.get("id") or "")) [:24] or ("s%d" % (i + 1)), "title": t, "desc": str(st.get("desc") or "").strip()[:160],
+                    "target": tgt, "rule": rule, "n": _int(st.get("n"), 0, 0, 1000), "cat": str(st.get("cat") or "").strip()[:60]})
+    ids = set()
+    for st in out:   # takrorlanuvchi id larni tuzatamiz
+        base = st["id"]; n = 2
+        while st["id"] in ids: st["id"] = "%s%d" % (base, n); n += 1
+        ids.add(st["id"])
+    return out
+
+
 def settings_get():
     with _C["db"]() as c: d = _kv_all(c)
-    return {"ok": True, "settings": {k: d.get(k, "") for k in SETTINGS}}
+    st = {k: d.get(k, "") for k in SETTINGS}; st["roadmap"] = _road_cfg(d)
+    return {"ok": True, "settings": st}
 
 
 def settings_set(data):
@@ -75,6 +108,9 @@ def settings_set(data):
                 v = str(data[k] if data[k] is not None else "").strip()[:2000]
                 if k.startswith("upd_") and k.endswith("_code") or k.startswith("goal_"): v = str(_int(v, 0, 0, 100000))
                 if k == "contact_user": v = v.lstrip("@").strip()[:64]
+                if k == "exam_date":
+                    if v and not re.match(r"^\d{4}-\d{2}-\d{2}$", v): raise AxErr(400, "Imtihon sanasi 2026-12-26 ko‘rinishida bo‘lsin.")
+                if k == "roadmap": v = json.dumps(_clean_road(data[k] if isinstance(data[k], list) else _loads(v)), ensure_ascii=False) if (data[k] not in (None, "", [])) else ""
                 c.execute("INSERT INTO app_kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (k, v)); n += 1
         c.commit()
     return {"ok": True, "saved": n}
@@ -163,7 +199,7 @@ def act(uid, items):
             k = str((it or {}).get("k") or ""); n = _int((it or {}).get("n"), 0, 0, 3600)
             if not n: continue
             if k in ("read", "video"): n = min(n, 300)
-            elif k == "open": n = 1
+            elif k in ("open", "test"): n = 1
             elif re.match(r"^sec:[\w-]{1,24}$", k) or k.startswith("doc:") or k.startswith("vid:"):
                 k = k[:80]; n = 1
             else: continue
@@ -187,7 +223,8 @@ def me_stats(uid):
     if _day(cur) not in act_days: cur = cur - timedelta(days=1)
     while _day(cur) in act_days: streak += 1; cur -= timedelta(days=1)
     t = by.get(_day(today), {})
-    return {"ok": True, "today": {"read_min": round(t.get("read", 0) / 60), "video_min": round(t.get("video", 0) / 60)},
+    with _C["db"]() as c2: tests_today = c2.execute("SELECT COALESCE(SUM(n),0) FROM app_act WHERE user_id=? AND day=? AND k='test'", (int(uid), _day(today))).fetchone()[0]
+    return {"ok": True, "today": {"read_min": round(t.get("read", 0) / 60), "video_min": round(t.get("video", 0) / 60), "tests": int(tests_today or 0)},
             "goals": {"read_min": _int(d["goal_read_min"], 10, 1, 600), "video_min": _int(d["goal_video_min"], 15, 1, 600)},
             "series": series, "streak": streak, "total_read_min": round((tot.get("read") or 0) / 60), "total_video_min": round((tot.get("video") or 0) / 60),
             "videos_done": vdone or 0, "videos_total": vtot or 0}
@@ -296,7 +333,108 @@ def handle(path, body, uid, admin):
         if p == "/api/ax/notice/list": return 200, notice_list()
         if p == "/api/ax/act": return 200, act(uid, body.get("items"))
         if p == "/api/ax/me": return 200, me_stats(uid)
+        if p == "/api/ax/home": return 200, home_data(uid)
+        if p == "/api/ax/road/mark": return 200, road_mark(uid, body.get("id"), bool(body.get("done", True)))
+        if p == "/api/ax/mistake/add": return 200, mistake_add(uid, body)
+        if p == "/api/ax/mistake/list": return 200, mistake_list(uid)
+        if p == "/api/ax/mistake/review": return 200, mistake_review(uid, body.get("k"), bool(body.get("ok")))
+        if p == "/api/ax/mistake/del": return 200, mistake_del(uid, body.get("k"))
         if p == "/api/ax/search": return 200, search(body.get("q"))
     except AxErr as e: return e.status, {"ok": False, "error": e.msg}
     except (TypeError, ValueError): return 400, {"ok": False, "error": "So‘rov noto‘g‘ri."}
     return 404, {"ok": False, "error": "Topilmadi."}
+
+
+# ---------------------------------------------------------------- v148: imtihon hisoblagichi, yo'l xaritasi, xatolar daftari
+def _road_cfg(d):
+    raw = d.get("roadmap") or ""
+    lst = _loads(raw) if raw else []
+    return _clean_road(lst) if lst else [dict(x) for x in DEFAULT_ROAD]
+
+
+def _exam_info(d):
+    ds = (d.get("exam_date") or "").strip()
+    if not ds: return None
+    try: days = (datetime.strptime(ds, "%Y-%m-%d").date() - _now().date()).days
+    except Exception: return None
+    if days < 0: return None
+    return {"title": d.get("exam_title") or "Imtihon", "date": ds, "days": days}
+
+
+def home_data(uid):
+    with _C["db"]() as c:
+        d = _kv_all(c); road = _road_cfg(d)
+        acts = dict(c.execute("SELECT k, SUM(n) FROM app_act WHERE user_id=? AND (k='test' OR k LIKE 'sec:%') GROUP BY k", (int(uid),)).fetchall())
+        marked = {r[0] for r in c.execute("SELECT sid FROM app_road WHERE user_id=?", (int(uid),)).fetchall()}
+        vids = c.execute("SELECT v.cat, COALESCE(p.done,0) FROM app_video v LEFT JOIN app_vprog p ON p.vid=v.id AND p.user_id=?", (int(uid),)).fetchall()
+        today = _day()
+        due = c.execute("SELECT COUNT(*) FROM app_mistake WHERE user_id=? AND mastered=0 AND due<=?", (int(uid), today)).fetchone()[0]
+        total = c.execute("SELECT COUNT(*) FROM app_mistake WHERE user_id=? AND mastered=0", (int(uid),)).fetchone()[0]
+    stages = []; nxt = None
+    for st in road:
+        pct = 0
+        if st["rule"] == "manual": pct = 100 if st["id"] in marked else 0
+        elif st["rule"] == "tests": pct = min(100, int(round((acts.get("test", 0) or 0) / max(1, st["n"] or 1) * 100)))
+        elif st["rule"] == "visits": pct = min(100, int(round((acts.get("sec:" + st["target"], 0) or 0) / max(1, st["n"] or 1) * 100)))
+        elif st["rule"] == "videos":
+            pool = [x for x in vids if (not st["cat"] or x[0] == st["cat"])]
+            pct = int(round(sum(1 for x in pool if x[1]) / len(pool) * 100)) if pool else 0
+        done = pct >= 100
+        if not done and nxt is None: nxt = st["id"]
+        stages.append({**st, "pct": pct, "done": done})
+    return {"ok": True, "exam": _exam_info(d), "road": stages, "next": nxt, "mistakes": {"due": due, "total": total}}
+
+
+def road_mark(uid, sid, done):
+    sid = re.sub(r"[^\w-]", "", str(sid or ""))[:24]
+    with _C["db"]() as c:
+        if done: c.execute("INSERT OR IGNORE INTO app_road(user_id,sid,at) VALUES(?,?,?)", (int(uid), sid, _iso()))
+        else: c.execute("DELETE FROM app_road WHERE user_id=? AND sid=?", (int(uid), sid))
+        c.commit()
+    return {"ok": True}
+
+
+_INTERVALS = (1, 3, 7, 14, 30)
+
+
+def mistake_add(uid, d):
+    test = str(d.get("test") or "")[:40]; n = 0; today = _day()
+    with _C["db"]() as c:
+        for it in (d.get("items") or [])[:120]:
+            q = str((it or {}).get("text") or "").strip()[:1500]; num = _int((it or {}).get("number"), 0, 0, 100000)
+            if not q and not num: continue
+            key = hashlib.sha1(("%s|%d|%s" % (test, num, q[:80])).encode("utf-8")).hexdigest()[:20]
+            row = c.execute("SELECT wrong_n FROM app_mistake WHERE user_id=? AND k=?", (int(uid), key)).fetchone()
+            vals = (str((it or {}).get("user") or "")[:300], str((it or {}).get("correct") or "")[:300], str((it or {}).get("correct_text") or "")[:600], str((it or {}).get("explanation") or "")[:900])
+            if row: c.execute("UPDATE app_mistake SET wrong_n=wrong_n+1, box=0, due=?, mastered=0, user_ans=?, correct=?, correct_text=?, expl=? WHERE user_id=? AND k=?", (today,) + vals + (int(uid), key))
+            else: c.execute("INSERT INTO app_mistake(user_id,k,test,qnum,q,user_ans,correct,correct_text,expl,wrong_n,box,due,mastered,created) VALUES(?,?,?,?,?,?,?,?,?,1,0,?,0,?)", (int(uid), key, test, num, q) + vals + (today, _iso()))
+            n += 1
+        c.commit()
+    return {"ok": True, "n": n}
+
+
+def mistake_list(uid):
+    with _C["db"]() as c:
+        rows = c.execute("SELECT k, test, qnum, q, user_ans, correct, correct_text, expl, wrong_n, box, due FROM app_mistake WHERE user_id=? AND mastered=0 ORDER BY due, wrong_n DESC LIMIT 400", (int(uid),)).fetchall()
+        mastered = c.execute("SELECT COUNT(*) FROM app_mistake WHERE user_id=? AND mastered=1", (int(uid),)).fetchone()[0]
+    today = _day()
+    return {"ok": True, "mastered": mastered, "items": [{"k": r[0], "test": r[1], "num": r[2], "q": r[3], "user": r[4], "correct": r[5], "correct_text": r[6], "expl": r[7], "wrong": r[8], "box": r[9], "due": r[10], "is_due": r[10] <= today} for r in rows]}
+
+
+def mistake_review(uid, key, ok):
+    with _C["db"]() as c:
+        r = c.execute("SELECT box FROM app_mistake WHERE user_id=? AND k=?", (int(uid), str(key)[:20])).fetchone()
+        if not r: raise AxErr(404, "Savol topilmadi.")
+        if ok:
+            if r[0] >= len(_INTERVALS) - 1: c.execute("UPDATE app_mistake SET mastered=1, box=? WHERE user_id=? AND k=?", (len(_INTERVALS), int(uid), str(key)[:20])); mastered = True
+            else:
+                nb = r[0] + 1; c.execute("UPDATE app_mistake SET box=?, due=? WHERE user_id=? AND k=?", (nb, _day(_now() + timedelta(days=_INTERVALS[r[0]])), int(uid), str(key)[:20])); mastered = False
+        else:
+            c.execute("UPDATE app_mistake SET box=0, due=?, wrong_n=wrong_n+1 WHERE user_id=? AND k=?", (_day(), int(uid), str(key)[:20])); mastered = False
+        c.commit()
+    return {"ok": True, "mastered": mastered}
+
+
+def mistake_del(uid, key):
+    with _C["db"]() as c: c.execute("DELETE FROM app_mistake WHERE user_id=? AND k=?", (int(uid), str(key)[:20])); c.commit()
+    return {"ok": True}
