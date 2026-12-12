@@ -12,8 +12,22 @@
       .catch(function () { return { ok: false, error: 'Internetga ulanib bo‘lmadi.' }; });
   }
 
+  var ICONS = {
+    home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/>',
+    clip: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 14l2 2 4-4"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>',
+    book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h5"/>', bookopen: '<path d="M2 5c3-1 7-1 10 1 3-2 7-2 10-1v14c-3-1-7-1-10 1-3-2-7-2-10-1z"/><path d="M12 6v14"/>',
+    play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/>', video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>',
+    flame: '<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>', route: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7"/>', note: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+    bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>', pen: '<path d="M4 20l4-1 11-11a2.8 2.8 0 0 0-4-4L4 15z"/><path d="M14 6l4 4"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M5 5h3v3a3 3 0 0 1-3-3zM19 5h-3v3a3 3 0 0 0 3-3z"/><path d="M12 13v4M8 21h8M10 17h4"/>', cal: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', chev: '<path d="M9 6l6 6-6 6"/>', feather: '<path d="M20 4c-8 0-13 5-13 12v4"/><path d="M20 4c0 8-5 13-12 13"/><path d="M7 20l5-5"/>',
+    abc: '<path d="M4 18l4-12 4 12M5.5 14h5"/><path d="M15 6v12h3a3 3 0 0 0 0-6h-3"/>', award: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 21l5-3 5 3-1.5-6.5"/>', layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'
+  };
+  function ic(n, sz, cls) { return '<svg class="axI' + (cls ? ' ' + cls : '') + '" width="' + (sz || 22) + '" height="' + (sz || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[n] || '') + '</svg>'; }
   var _vm = /MilliySertifikatApp\/(\d+)/.exec(navigator.userAgent || '');
-  window.APKU = { $: $, esc: esc, say: say, post: post, pages: {}, homeHooks: [], versionCode: _vm ? +_vm[1] : 0,
+  window.APKU = { $: $, esc: esc, say: say, post: post, ic: ic, pages: {}, homeHooks: [], versionCode: _vm ? +_vm[1] : 0,
     back: function () { if (typeof depth !== 'undefined' && depth > 0) history.back(); else window.goHome(); } };
   function runHomeHooks() { window.APKU.homeHooks.forEach(function (f) { try { f(); } catch (e) {} }); }
 
@@ -24,16 +38,16 @@
     var b = document.createElement('button');
     b.setAttribute('data-sec', sec); b.setAttribute('data-apk', '1');
     b.onclick = function () { openSection(sec); };
-    b.innerHTML = '<b class="apkEm">' + emoji + '</b><strong>' + esc(title) + '</strong><small>' + esc(sub) + '</small>';
+    b.innerHTML = '<b class="apkEm">' + ic(emoji, 24) + '</b><strong>' + esc(title) + '</strong><small>' + esc(sub) + '</small>';
     return b;
   }
   function fixHome() {
     var g = document.querySelector('#home .grid'); if (!g) return;
     REMOVE.forEach(function (s) { var x = g.querySelector('[data-sec="' + s + '"]'); if (x) x.remove(); });
-    if (!g.querySelector('[data-sec="essewin"]')) g.appendChild(mk('essewin', '✍️', 'Esse bo‘limi', 'Esse bo‘yicha barcha ma’lumotlar'));
-    if (!g.querySelector('[data-sec="books"]')) g.appendChild(mk('books', '📚', 'Badiiy asarlar', 'Asarlar tahlili, testlar, ma’lumotlar'));
-    if (!g.querySelector('[data-sec="gazal"]')) g.appendChild(mk('gazal', '🌙', 'Mumtoz adabiyot', 'G‘azal tahlili va videodarslar'));
-    if (!g.querySelector('[data-sec="alifbo"]')) g.appendChild(mk('alifbo', '🔤', 'Yangi alifbo', 'G‘→Ğ, O‘→Ö, Sh→Ş, Ch→Ç'));
+    if (!g.querySelector('[data-sec="essewin"]')) g.appendChild(mk('essewin', 'pen', 'Esse bo‘limi', 'Esse bo‘yicha barcha ma’lumotlar'));
+    if (!g.querySelector('[data-sec="books"]')) g.appendChild(mk('books', 'book', 'Badiiy asarlar', 'Asarlar tahlili, testlar, ma’lumotlar'));
+    if (!g.querySelector('[data-sec="gazal"]')) g.appendChild(mk('gazal', 'feather', 'Mumtoz adabiyot', 'G‘azal tahlili va videodarslar'));
+    if (!g.querySelector('[data-sec="alifbo"]')) g.appendChild(mk('alifbo', 'abc', 'Yangi alifbo', 'G‘→Ğ, O‘→Ö, Sh→Ş, Ch→Ç'));
     Array.prototype.forEach.call(g.children, function (x) { var k = x.getAttribute('data-sec'); x.style.order = ORDER[k] || 50; });
   }
 

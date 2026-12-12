@@ -5,6 +5,12 @@
   var $ = U.$, esc = U.esc, say = U.say, post = U.post;
   var ls = { g: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, s: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   function isAdmin() { try { return !!(typeof ME !== 'undefined' && ME && ME.is_admin); } catch (e) { return false; } }
+  var ic = U.ic;
+  var SECICON = { national: 'target', mock: 'clip', apkVideos: 'video', books: 'book', gazal: 'feather', essewin: 'pen', attestwin: 'award', dicts: 'layers', mashq: 'target', expert: 'pen', alifbo: 'abc' };
+  function ring(p, icon, label, val, done) {
+    var C = 2 * Math.PI * 26;
+    return '<div class="axRg' + (done ? ' ok' : '') + '"><div class="axRgW"><svg viewBox="0 0 64 64"><circle class="t" cx="32" cy="32" r="26"/><circle class="f" cx="32" cy="32" r="26" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - Math.min(100, p) / 100)).toFixed(1) + '" transform="rotate(-90 32 32)"/></svg><span class="axRgI">' + (done ? ic('check', 22) : ic(icon, 22)) + '</span></div><b>' + label + '</b><small>' + val + '</small></div>';
+  }
   function fmtDate(s) { try { var d = new Date(s); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear(); } catch (e) { return ''; } }
   function copy(t, okMsg) { try { navigator.clipboard.writeText(t).then(function () { say(okMsg || 'Nusxalandi.'); }, function () { prompt('Nusxalang:', t); }); } catch (e) { prompt('Nusxalang:', t); } }
 
@@ -13,7 +19,7 @@
     var m = $(id); if (m) return m;
     m = document.createElement('main'); m.id = id; m.className = 'page hidden axPage';
     m.innerHTML = '<div class="axHead"><button type="button" class="axBack" aria-label="Orqaga">‹</button><h2></h2><span class="axHeadR"></span></div><div class="axBody"></div>';
-    m.querySelector('h2').textContent = title; m.querySelector('.axBack').onclick = U.back;
+    m.querySelector('h2').textContent = String(title).replace(/^[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F\s]+/u, ''); m.querySelector('.axBack').onclick = U.back;
     var app = document.querySelector('.app') || document.body; app.insertBefore(m, app.querySelector('nav') || null);
     return m;
   }
@@ -346,23 +352,24 @@
         if (!ex) { ex = document.createElement('section'); ex.id = 'apkExam'; g.parentNode.insertBefore(ex, g); }
         var d = r.exam.days;
         ex.className = d <= 7 ? 'hot' : '';
-        ex.innerHTML = '<div class="axDays"><b>' + d + '</b><small>kun</small></div><div class="axExT"><b>' + esc(r.exam.title) + '</b><span>' + esc(examMsg(d)) + '</span></div><i>›</i>';
+        var pr = Math.max(4, Math.min(100, Math.round((60 - d) / 60 * 100)));
+        ex.innerHTML = '<div class="axArc" style="--p:' + pr + '"><div><b>' + d + '</b><small>kun</small></div></div><div class="axExT"><small>Imtihongacha</small><b>' + esc(r.exam.title) + '</b><span>' + esc(examMsg(d)) + '</span></div><i>' + ic('chev', 22) + '</i>';
         ex.onclick = function () { openSection('apkRoad'); };
       } else if (ex) ex.remove();
       var rm = $('apkRoadMini'), st = r.road || [];
       if (st.length) {
         if (!rm) { rm = document.createElement('section'); rm.id = 'apkRoadMini'; g.parentNode.insertBefore(rm, g); }
         var nx = st.filter(function (x) { return x.id === r.next; })[0], done = st.filter(function (x) { return x.done; }).length;
-        rm.innerHTML = '<div class="axPH"><b>🗺 Sizning yo‘lingiz</b><span>' + done + '/' + st.length + '</span></div><div class="axDots">' +
-          st.map(function (x) { return '<i class="' + (x.done ? 'ok' : (x.id === r.next ? 'cur' : '')) + '"></i>'; }).join('<u></u>') + '</div>' +
-          (nx ? '<button type="button" class="axNext">Keyingi qadam: <b>' + esc(nx.title) + '</b> ›</button>' : '<div class="axAll">🎉 Barcha bosqichlar bajarildi!</div>');
+        rm.innerHTML = '<div class="axPH"><div><small>Sizning yo‘lingiz</small><b>' + done + ' / ' + st.length + ' bosqich bajarildi</b></div><span class="axPct">' + Math.round(done / st.length * 100) + '%</span></div><div class="axNodes">' +
+          st.map(function (x, k) { return (k ? '<u class="' + (st[k - 1].done ? 'ok' : '') + '"></u>' : '') + '<div class="axN ' + (x.done ? 'ok' : (x.id === r.next ? 'cur' : '')) + '" title="' + esc(x.title) + '">' + (x.done ? ic('check', 18) : ic(SECICON[x.target] || 'star', 18)) + '</div>'; }).join('') + '</div>' +
+          (nx ? '<button type="button" class="axNext"><span><small>Keyingi qadam</small><b>' + esc(nx.title) + '</b></span>' + ic('chev', 20) + '</button>' : '<div class="axAll">Barcha bosqichlar bajarildi!</div>');
         rm.onclick = function (e) { var b = e.target.closest('.axNext'); if (b && nx) { e.stopPropagation(); openSection(nx.target || 'apkRoad'); } else openSection('apkRoad'); };
       } else if (rm) rm.remove();
       var mc = $('apkMistCard');
       if (r.mistakes && r.mistakes.total > 0) {
         if (!mc) { mc = document.createElement('section'); mc.id = 'apkMistCard'; g.parentNode.insertBefore(mc, g); }
         mc.className = r.mistakes.due ? 'due' : '';
-        mc.innerHTML = '<span>📓</span><div><b>Xatolar daftari</b><small>' + (r.mistakes.due ? r.mistakes.due + ' ta savolni takrorlash vaqti keldi' : r.mistakes.total + ' ta savol saqlangan') + '</small></div><i>›</i>';
+        mc.innerHTML = '<span class="axMcI">' + ic('note', 22) + '</span><div><b>Xatolar daftari</b><small>' + (r.mistakes.due ? r.mistakes.due + ' ta savolni takrorlash vaqti keldi' : r.mistakes.total + ' ta savol saqlangan') + '</small></div><i>›</i>';
         mc.onclick = function () { openSection('apkMist'); };
       } else if (mc) mc.remove();
       placeHome();
@@ -378,7 +385,7 @@
       if (r.exam) h += '<div class="axRoadEx' + (r.exam.days <= 7 ? ' hot' : '') + '"><b>' + r.exam.days + ' kun</b><span>' + esc(r.exam.title) + ' • ' + esc(r.exam.date) + '</span><small>' + esc(examMsg(r.exam.days)) + '</small></div>';
       h += '<div class="axRoad">' + r.road.map(function (x, i) {
         var cur = x.id === r.next;
-        return '<div class="axStep' + (x.done ? ' ok' : '') + (cur ? ' cur' : '') + '"><div class="axNode">' + (x.done ? '✓' : (i + 1)) + '</div><div class="axStBody"><b>' + esc(x.title) + '</b>' + (x.desc ? '<small>' + esc(x.desc) + '</small>' : '') +
+        return '<div class="axStep' + (x.done ? ' ok' : '') + (cur ? ' cur' : '') + '"><div class="axNode">' + (x.done ? ic('check', 20) : ic(SECICON[x.target] || 'star', 20)) + '</div><div class="axStBody"><b>' + esc(x.title) + '</b>' + (x.desc ? '<small>' + esc(x.desc) + '</small>' : '') +
           (x.rule !== 'manual' ? '<div class="axBar sm"><i style="width:' + x.pct + '%"></i></div><small>' + x.pct + '%</small>' : '') +
           '<div class="axStAct">' + (x.target ? '<button type="button" class="axGo2" data-go="' + esc(x.target) + '">' + (x.done ? 'Qayta ochish' : (x.pct ? 'Davom etish' : 'Boshlash')) + ' ›</button>' : '') +
           (x.rule === 'manual' ? '<button type="button" class="axChk2" data-m="' + esc(x.id) + '" data-d="' + (x.done ? 0 : 1) + '">' + (x.done ? '↩ Bekor qilish' : '✔ Bajardim') + '</button>' : '') + '</div></div></div>';
@@ -501,9 +508,10 @@
         testDone = testDone || (r.today.tests >= 1);
         var c = $('apkPlan'); if (!c) { c = document.createElement('section'); c.id = 'apkPlan'; g.parentNode.insertBefore(c, $('apkResume') || g); }
         var all = r.today.read_min >= r.goals.read_min && r.today.video_min >= r.goals.video_min && testDone;
-        c.innerHTML = '<div class="axPH"><b>📅 Bugungi reja</b>' + (r.streak ? '<span>🔥 ' + r.streak + ' kun</span>' : '') + '</div>' +
-          planRow('📖', 'O‘qish', r.today.read_min, r.goals.read_min) + planRow('🎬', 'Video dars', r.today.video_min, r.goals.video_min) + planRow('📝', 'Bitta test', testDone ? 1 : 0, 1) +
-          (all ? '<div class="axAll">🎉 Bugungi reja bajarildi! Barakalla!</div>' : '');
+        var rp = Math.round(r.today.read_min / Math.max(1, r.goals.read_min) * 100), vp = Math.round(r.today.video_min / Math.max(1, r.goals.video_min) * 100);
+        c.innerHTML = '<div class="axPH"><div><small>Bugungi reja</small><b>' + (all ? 'Bajarildi!' : 'Kichik qadamlar — katta natija') + '</b></div>' + (r.streak ? '<span class="axFl">' + ic('flame', 16) + r.streak + ' kun</span>' : '') + '</div>' +
+          '<div class="axRgs">' + ring(rp, 'bookopen', 'O‘qish', Math.min(r.today.read_min, 999) + '/' + r.goals.read_min + ' daq', rp >= 100) + ring(vp, 'video', 'Video', Math.min(r.today.video_min, 999) + '/' + r.goals.video_min + ' daq', vp >= 100) + ring(testDone ? 100 : 0, 'clip', 'Test', testDone ? '1/1' : '0/1', testDone) + '</div>' +
+          (all ? '<div class="axAll">Bugungi reja to‘liq bajarildi. Barakalla!</div>' : '');
         try { placeHome(); } catch (e) {}
       };
       fetch('/api/streak').then(function (x) { return x.json(); }).then(function (s) { finish(!!(s && (s.done_today || (s.streak && s.streak.done_today)))); }).catch(function () { finish(false); });
@@ -513,12 +521,12 @@
     var g = document.querySelector('#home .grid'); if (!g) return;
     if (!g.querySelector('[data-sec="apkVideos"]')) {
       var b = document.createElement('button'); b.setAttribute('data-sec', 'apkVideos'); b.onclick = function () { openSection('apkVideos'); };
-      b.innerHTML = '<b class="apkEm">🎬</b><strong>Videodarslar</strong><small>Darslarni ilovada ko‘ring</small>'; g.appendChild(b); b.style.order = 4;
+      b.innerHTML = '<b class="apkEm">' + ic('video', 24) + '</b><strong>Videodarslar</strong><small>Darslarni ilovada ko‘ring</small>'; g.appendChild(b); b.style.order = 4;
     }
     if (!$('apkTop')) {
       var h = document.querySelector('header'); if (h) {
         var w = document.createElement('div'); w.id = 'apkTop';
-        w.innerHTML = '<button type="button" id="apkSearchBtn" aria-label="Qidiruv">🔍</button><button type="button" id="apkBellBtn" aria-label="E’lonlar">🔔<i id="apkBellN" class="hidden"></i></button>';
+        w.innerHTML = '<button type="button" id="apkSearchBtn" aria-label="Qidiruv">' + ic('search', 20) + '</button><button type="button" id="apkBellBtn" aria-label="E’lonlar">' + ic('bell', 20) + '<i id="apkBellN" class="hidden"></i></button>';
         h.appendChild(w); $('apkSearchBtn').onclick = function () { openSection('apkSearch'); }; $('apkBellBtn').onclick = function () { openSection('apkNotices'); };
       }
     }
@@ -541,7 +549,7 @@
   U.homeHooks.push(function () { try { renderPlan(); renderHomeX(); loadNotices(false); } catch (e) {} });
   setInterval(function () { if ($('apkPlayer') && $('apkPlayer').classList.contains('hidden') && V.timer) stopPlayer(true); }, 3000);
 
-  var BUILD = 'v149';
+  var BUILD = 'v150';
   function stampVer() {
     var vb = $('verBar'); if (!vb) return;
     function put() { if (!vb.querySelector('.axBuild')) vb.insertAdjacentHTML('beforeend', '<br><span class="axBuild">Ilova qatlami: ' + BUILD + '</span>'); }

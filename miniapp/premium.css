@@ -1,0 +1,109 @@
+/* v149 — PREMIUM KO'RINISH (faqat APK). Zumrad + oltin + ivory; chuqur soyalar; animatsiya; SVG belgilar. */
+html.apkmode{--em0:#04281d;--em1:#08402f;--em2:#0b5a41;--em3:#128a63;--em4:#2fb37f;--gold1:#f3c957;--gold2:#e0a000;--ivory:#f7f3ea;--ink:#0d2b22;--sh-s:0 1px 2px rgba(8,64,47,.06),0 8px 22px rgba(8,64,47,.08);--sh-m:0 2px 4px rgba(8,64,47,.08),0 16px 36px rgba(8,64,47,.14)}
+.apkmode body{background:radial-gradient(1200px 500px at 50% -120px,#e4f3ec 0,transparent 70%),var(--ivory)}
+.axI{display:inline-block;vertical-align:middle;flex:none}
+/* ---- bosh sahifa: kirish animatsiyasi ---- */
+@keyframes axRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.apkmode #home>*{animation:axRise .55s cubic-bezier(.2,.8,.2,1) both}
+.apkmode #home>*:nth-child(2){animation-delay:.04s}.apkmode #home>*:nth-child(3){animation-delay:.08s}.apkmode #home>*:nth-child(4){animation-delay:.12s}.apkmode #home>*:nth-child(5){animation-delay:.16s}.apkmode #home>*:nth-child(6){animation-delay:.2s}.apkmode #home>*:nth-child(7){animation-delay:.24s}.apkmode #home>*:nth-child(n+8){animation-delay:.28s}
+@media(prefers-reduced-motion:reduce){.apkmode #home>*{animation:none}}
+/* ---- salomlashuv kartasi ---- */
+.apkmode .hero{position:relative;margin:-14px 0 16px;padding:30px 22px 26px;border-radius:0 0 34px 34px;overflow:hidden;color:#fff;
+  background:radial-gradient(420px 220px at 88% 0,rgba(243,201,87,.28),transparent 60%),radial-gradient(500px 300px at 0 100%,rgba(47,179,127,.35),transparent 60%),linear-gradient(160deg,var(--em0),var(--em1) 55%,var(--em2));box-shadow:0 18px 40px rgba(4,40,29,.28)}
+.apkmode .hero:before{content:"";position:absolute;inset:0;opacity:.09;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><g fill='none' stroke='white' stroke-width='1.2'><path d='M32 4l6 14 14 6-14 6-6 14-6-14-14-6 14-6z'/><circle cx='32' cy='24' r='3'/><path d='M0 32l10-10M54 42l10 10'/></g></svg>");background-size:64px}
+.apkmode .hero:after{content:"";position:absolute;left:22px;bottom:0;width:54px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--gold1),var(--gold2))}
+.apkmode .hero>*{position:relative}.apkmode .hero span{color:#a9dcc9;letter-spacing:.6px;text-transform:uppercase;font-size:11px}
+.apkmode .hero h2{font-size:27px;font-weight:800;letter-spacing:-.3px;margin:6px 0 4px}
+/* ---- imtihon hisoblagichi ---- */
+#apkExam{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;margin:0 16px 14px;padding:16px;border-radius:24px;color:#fff;border:1px solid rgba(243,201,87,.35);
+  background:radial-gradient(300px 160px at 100% 0,rgba(243,201,87,.25),transparent 60%),linear-gradient(135deg,var(--em1),var(--em0));box-shadow:var(--sh-m)}
+#apkExam.hot{background:radial-gradient(300px 160px at 100% 0,rgba(255,120,100,.35),transparent 60%),linear-gradient(135deg,#6b1a12,#2e0a06);border-color:rgba(255,160,140,.4)}
+#apkExam .axArc{--p:50;position:relative;width:78px;height:78px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:conic-gradient(var(--gold1) calc(var(--p)*1%),rgba(255,255,255,.14) 0)}
+#apkExam .axArc:before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--em0)}#apkExam.hot .axArc:before{background:#2e0a06}
+#apkExam .axArc div{position:relative;text-align:center;line-height:1}#apkExam .axArc b{display:block;font-size:30px;font-weight:800;background:linear-gradient(180deg,#fff3c4,var(--gold1));-webkit-background-clip:text;background-clip:text;color:transparent}#apkExam .axArc small{font-size:11px;opacity:.8}
+#apkExam .axExT{flex:1;min-width:0}#apkExam .axExT small{display:block;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--gold1);font-weight:700}#apkExam .axExT b{display:block;font-size:17px;margin:2px 0}#apkExam .axExT span{font-size:13px;color:#cfe8dd}#apkExam i{color:var(--gold1);font-style:normal}
+/* ---- bugungi reja: halqalar ---- */
+#apkPlan{margin:0 16px 14px;padding:16px;border:0;border-radius:24px;background:#fff;box-shadow:var(--sh-s)}
+#apkPlan .axPH{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}#apkPlan .axPH small{display:block;color:#6a7f74;font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;font-weight:700}#apkPlan .axPH b{font-size:16.5px;color:var(--ink)}
+.axFl{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;font-weight:800;font-size:13px;color:#7a4b00;background:linear-gradient(135deg,#ffe9a8,var(--gold1));box-shadow:0 4px 12px rgba(224,160,0,.3)}.axFl .axI{color:#c05a00}
+.axRgs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.axRg{text-align:center}.axRg b{display:block;font-size:13px;color:var(--ink);margin-top:6px}.axRg small{color:#6a7f74;font-size:11.5px}
+.axRgW{position:relative;width:68px;height:68px;margin:0 auto}.axRgW>svg{width:100%;height:100%}.axRgI svg{width:24px;height:24px}
+.axRgW circle{fill:none;stroke-width:6;stroke-linecap:round}.axRgW .t{stroke:#e5efe9}.axRgW .f{stroke:var(--em4);transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.axRg.ok .f{stroke:var(--gold2)}.axRgI{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--em3)}.axRg.ok .axRgI{color:var(--gold2)}
+.axRg.ok .axRgW{filter:drop-shadow(0 4px 10px rgba(224,160,0,.35))}
+#apkPlan .axAll{margin-top:12px;padding:10px;border-radius:14px;background:linear-gradient(135deg,#fff6d8,#ffe9a8);color:#7a4b00;font-weight:800;text-align:center}
+/* ---- yo'l xaritasi (mini) ---- */
+#apkRoadMini{margin:0 16px 14px;padding:16px;border:0;border-radius:24px;background:#fff;box-shadow:var(--sh-s)}
+#apkRoadMini .axPH{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}#apkRoadMini .axPH small{display:block;color:#6a7f74;font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;font-weight:700}#apkRoadMini .axPH b{font-size:15.5px;color:var(--ink)}
+.axPct{font-weight:800;font-size:20px;background:linear-gradient(135deg,var(--em3),var(--em4));-webkit-background-clip:text;background-clip:text;color:transparent}
+.axNodes{display:flex;align-items:center;margin-bottom:14px}
+.axNodes u{flex:1;height:4px;border-radius:2px;background:#e5efe9;text-decoration:none}.axNodes u.ok{background:linear-gradient(90deg,var(--em3),var(--em4))}
+.axN{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:#eef4f0;color:#8aa093}
+.axN.ok{background:linear-gradient(135deg,var(--em3),var(--em4));color:#fff;box-shadow:0 6px 14px rgba(18,138,99,.35)}
+.axN.cur{background:#fff;color:var(--em3);border:2.5px solid var(--gold2);box-shadow:0 0 0 0 rgba(224,160,0,.5);animation:axPulse 1.8s infinite}
+@keyframes axPulse{70%{box-shadow:0 0 0 10px rgba(224,160,0,0)}100%{box-shadow:0 0 0 0 rgba(224,160,0,0)}}
+.axNext{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;border:0;border-radius:16px;padding:12px 14px;color:#4a3000;background:linear-gradient(135deg,var(--gold1),var(--gold2));box-shadow:0 8px 18px rgba(224,160,0,.32);font-size:15px}
+.axNext small{display:block;font-size:11px;letter-spacing:.5px;text-transform:uppercase;opacity:.75;font-weight:800}.axNext b{display:block;font-size:16px}
+/* ---- xatolar daftari kartasi ---- */
+#apkMistCard{display:flex;align-items:center;gap:14px;margin:0 16px 14px;padding:14px 16px;border:0;border-radius:22px;background:#fff;box-shadow:var(--sh-s)}
+#apkMistCard.due{background:linear-gradient(135deg,#fff1ee,#fff);box-shadow:inset 0 0 0 1.5px #f5b3aa,var(--sh-s)}
+.axMcI{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#ef7a6b,#c8402f);box-shadow:0 6px 14px rgba(200,64,47,.3)}#apkMistCard:not(.due) .axMcI{background:linear-gradient(135deg,var(--em3),var(--em4));box-shadow:0 6px 14px rgba(18,138,99,.3)}
+#apkMistCard i{color:#98aba0}
+/* ---- bo'lim kartalari: 2 ustunli premium to'r ---- */
+.apkmode #home .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px;margin:0 0 20px}
+.apkmode #home .grid button{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;min-height:138px;padding:15px 14px 14px;border:0!important;border-radius:24px;background:#fff;box-shadow:var(--sh-s)!important;overflow:hidden;text-align:left;transition:transform .15s,box-shadow .15s;--a1:var(--em3);--a2:var(--em4)}
+.apkmode #home .grid button:active{transform:scale(.97)}
+.apkmode #home .grid button:before{content:"";position:absolute;right:-26px;top:-26px;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--a1) 16%,transparent),transparent 70%)}
+.apkmode #home .grid button::after{content:"";position:absolute;right:12px;bottom:12px;width:28px;height:28px;border-radius:50%;background:#eef4f0 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b5a41' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M9 6l6 6-6 6'/></svg>") center/14px no-repeat;grid-column:auto;grid-row:auto;font-size:0}
+.apkmode #home .grid button b{width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 8px 16px color-mix(in srgb,var(--a1) 40%,transparent);flex:none;font-size:0;position:relative;z-index:1}
+.apkmode #home .grid button b svg{width:24px;height:24px;stroke:#fff;color:#fff}
+.apkmode #home .grid button strong{position:relative;z-index:1;font-size:15px;font-weight:800;color:var(--ink);line-height:1.25;margin-top:4px;padding-right:20px}
+.apkmode #home .grid button small{position:relative;z-index:1;font-size:12px;color:#6a7f74;line-height:1.35;padding-right:26px}
+.apkmode #home .grid button[data-sec=national]{grid-column:1/-1;min-height:104px;display:grid!important;grid-template-columns:auto 1fr;grid-template-areas:'i t' 'i s';column-gap:14px;row-gap:2px;align-items:center;color:#fff;background:radial-gradient(260px 140px at 100% 0,rgba(243,201,87,.3),transparent 60%),linear-gradient(135deg,var(--em1),var(--em0));box-shadow:var(--sh-m)!important;--a1:var(--gold1);--a2:var(--gold2)}.apkmode #home .grid button[data-sec=national] b{grid-area:i}.apkmode #home .grid button[data-sec=national] strong{grid-area:t;margin:0;align-self:end}.apkmode #home .grid button[data-sec=national] small{grid-area:s;align-self:start}
+.apkmode #home .grid button[data-sec=national] strong{color:#fff;font-size:17px}.apkmode #home .grid button[data-sec=national] small{color:#bfe3d3}
+.apkmode #home .grid button[data-sec=national]::after{background-color:rgba(255,255,255,.14);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3c957' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M9 6l6 6-6 6'/></svg>")}
+.apkmode #home .grid button[data-sec=national] b svg{stroke:#4a3000;color:#4a3000}
+.apkmode #home .grid button[data-sec=expert]{--a1:#e0a000;--a2:#f3c957}.apkmode #home .grid button[data-sec=akad]{--a1:#5b4bd6;--a2:#8f7cf0}.apkmode #home .grid button[data-sec=apkVideos]{--a1:#d6405a;--a2:#f07a8c}
+.apkmode #home .grid button[data-sec=essewin]{--a1:#0e8a8f;--a2:#35c0c0}.apkmode #home .grid button[data-sec=books]{--a1:#d9760b;--a2:#f5a940}.apkmode #home .grid button[data-sec=gazal]{--a1:#8a3fb5;--a2:#c07be0}
+.apkmode #home .grid button[data-sec=attestwin]{--a1:#2a6fd1;--a2:#63a3f5}.apkmode #home .grid button[data-sec=dicts]{--a1:#128a63;--a2:#2fb37f}.apkmode #home .grid button[data-sec=alifbo]{--a1:#53657a;--a2:#8497ad}.apkmode #home .grid button[data-sec=vdq]{--a1:#b1486a;--a2:#e58aa5}
+/* ---- keyingi qadam kartasi (diagnostika) va boshqa eski kartalar ---- */
+.apkmode #home .hmCard,.apkmode #homeMock{border-radius:24px;box-shadow:var(--sh-m)}
+/* ---- sarlavha tugmalari ---- */
+#apkTop{display:flex;gap:8px;margin-left:auto;align-items:center}
+#apkTop button{position:relative;border:0;width:40px;height:40px;border-radius:14px;color:var(--em2);background:#fff;box-shadow:var(--sh-s);display:flex;align-items:center;justify-content:center}
+#apkTop i{position:absolute;right:-4px;top:-4px;min-width:18px;height:18px;border-radius:9px;padding:0 4px;font-size:11px;line-height:18px;font-style:normal;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff7a66,#e53935);box-shadow:0 3px 8px rgba(229,57,53,.45)}
+/* ---- pastki menyu: shisha ---- */
+.apkmode .nav{background:rgba(4,40,29,.88)!important;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid rgba(255,255,255,.08);box-shadow:0 -10px 30px rgba(4,40,29,.25)}
+.apkmode .nav button{color:#9cc7b6;font-weight:700;letter-spacing:.2px;position:relative}.apkmode .nav button.on{color:#fff}
+.apkmode .nav button.on:before{content:"";position:absolute;top:-8px;left:50%;width:22px;height:3px;margin-left:-11px;border-radius:3px;background:linear-gradient(90deg,var(--gold1),var(--gold2))}
+/* ---- sahifa sarlavhalari va kartalar (yangi ekranlar) ---- */
+.axHead{padding:14px 16px 6px}.axHead h2{font-size:21px;letter-spacing:-.2px}.axBack{background:#fff;box-shadow:var(--sh-s);color:var(--em2)}
+.axBody{padding:6px 16px}
+.axVid,.axNt,.axBig,.axStBody,.axMi,.axHit{border:0!important;box-shadow:var(--sh-s);border-radius:20px!important}
+.axVid{padding:10px}.axTh{border-radius:14px;box-shadow:0 6px 14px rgba(4,40,29,.2)}
+.axSum{border:0;border-radius:22px;background:linear-gradient(135deg,var(--em1),var(--em0));color:#fff;box-shadow:var(--sh-m)}.axSum b{color:var(--gold1);font-size:22px}.axSum .axBar{background:rgba(255,255,255,.18)}.axSum .axBar i{background:linear-gradient(90deg,var(--gold1),var(--gold2))}
+.axCat{font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:#6a7f74;margin:20px 4px 8px}
+.axGo,.axGo2,.axLink,.axHeadR .axPlus{background:linear-gradient(135deg,var(--em3),var(--em2))!important;box-shadow:0 8px 18px rgba(11,90,65,.3);border-radius:16px!important}
+.axBar i{background:linear-gradient(90deg,var(--em3),var(--em4))}
+.axStats div{border:0;box-shadow:var(--sh-s);border-radius:20px;background:#fff}.axStats b{background:linear-gradient(135deg,var(--em2),var(--em4));-webkit-background-clip:text;background-clip:text;color:transparent}
+/* ---- yo'l xaritasi sahifasi ---- */
+.axRoadEx{border-radius:26px;padding:20px;color:#fff;background:radial-gradient(300px 160px at 100% 0,rgba(243,201,87,.28),transparent 60%),linear-gradient(135deg,var(--em1),var(--em0));box-shadow:var(--sh-m)}.axRoadEx.hot{background:linear-gradient(135deg,#6b1a12,#2e0a06)}
+.axRoadEx b{font-size:40px;background:linear-gradient(180deg,#fff3c4,var(--gold1));-webkit-background-clip:text;background-clip:text;color:transparent}.axRoadEx span{color:#fff}.axRoadEx small{color:#bfe3d3}
+.axNode{width:42px;height:42px;background:#fff;border:2px solid #d3e3d9;color:#8aa093}.axStep:not(:last-child):before{left:20px;top:44px;width:4px;border-radius:2px}
+.axStep.ok .axNode{background:linear-gradient(135deg,var(--em3),var(--em4));color:#fff;box-shadow:0 6px 14px rgba(18,138,99,.35)}
+.axStep.cur .axNode{background:#fff;border:3px solid var(--gold2);color:var(--em3);animation:axPulse 1.8s infinite}.axStep.cur .axStBody{box-shadow:var(--sh-m),inset 0 0 0 1.5px var(--gold1)}
+/* ---- qaytariluvchi karta (takrorlash) ---- */
+.axRevQ{border-radius:20px;background:linear-gradient(135deg,#f3faf6,#fff);box-shadow:inset 0 0 0 1px #d6e8de;font-size:18px;font-weight:600}
+/* ---- davom ettirish kartasi ---- */
+.apkmode #apkResume{margin:0 16px 14px;border:0;border-radius:22px;background:#fff;box-shadow:var(--sh-s);width:calc(100% - 32px)}
+.apkmode #apkResume>span{width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--gold1),var(--gold2));font-size:22px}
+/* ---- qorong'u rejim moslashuvi ---- */
+html.apkdark.apkmode body{background:#fff}
+
+.apkmode .nav button.on{background:transparent!important}
+.apkmode .nav button svg{width:23px;height:23px}
+
+.apkmode .hmCard,.apkmode #hmCard{display:none!important}
+
+.apkmode #gdNext,.apkmode #gdCourse{display:none!important}

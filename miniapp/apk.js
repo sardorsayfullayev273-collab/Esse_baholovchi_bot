@@ -121,9 +121,9 @@
 
   // ---------- ilova ko'rinishi (v141): bosh sahifa, menyu, profil — apkui.js ----------
   function loadUI() {
-    ['apkui.css', 'apkx.css'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=146'; document.head.appendChild(l); });
-    var j = document.createElement('script'); j.src = 'apkui.js?v=149';
-    j.onload = function () { var x = document.createElement('script'); x.src = 'apkx.js?v=149'; document.body.appendChild(x); };
+    ['apkui.css', 'apkx.css', 'premium.css'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=146'; document.head.appendChild(l); });
+    var j = document.createElement('script'); j.src = 'apkui.js?v=150';
+    j.onload = function () { var x = document.createElement('script'); x.src = 'apkx.js?v=150'; document.body.appendChild(x); };
     document.body.appendChild(j);
   }
   var ADMIN_URL = 'https://t.me/Sardor_Sayfullayev777';
