@@ -5938,7 +5938,7 @@ class HealthHandler(BaseHTTPRequestHandler):
         if sec!='asar': return False
         return self._books_full_access(_u,n)
     _STATIC_CACHE={}
-    MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon'}
+    MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.webmanifest':'application/manifest+json','.webp':'image/webp'}
     def _static_big(self, full, ext, _mt, size):
         """v68: Katta fayllar diskdan 64 KB bo'laklab beriladi; gzip nusxa diskda BIR marta tayyorlanadi. RAM da hech narsa saqlanmaydi."""
         import gzip, shutil, tempfile
@@ -6020,6 +6020,8 @@ class HealthHandler(BaseHTTPRequestHandler):
                 self._png(_img); return
             if self.path=='/miniapp':
                 self.send_response(301); self.send_header('Location','/miniapp/'); self.end_headers(); return
+            if self.path in ('/web','/app.html'):   # v153: veb-ilova (kompyuter/iPhone) uchun qisqa havola
+                self.send_response(302); self.send_header('Location','/miniapp/?app=1'); self.end_headers(); return
             if self.path=='/gcard.jpg':
                 try:
                     from share_cards import sign, render_card
