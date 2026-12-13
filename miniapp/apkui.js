@@ -32,7 +32,7 @@
   function runHomeHooks() { window.APKU.homeHooks.forEach(function (f) { try { f(); } catch (e) {} }); }
 
   /* ---------- 1. Bosh sahifa ---------- */
-  var REMOVE = ['more', 'prepq', 'resq', 'expert'];              // Boshqa imkoniyatlar, Kunlik savol, Natijalarimiz
+  var REMOVE = ['more', 'prepq', 'resq', 'expert', 'gazal', 'alifbo'];              // Boshqa imkoniyatlar, Kunlik savol, Natijalarimiz
   var ORDER = { national: 1, akad: 3, apkVideos: 4, essewin: 2, books: 6, gazal: 7, attestwin: 8, dicts: 9, alifbo: 10, vdq: 11 };
   function mk(sec, emoji, title, sub) {
     var b = document.createElement('button');
@@ -46,8 +46,6 @@
     REMOVE.forEach(function (s) { var x = g.querySelector('[data-sec="' + s + '"]'); if (x) x.remove(); });
     if (!g.querySelector('[data-sec="essewin"]')) g.appendChild(mk('essewin', 'pen', 'Esse', 'Tekshirish • darslar • namunalar'));
     if (!g.querySelector('[data-sec="books"]')) g.appendChild(mk('books', 'book', 'Badiiy asarlar', 'Asarlar tahlili, testlar, ma’lumotlar'));
-    if (!g.querySelector('[data-sec="gazal"]')) g.appendChild(mk('gazal', 'feather', 'Mumtoz adabiyot', 'G‘azal tahlili va videodarslar'));
-    if (!g.querySelector('[data-sec="alifbo"]')) g.appendChild(mk('alifbo', 'abc', 'Yangi alifbo', 'G‘→Ğ, O‘→Ö, Sh→Ş, Ch→Ç'));
     var et = g.querySelector('[data-sec="essewin"]'); if (et) { var s1 = et.querySelector('strong'), s2 = et.querySelector('small'); if (s1) s1.textContent = 'Esse'; if (s2) s2.textContent = 'Tekshirish • darslar • namunalar'; }
     Array.prototype.forEach.call(g.children, function (x) { var k = x.getAttribute('data-sec'); x.style.order = ORDER[k] || 50; });
   }
