@@ -110,6 +110,10 @@ try:
 except Exception as _e:
     aes_ = None
 try:
+    import test_import as ti_   # v157: PDF/Word fayldan test savollarini avtomatik ajratish
+except Exception as _e:
+    ti_ = None
+try:
     import doc_reader as doc_   # v142: PDF ni ilova ichida sahifa-rasm ko'rinishida o'qish
 except Exception as _e:
     doc_ = None
@@ -6372,7 +6376,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 _gt=mk_.test_gate(t['code'],_me,self._is_admin(_me))
                 if _gt is not None: self._json(_gt[0],_gt[1]); return
                 if _me and not self._is_admin(_me) and national_has_attempt(_me,t['id']): self._json({'ok':False,'already':True,'error':'Siz bu testni allaqachon ishlagansiz. Test faqat bir marta topshiriladi.'},409); return
-                public={'id':t['id'],'code':t['code'],'title':t['title'],'subject':t['subject'],'duration_min':t['duration_min'],'essay_topic':t.get('essay_topic',''),'essay_link':(f'https://t.me/{BOT_USERNAME}?start=essay_{t["code"]}' if BOT_USERNAME and t.get('essay_topic') else ''),'questions':[{'number':i+1,'type':q.get('type','Y1'),'text':q.get('text',''),'options':q.get('options',[]),'points':q.get('points',1),'passage':q.get('passage',''),'passage_from':q.get('passage_from',0)} for i,q in enumerate(t['questions'])]}
+                public={'id':t['id'],'code':t['code'],'title':t['title'],'subject':t['subject'],'duration_min':t['duration_min'],'essay_topic':t.get('essay_topic',''),'essay_link':(f'https://t.me/{BOT_USERNAME}?start=essay_{t["code"]}' if BOT_USERNAME and t.get('essay_topic') else ''),'questions':[{'number':i+1,'type':q.get('type','Y1'),'text':q.get('text',''),'options':q.get('options',[]),'points':q.get('points',1),'passage':q.get('passage',''),'passage_from':q.get('passage_from',0),'option_texts':q.get('option_texts') or [],'match_options':q.get('match_options') or [],'group_text':q.get('group_text','')} for i,q in enumerate(t['questions'])]}
                 try:   # v108: Mini App uchun fan tuzilmasi
                     _k=se_.key_of(t.get('subject')); public.update({'subject_key':_k,'has_essay':se_.has_essay(t),'essay_mode':str(t.get('essay_mode') or 'any'),'minutes':int(t['duration_min']),'sections':[{'name':n,'from':a,'to':b} for n,a,b in se_.SUBJECTS[_k]['sections']],'min_words':MIN_ESSAY_WORDS,'max_words':MAX_ESSAY_WORDS})
                 except Exception: logger.exception('ms payload')
@@ -6420,7 +6424,7 @@ class HealthHandler(BaseHTTPRequestHandler):
             except ValueError: n=-1
             if n<0: self._json({'ok':False,'error':'Noto‘g‘ri so‘rov.'},400); return
             if self.path not in ('/api/pay/sms','/api/app/register','/api/app/login') and self._user() is None: self._json({'ok':False,'error':'Telegram orqali oching: foydalanuvchi tasdiqlanmadi.'},401); return   # v107: katta body o‘qishdan OLDIN tasdiq
-            if n>(20000000 if self.path in ('/api/books/admin/pdfup','/api/mock/pdf/up') else 6500000 if self.path in ('/api/books/admin/docx','/api/simple/docx','/api/game/qx/upload') else (3300000 if self.path in ('/api/simple/create','/api/qimg/upload') else 8500000 if self.path in ('/api/books/admin/create','/api/books/admin/upload','/api/results/admin/cert_add','/api/results/admin/cert_edit') else 300000)): self._json({'ok':False,'error':'So‘rov juda katta.'},413); return
+            if n>(20000000 if self.path in ('/api/books/admin/pdfup','/api/mock/pdf/up') else 9000000 if self.path=='/api/ax/testimport/parse' else 6500000 if self.path in ('/api/books/admin/docx','/api/simple/docx','/api/game/qx/upload') else (3300000 if self.path in ('/api/simple/create','/api/qimg/upload') else 8500000 if self.path in ('/api/books/admin/create','/api/books/admin/upload','/api/results/admin/cert_add','/api/results/admin/cert_edit') else 300000)): self._json({'ok':False,'error':'So‘rov juda katta.'},413); return
             body=json.loads(self.rfile.read(n).decode('utf-8'))
             if self.path=='/api/pay/sms':   # v58: admin telefonidagi SMS-yo'naltiruvchi ilova shu manzilga bank SMS'ini yuboradi (Telegram emas, SIR bilan himoyalangan)
                 self._card_sms_webhook(body); return
@@ -6437,6 +6441,21 @@ class HealthHandler(BaseHTTPRequestHandler):
             if self.path.startswith('/api/app/admin/') and apk_ is not None:   # v141: admin foydalanuvchilarga login-parol beradi
                 if not self._is_admin(uid): self._json({'ok':False,'error':'Faqat admin.'},403); return
                 _st,_res=apk_.handle_admin(self.path,body if isinstance(body,dict) else {}); self._json(_res,_st); return
+            if self.path=='/api/ax/testimport/parse':   # v157: admin/ustoz — PDF yoki Word fayldan test savollari qoralamasi
+                if not (self._is_admin(uid) or g92_.is_teacher(uid)): self._json({'ok':False,'error':'Faqat admin va ustozlar uchun.'},403); return
+                if ti_ is None: self._json({'ok':False,'error':'Server: test_import.py yuklanmagan.'},503); return
+                if not mx.allow('timp:'+str(uid),12,600): self._json({'ok':False,'error':'Juda ko‘p urinish. Biroz kuting.'},429); return
+                import base64 as _b64
+                _b=str(body.get('file','') or '')
+                if ',' in _b[:80]: _b=_b.split(',',1)[1]
+                try: _raw=_b64.b64decode(_b)
+                except Exception: self._json({'ok':False,'error':'Fayl o‘qilmadi.'},400); return
+                try:
+                    _lay=[(a_,b_,t_) for a_,b_,t_ in se_.config(body.get('subject_key') or 'ona_tili')['layout']]
+                    _res=ti_.parse_file(str(body.get('name','')),_raw,_lay)
+                except ValueError as e: self._json({'ok':False,'error':str(e)},400); return
+                except Exception: logger.exception('test import'); self._json({'ok':False,'error':'Faylni o‘qib bo‘lmadi. Matnli PDF yoki Word (.docx) yuklang.'},400); return
+                self._json(_res); return
             if self.path.startswith('/api/ax/essay/') and aes_ is not None:   # v151
                 if not (self._is_member(uid) or self._is_admin(uid)): self._json({'ok':False,'error':'Faqat ilova a‘zolari uchun.'},403); return
                 if not mx.allow('axes:'+str(uid),40,600): self._json({'ok':False,'error':'Juda ko‘p so‘rov.'},429); return
@@ -7170,6 +7189,16 @@ class HealthHandler(BaseHTTPRequestHandler):
                     tx=str(q.get('text','')).strip()[:6000]
                     if tx: q['text']=tx
                     else: q.pop('text',None)
+                for q in questions:   # v157: variant matnlari / moslashtirish ro'yxati (import qilingan testlar)
+                    ot=q.get('option_texts')
+                    if isinstance(ot,list): q['option_texts']=[str(x)[:600] for x in ot[:6]]
+                    else: q.pop('option_texts',None)
+                    mo=q.get('match_options')
+                    if isinstance(mo,list): q['match_options']=[{'k':str(x.get('k',''))[:1],'t':str(x.get('t',''))[:300]} for x in mo[:6] if isinstance(x,dict)]
+                    else: q.pop('match_options',None)
+                    gt=str(q.get('group_text') or '').strip()[:600]
+                    if gt: q['group_text']=gt
+                    else: q.pop('group_text',None)
                 se_.clean_passages(questions)   # v108+: uzun matnlar (bir matn — bir nechta savol)
                 code=create_test(title,questions,uid,subject=scfg['name'],duration=se_.minutes_for(skey,body.get('duration_min')),publish=1,essay_topic=essay_topic,essay_mode=(norm_essay_mode(body.get('essay_mode')) if scfg['essay'] else 'any'))
                 if not self._is_admin(uid):
