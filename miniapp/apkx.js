@@ -498,7 +498,7 @@
   /* ---------- 6i. AI esse tekshirish (ilova ichida, darrov) ---------- */
   var ES = { topic: '', text: '', job: 0, timer: 0, view: 'write', topics: null, limit: null };
   var _osE = window.openSection;
-  window.openSection = function (id) { if (id === 'expert') id = 'apkEssay'; return _osE.call(this, id); };
+  window.openSection = function (id) { return _osE.call(this, id); };
   function wc(t) { return (String(t || '').trim().match(/\S+/g) || []).length; }
   function renderEssay() {
     clearTimeout(ES.timer); var b = body('apkEssay');
@@ -579,12 +579,127 @@
     });
   }
 
+  /* ---------- 6h. ESSE — yagona bo'lim: Tekshirish • Darslar • Qo'llanmalar • Namunalar ---------- */
+  var LESSONS = [
+    { t: 'Esse qanday baholanadi', m: 3, c: [
+      ['p', 'Esse <b>12 ta mezon</b> bo‘yicha tekshiriladi. Har bir mezon 0 dan 2 ballgacha, jami <b>24 ball</b>. Bu ball keyin 75 ballik tizimga o‘tkaziladi.'],
+      ['l', ['Mazmun: publitsistik uslub, ikkala qarash, shaxsiy qarash, dalillar', 'Tuzilish: kirish–asosiy qism–xulosa, mantiqiy qurilish, izchillik', 'Til: imlo, punktuatsiya, qo‘shimchalar, so‘z qo‘llash, leksik boylik, sheva va parazit so‘zlar']],
+      ['tip', 'Eng ko‘p ball mazmun va tuzilishda yo‘qotiladi. Avval ularni mustahkamlang, keyin imloga o‘ting.'] ] },
+    { t: 'Esse tuzilishi: 3 qism', m: 4, c: [
+      ['p', '<b>Kirish</b> — mavzuning dolzarbligi va muammo qo‘yiladi (2–3 gap). Savol bilan yoki hayotiy kuzatish bilan boshlash mumkin.'],
+      ['p', '<b>Asosiy qism</b> — uchta xatboshi: 1) birinchi qarash va dalil; 2) ikkinchi (qarama-qarshi) qarash va dalil; 3) shaxsiy qarash va dalil.'],
+      ['p', '<b>Xulosa</b> — fikrlar jamlanadi, shaxsiy qarash qisqa va aniq takrorlanadi. Yangi dalil keltirilmaydi.'],
+      ['tip', 'Har bir xatboshi bitta fikrni ochsin. Bir xatboshida ikki fikr aralashsa, mantiqiy qurilish mezonida ball ketadi.'] ] },
+    { t: 'Ikki qarash va shaxsiy qarash', m: 4, c: [
+      ['p', 'Mavzuda munozarali masala bo‘ladi. Siz <b>ikkala tomonning</b> fikrini adolatli ko‘rsatib, keyin <b>o‘z nuqtai nazaringizni</b> bildirasiz.'],
+      ['l', ['Bir tomon: «Ba’zilar … deb hisoblaydi, chunki …»', 'Ikkinchi tomon: «Boshqalar esa … fikrda, ularning asosiy dalili …»', 'Shaxsiy qarash: «Menimcha, …, chunki …»']],
+      ['tip', 'Ikkinchi qarashni «zaif» qilib ko‘rsatmang. U ham dalil bilan yoziladi, aks holda «ikkala qarash» mezoni to‘liq ball bermaydi.'] ] },
+    { t: 'Dalillash: fikr → sabab → misol', m: 5, c: [
+      ['p', 'Dalilsiz fikr — da’vo, xolos. Har bir fikrni quyidagi zanjir bilan yozing: <b>Fikr → Sabab → Misol → Mini-xulosa</b>.'],
+      ['l', ['Hayotiy misol: kundalik kuzatuv, yaqin odamlar tajribasi', 'Tarixiy va adabiy misol: shaxs, voqea, asar qahramoni', 'Raqam va fakt: statistika, ma’lum hodisa', 'Mantiqiy asos: «agar … bo‘lsa, demak …»']],
+      ['tip', 'Misolni aniq yozing: «ko‘pchilik» o‘rniga aniq voqea yoki shaxsni keltiring. Aniqlik dalilni kuchaytiradi.'] ] },
+    { t: 'Publitsistik uslub', m: 3, c: [
+      ['p', 'Esse — ommaviy-publitsistik matn: ravon, fikrga boy, lekin so‘zlashuv tilidan uzoq.'],
+      ['l', ['Gaplar ravon va to‘liq bo‘lsin', 'Ortiqcha his-hayajon, chaqiriq va savol belgilarini ko‘paytirmang', 'Hayotiy fikrni ilmiy-ommabop ohangda bayon qiling', 'Maqol va hikmatlarni o‘rinli, bitta-ikkitadan ishlating']],
+      ['tip', 'Matnni «og‘zaki gapirayotgandek» emas, «gazetada chop etiladigandek» yozing.'] ] },
+    { t: 'Qolip so‘zlar va bog‘lovchi iboralar', m: 3, c: [
+      ['p', 'Fikrlar o‘rtasidagi bog‘lanish matnni izchil qiladi. Vazifasiga qarab tanlang:'],
+      ['l', ['Qarama-qarshilik: biroq, aksincha, shunga qaramay, bunga zid ravishda', 'Sabab: chunki, shu sababli, zero, buning oqibatida', 'Misol: masalan, xususan, buni quyidagi holat tasdiqlaydi', 'Xulosa: demak, shunday qilib, yuqoridagilardan ko‘rinadiki, xulosa qilib aytganda']],
+      ['tip', 'Bitta bog‘lovchini ketma-ket takrorlamang. Takror — «izchillik va fikrlar takrori» mezonida ball ketishiga olib keladi.'] ] },
+    { t: 'Leksik boylik va takrordan qochish', m: 3, c: [
+      ['p', 'Bir so‘z matnda 3–4 martadan ko‘p takrorlansa, uni sinonim yoki ibora bilan almashtiring.'],
+      ['l', ['Muhim → ahamiyatli, zarur, birlamchi', 'Odamlar → kishilar, fuqarolar, jamiyat a’zolari', 'Yaxshi → foydali, samarali, ibratli', 'Parazit so‘zlar («yani», «xullas», «mana») va sheva so‘zlaridan butunlay voz keching']],
+      ['tip', 'Qo‘llanmalar bo‘limidagi «Sinonimlar» fayli aynan shu uchun. Uni oldindan o‘qib chiqing.'] ] },
+    { t: 'Imlo, punktuatsiya va qo‘shimchalar', m: 4, c: [
+      ['p', 'Bu uch mezon — «oson ball». Qoidalarni bilsangiz, ularni qo‘ldan chiqarmaysiz.'],
+      ['l', ['Imlo: qo‘shma so‘zlar, ajratib va qo‘shib yoziladigan so‘zlar, tutuq belgisi, bosh harf', 'Punktuatsiya: ega-kesim orasida, ergash gapdan oldin, kiritma va ajratilgan bo‘laklarda vergul', 'Qo‘shimchalar: egalik, kelishik va kesimlik qo‘shimchalarining to‘g‘ri qo‘llanishi']],
+      ['tip', 'Yozib bo‘lgach, matnni bir marta faqat vergullarga qarab, bir marta faqat imloga qarab o‘qing.'] ] },
+    { t: 'Topshirishdan oldingi 60 soniyalik tekshiruv', m: 1, c: [
+      ['l', ['Kirishda muammo qo‘yilganmi?', 'Ikkala qarash va shaxsiy qarash bor-mi?', 'Har bir fikrga misol keltirilganmi?', 'Xulosa yangi dalilsiz, qisqami?', 'Bir xil so‘z ko‘p takrorlanmadimi?', 'Parazit va sheva so‘zlar yo‘qmi?']],
+      ['tip', 'Hammasi «ha» bo‘lsa — «Tekshirish» bo‘limiga o‘ting va AI baholashini oling.'] ] }
+  ];
+  var EH = { tab: 'check', cache: {} };
+  function lessonsDone() { try { return JSON.parse(localStorage.getItem('ms_esse_done') || '[]'); } catch (e) { return []; } }
+  function lessonMark(i) { var d = lessonsDone(); if (d.indexOf(i) < 0) d.push(i); try { localStorage.setItem('ms_esse_done', JSON.stringify(d)); } catch (e) {} }
+  function renderEsse() {
+    var b = body('apkEsse'); setHeadR('apkEsse', '');
+    b.innerHTML = '<div class="eTabs">' + [['check', 'Tekshirish'], ['learn', 'Darslar'], ['guide', 'Qo‘llanma'], ['sample', 'Namunalar']].map(function (t) { return '<button type="button" data-t="' + t[0] + '"' + (EH.tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div><div id="eBody"></div>';
+    b.querySelector('.eTabs').onclick = function (e) { var x = e.target.closest('button'); if (!x) return; EH.tab = x.getAttribute('data-t'); renderEsse(); };
+    ({ check: esseCheck, learn: esseLearn, guide: esseGuide, sample: esseSamples })[EH.tab]($('eBody'));
+  }
+  function esseCheck(el) {
+    loading(el);
+    Promise.all([post('/api/ax/essay/stats', {}), post('/api/ax/essay/topics', {}), post('/api/ax/essay/history', {})]).then(function (a) {
+      var s = a[0] || {}, t = a[1] || {}, h = a[2] || {}, lim = t.limit || {};
+      var trend = (s.last != null && s.prev != null) ? (s.last >= s.prev ? '▲ ' : '▼ ') + Math.abs(s.last - s.prev).toFixed(1) : '';
+      el.innerHTML = '<div class="eCta"><div><small>SUN’IY INTELLEKT</small><b>Essengizni 12 mezon bo‘yicha tekshiring</b><span>Natija bir necha soniyada: ball, xatolar va tavsiyalar</span></div><button type="button" id="eGo">Esse yozish</button><em>' + (lim.unlimited ? 'Admin: cheklovsiz' : (lim.left != null ? 'Bugun yana ' + lim.left + ' ta tekshiruv' : '')) + '</em></div>' +
+        '<div class="eStats"><div><b>' + (s.count || 0) + '</b><small>tekshiruv</small></div><div><b>' + (s.avg != null ? s.avg : '—') + '</b><small>o‘rtacha ball</small></div><div><b>' + (s.best != null ? s.best : '—') + '</b><small>eng yuqori</small></div></div>' + (trend ? '<p class="eTrend">So‘nggi natija oldingisiga nisbatan ' + trend + ' ball</p>' : '') +
+        '<h4 class="esH">So‘nggi natijalar</h4>' + ((h.items || []).length ? '<div class="esHist">' + h.items.slice(0, 4).map(function (x) { return '<button type="button" data-id="' + x.id + '"><span>' + esc(x.topic) + '</span><small>' + fmtDate(x.created) + '</small><b>' + (x.status === 'ok' ? x.score75 + ' ball' : '…') + '</b></button>'; }).join('') + '</div>' : '<div class="axEmpty sm">Hali esse tekshirilmagan. Birinchisini yozing!</div>');
+      $('eGo').onclick = function () { openSection('apkEssay'); };
+      var hs = el.querySelector('.esHist'); if (hs) hs.onclick = function (e) { var x = e.target.closest('button'); if (!x) return; post('/api/ax/essay/get', { id: +x.getAttribute('data-id') }).then(function (r2) { if (r2 && r2.ok && r2.status === 'ok') { ES.res = r2; ES.view = 'result'; openSection('apkEssay'); } else say('Natija mavjud emas.'); }); };
+    });
+  }
+  function esseLearn(el) {
+    var done = lessonsDone();
+    el.innerHTML = '<div class="axSum"><b>' + done.length + '/' + LESSONS.length + '</b> dars o‘qildi<div class="axBar"><i style="width:' + Math.round(done.length / LESSONS.length * 100) + '%"></i></div></div><div class="eLs">' + LESSONS.map(function (l, i) {
+      return '<div class="eL' + (done.indexOf(i) >= 0 ? ' ok' : '') + '" data-i="' + i + '"><button type="button" class="eLh"><i>' + (done.indexOf(i) >= 0 ? '✓' : i + 1) + '</i><span><b>' + esc(l.t) + '</b><small>' + l.m + ' daqiqa o‘qish</small></span></button><div class="eLb hidden">' + l.c.map(function (x) {
+        if (x[0] === 'p') return '<p>' + x[1] + '</p>'; if (x[0] === 'l') return '<ul>' + x[1].map(function (y) { return '<li>' + y + '</li>'; }).join('') + '</ul>';
+        return '<div class="eTip"><b>Maslahat</b>' + x[1] + '</div>';
+      }).join('') + '<button type="button" class="eDone">' + (done.indexOf(i) >= 0 ? 'O‘qilgan' : 'O‘qidim ✓') + '</button></div></div>';
+    }).join('') + '</div>';
+    el.querySelector('.eLs').onclick = function (e) {
+      var card = e.target.closest('.eL'); if (!card) return; var i = +card.getAttribute('data-i');
+      if (e.target.closest('.eDone')) { lessonMark(i); esseLearn(el); try { U.say('Dars o‘qilgan deb belgilandi'); } catch (x) {} return; }
+      if (e.target.closest('.eLh')) card.querySelector('.eLb').classList.toggle('hidden');
+    };
+  }
+  function esseGuide(el) {
+    el.innerHTML = '<button type="button" class="eBig" id="eGd"><i>' + ic('book', 22) + '</i><span><b>Ekspert esse qo‘llanmasi</b><small>Asosiy qo‘llanma — ilova ichida o‘qiladi</small></span><u>›</u></button><button type="button" class="eBig" id="eVd"><i>' + ic('video', 22) + '</i><span><b>Esse videodarslari</b><small>Qadamma-qadam tushuntirish</small></span><u>›</u></button>' + (isAdmin() ? '<button type="button" class="eBig sm" id="eAdmM"><i>' + ic('layers', 20) + '</i><span><b>Admin: materiallarni boshqarish</b></span><u>›</u></button>' : '') + '<h4 class="esH">Qo‘shimcha materiallar</h4><div id="eMat"><div class="axEmpty sm">⏳ Yuklanmoqda…</div></div>';
+    $('eGd').onclick = function () { window.apkOpenDoc({ kind: 'eguide', id: 1 }); };
+    $('eVd').onclick = function () { openSection('apkVideos'); };
+    if ($('eAdmM')) $('eAdmM').onclick = function () { EH.raw = true; openSection('essewin'); EH.raw = false; };
+    apiFetch(apiUrl('/api/books/list?sec=esse'), { cache: 'no-store' }).then(function (x) { return x.json(); }).then(function (r) {
+      var m = $('eMat'); if (!m) return; var it = (r && r.items) || [];
+      if (!it.length) { m.innerHTML = '<div class="axEmpty sm">Qo‘shimcha materiallar tez orada qo‘shiladi.</div>'; return; }
+      m.innerHTML = it.map(function (x) { return '<button type="button" class="eBig sm" data-n="' + x.n + '"><i>' + ic('layers', 20) + '</i><span><b>' + esc(x.title || ('Material ' + x.n)) + '</b></span><u>›</u></button>'; }).join('');
+      m.onclick = function (e) { var x = e.target.closest('button[data-n]'); if (!x) return; try { COLL.esse = r; openBook(+x.getAttribute('data-n'), 'esse'); } catch (er) { say('Ochib bo‘lmadi.'); } };
+    }).catch(function () { var m = $('eMat'); if (m) m.innerHTML = '<div class="axEmpty sm">Yuklab bo‘lmadi.</div>'; });
+  }
+  function esseSamples(el) {
+    loading(el);
+    post('/api/ax/esse/samples', {}).then(function (r) {
+      if (!r || !r.ok) return err(el, r); EH.samples = r.items;
+      el.innerHTML = (isAdmin() ? '<button type="button" class="axBtn" id="eAdd">＋ Namuna qo‘shish</button>' : '') + (r.items.length ? '<div class="eSm">' + r.items.map(function (x) {
+        return '<button type="button" data-id="' + x.id + '"><b>' + esc(x.title) + '</b><small>' + esc(x.topic || '') + '</small>' + (x.score ? '<em>' + esc(x.score) + '</em>' : '') + '</button>';
+      }).join('') + '</div>' : '<div class="axEmpty">📝 Namunaviy esselar tez orada qo‘shiladi.</div>');
+      if ($('eAdd')) $('eAdd').onclick = function () { sampleForm(null); };
+      var g = el.querySelector('.eSm'); if (g) g.onclick = function (e) { var x = e.target.closest('button'); if (!x) return; sampleView(+x.getAttribute('data-id')); };
+    });
+  }
+  function sampleView(id) {
+    var it = (EH.samples || []).filter(function (x) { return x.id === id; })[0]; if (!it) return; var el = $('eBody');
+    el.innerHTML = '<button type="button" class="eBack">‹ Namunalar</button><article class="eArt"><small>NAMUNAVIY ESSE' + (it.score ? ' • ' + esc(it.score) : '') + '</small><h3>' + esc(it.title) + '</h3>' + (it.topic ? '<p class="eTopic">' + esc(it.topic) + '</p>' : '') + it.text.split(/\n+/).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</article>' +
+      (it.note ? '<div class="eTip"><b>Nima uchun yaxshi yozilgan</b>' + esc(it.note).replace(/\n/g, '<br>') + '</div>' : '') +
+      (isAdmin() ? '<div class="eAdm"><button type="button" id="eEd">✏️ Tahrirlash</button><button type="button" id="eDl">🗑 O‘chirish</button></div>' : '');
+    el.querySelector('.eBack').onclick = function () { esseSamples(el); };
+    if (isAdmin()) { $('eEd').onclick = function () { sampleForm(it); }; $('eDl').onclick = function () { if (confirm('O‘chirilsinmi?')) post('/api/ax/admin/esse/del', { id: id }).then(function () { esseSamples(el); }); }; }
+  }
+  function sampleForm(it) {
+    var el = $('eBody'); it = it || {};
+    el.innerHTML = '<button type="button" class="eBack">‹ Bekor qilish</button><label class="axLb">Sarlavha</label><input id="sfT" value="' + esc(it.title || '') + '"><label class="axLb">Mavzu</label><textarea id="sfP" rows="2">' + esc(it.topic || '') + '</textarea><label class="axLb">Ball (ixtiyoriy, masalan: 24/24)</label><input id="sfS" value="' + esc(it.score || '') + '"><label class="axLb">Esse matni</label><textarea id="sfX" rows="12">' + esc(it.text || '') + '</textarea><label class="axLb">Nima uchun yaxshi (ixtiyoriy)</label><textarea id="sfN" rows="4">' + esc(it.note || '') + '</textarea><button type="button" class="axBtn" id="sfOk">Saqlash</button>';
+    el.querySelector('.eBack').onclick = function () { esseSamples(el); };
+    $('sfOk').onclick = function () { post('/api/ax/admin/esse/save', { id: it.id || 0, title: $('sfT').value, topic: $('sfP').value, score: $('sfS').value, text: $('sfX').value, note: $('sfN').value }).then(function (r) { if (r && r.ok) esseSamples(el); else say((r && r.error) || 'Xatolik'); }); };
+  }
+  var _osH = window.openSection;
+  window.openSection = function (id) { if (!EH.raw && (id === 'expert' || id === 'essewin' || id === 'esse')) id = 'apkEsse'; return _osH.call(this, id); };
+
   /* ---------- 6j. Rasmli bannerlar va bo'lim sarlavhalari ---------- */
   // Rasm qo'yish: miniapp/img/hero_<bo'lim>.webp (yoki .jpg/.png). Rasm bo'lmasa — 3D uslubidagi chizma ko'rinadi.
   var HERO = {
     books: ['Badiiy asarlar', 'O‘zbek adabiyotining durdonalari: mazmun, obrazlar, testlar', 'book', ['#d9760b', '#f5a940']],
     gazal: ['Mumtoz adabiyot', 'G‘azal tahlili, she’riy san’atlar, tabdil', 'feather', ['#8a3fb5', '#c07be0']],
-    essewin: ['Esse bo‘limi', 'Tuzilish, dalillash va namunalar', 'pen', ['#0e8a8f', '#35c0c0']],
+    essewin: ['Esse', 'Tekshirish, darslar, qo‘llanma va namunalar', 'pen', ['#0e8a8f', '#35c0c0']],
+    apkEsse: ['Esse', 'Tekshirish, darslar, qo‘llanma va namunalar', 'pen', ['#0e8a8f', '#35c0c0']],
     attestwin: ['Attestatsiya tayyorlov', 'Darslar, testlar va manbalar', 'award', ['#2a6fd1', '#63a3f5']],
     dicts: ['Lug‘atlar', 'Paronim, sinonim, omonim — kartochkalar bilan', 'layers', ['#128a63', '#2fb37f']],
     mashq: ['Mashq', 'Har kuni oz-ozdan — natija sezilarli', 'target', ['#5b4bd6', '#8f7cf0']],
@@ -612,7 +727,7 @@
     img.onerror = tryNext; tryNext();
   }
   var _os2 = window.openSection;
-  window.openSection = function (id) { var r = _os2.apply(this, arguments); try { if (HERO[id]) setTimeout(function () { addHero(id); }, 0); } catch (e) {} return r; };
+  window.openSection = function (id) { if (!EH.raw && (id === 'expert' || id === 'essewin' || id === 'esse')) id = 'apkEsse'; var r = _os2.call(this, id); try { if (HERO[id]) setTimeout(function () { addHero(id); }, 0); } catch (e) {} return r; };
   function renderBanner(r) {
     var g = document.querySelector('#home .grid'); if (!g) return; var bn = r && r.banner, el = $('apkBanner');
     if (!bn) { if (el) el.remove(); return; }
@@ -671,12 +786,12 @@
   }
 
   var PAGES = { apkVideos: ['🎬 Videodarslar', renderVideos], apkPlayer: ['Darslik', renderPlayer], apkSearch: ['🔍 Qidiruv', renderSearch], apkNotices: ['🔔 E’lonlar', renderNotices], apkCabinet: ['📊 Mening natijalarim', renderCabinet],
-    apkSettings: ['⚙️ Ko‘rinish', renderSettings], apkRoad: ['🗺 Yo‘l xaritasi', renderRoad], apkMist: ['📓 Xatolar daftari', renderMist], apkAdmin: ['🛠 Ilova boshqaruvi', renderAdmin], apkBulk: ['📋 Ko‘p hisob yaratish', renderBulk], apkStats: ['📊 Statistika', renderStats], apkAdSet: ['⚙️ Sozlamalar', renderAdSet], apkEssay: ['✍️ Esse tekshirish', renderEssay] };
+    apkSettings: ['⚙️ Ko‘rinish', renderSettings], apkRoad: ['🗺 Yo‘l xaritasi', renderRoad], apkMist: ['📓 Xatolar daftari', renderMist], apkAdmin: ['🛠 Ilova boshqaruvi', renderAdmin], apkBulk: ['📋 Ko‘p hisob yaratish', renderBulk], apkStats: ['📊 Statistika', renderStats], apkAdSet: ['⚙️ Sozlamalar', renderAdSet], apkEssay: ['✍️ Esse tekshirish', renderEssay], apkEsse: ['✍️ Esse', renderEsse] };
   Object.keys(PAGES).forEach(function (id) { mkPage(id, PAGES[id][0]); U.pages[id] = PAGES[id][1]; });
   U.homeHooks.push(function () { try { renderPlan(); renderHomeX(); loadNotices(false); } catch (e) {} });
   setInterval(function () { if ($('apkPlayer') && $('apkPlayer').classList.contains('hidden') && V.timer) stopPlayer(true); }, 3000);
 
-  var BUILD = 'v151';
+  var BUILD = 'v152';
   function stampVer() {
     var vb = $('verBar'); if (!vb) return;
     function put() { if (!vb.querySelector('.axBuild')) vb.insertAdjacentHTML('beforeend', '<br><span class="axBuild">Ilova qatlami: ' + BUILD + '</span>'); }
