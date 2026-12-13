@@ -345,6 +345,42 @@ def sample_del(sid):
     return {"ok": True}
 
 
+# ---------------------------------------------------------------- Mumtoz tahlil maktabi: admin qo'shgan nazariya qismlari (v155)
+def _parts_get(c):
+    r = c.execute("SELECT v FROM app_kv WHERE k='school_parts'").fetchone()
+    v = _loads(r[0]) if r else []
+    return v if isinstance(v, list) else []
+
+
+def parts_list():
+    with _C["db"]() as c: return {"ok": True, "items": _parts_get(c)}
+
+
+def _parts_put(c, items):
+    c.execute("INSERT INTO app_kv(k,v) VALUES('school_parts',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (json.dumps(items, ensure_ascii=False),)); c.commit()
+
+
+def part_save(b):
+    title = str(b.get("title") or "").strip()[:120]; text = str(b.get("text") or "").strip()[:20000]
+    if not title or len(text) < 5: raise AxErr(400, "Sarlavha va matnni kiriting.")
+    with _C["db"]() as c:
+        items = _parts_get(c); sid = int(b.get("id") or 0)
+        if sid:
+            for x in items:
+                if x.get("id") == sid: x["title"] = title; x["text"] = text; break
+            else: raise AxErr(404, "Topilmadi.")
+        else:
+            sid = max([x.get("id", 0) for x in items] + [0]) + 1; items.append({"id": sid, "title": title, "text": text})
+        _parts_put(c, items)
+    return {"ok": True, "id": sid}
+
+
+def part_del(pid):
+    with _C["db"]() as c:
+        _parts_put(c, [x for x in _parts_get(c) if x.get("id") != int(pid or 0)])
+    return {"ok": True}
+
+
 def handle(path, body, uid, admin):
     """-> (status, dict). uid — tekshirilgan foydalanuvchi (yoki None: faqat `info`)."""
     body = body if isinstance(body, dict) else {}
@@ -359,6 +395,8 @@ def handle(path, body, uid, admin):
             a = p[len("/api/ax/admin/"):]
             if a == "vid/save": return 200, vid_save(body)
             if a == "vid/del": return 200, vid_del(body.get("id"))
+            if a == "school/save": return 200, part_save(body)
+            if a == "school/del": return 200, part_del(body.get("id"))
             if a == "esse/save": return 200, sample_save(body)
             if a == "esse/del": return 200, sample_del(body.get("id"))
             if a == "notice/save": return 200, notice_save(body)
@@ -368,6 +406,7 @@ def handle(path, body, uid, admin):
             if a == "bulk": return 200, bulk_create(body.get("rows"), body.get("days", 365))
             if a == "stats": return 200, stats_admin()
             return 404, {"ok": False, "error": "Topilmadi."}
+        if p == "/api/ax/school/parts": return 200, parts_list()
         if p == "/api/ax/esse/samples": return 200, samples_list()
         if p == "/api/ax/vid/list": return 200, vid_list(uid)
         if p == "/api/ax/vid/prog": return 200, vid_prog(uid, body)
