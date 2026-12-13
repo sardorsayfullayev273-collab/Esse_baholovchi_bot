@@ -6427,6 +6427,7 @@ class HealthHandler(BaseHTTPRequestHandler):
             if self.path=='/api/ax/info' and appx_ is not None:   # v146: to'lov yo'riqnomasi va yangilanish ma'lumoti — kirishdan oldin ham ochiq
                 if not mx.allow('axinfo:'+self._ip(),60,600): self._json({'ok':False,'error':'Juda ko‘p so‘rov.'},429); return
                 _st,_res=appx_.handle(self.path,{},None,False); self._json(_res,_st); return
+            if self.path in ('/api/app/register','/api/app/login') and apk_ is None: self._json({'ok':False,'error':'Server: kirish moduli (app_auth.py) yuklanmagan. Render Logs’ni tekshiring.'},503); return   # v156
             if self.path in ('/api/app/register','/api/app/login') and apk_ is not None:   # v138: tokensiz kirish yo'llari (IP bo'yicha cheklangan)
                 if not mx.allow('apk:'+self._ip(),30,600): self._json({'ok':False,'error':'Juda ko‘p urinish. Keyinroq urinib ko‘ring.'},429); return
                 _st,_res=apk_.handle_public(self.path,body if isinstance(body,dict) else {},self._ip()); self._json(_res,_st); return
