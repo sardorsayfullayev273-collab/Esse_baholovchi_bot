@@ -1,0 +1,17 @@
+{
+  "name": "Milliy sertifikat akademiyasi",
+  "short_name": "Milliy sertifikat",
+  "description": "Milliy sertifikatga tayyorgarlik: testlar, esse tekshirish, videodarslar, badiiy asarlar.",
+  "lang": "uz",
+  "start_url": "./?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b3b2c",
+  "theme_color": "#0b3b2c",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

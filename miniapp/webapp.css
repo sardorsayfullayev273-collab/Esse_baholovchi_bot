@@ -1,0 +1,15 @@
+/* v153 — veb-ilova: keng ekran (kompyuter, planshet) ko'rinishi */
+html.webapp body{background:radial-gradient(120% 70% at 50% -10%,#cfe9dd 0,#eaf4ef 55%,#e3efe9 100%) fixed}
+#webInstall{position:relative;margin:0 16px 14px;padding:14px 44px 14px 16px;border-radius:20px;color:#fff;background:linear-gradient(135deg,var(--em1,#0b5a42),var(--em0,#06382a));box-shadow:var(--sh-m,0 10px 24px rgba(6,56,42,.25));display:grid;gap:4px}
+#webInstall b{font-size:15px}#webInstall span{font-size:13px;opacity:.9;line-height:1.45}#webInstall u{text-decoration:none;font-weight:800;color:#ffd466}
+#webInstall button[data-a=i]{justify-self:start;margin-top:6px;border:0;border-radius:12px;padding:9px 16px;font-weight:800;background:linear-gradient(135deg,#ffd466,#e0a000);color:#3a2a00}
+#webInstall .x{position:absolute;right:8px;top:6px;border:0;background:none;color:#fff;font-size:24px;opacity:.7}
+html.pwa body{overscroll-behavior-y:contain}
+@media (min-width:900px){
+  html.webapp .app{max-width:880px;box-shadow:0 0 0 1px rgba(11,59,44,.06),0 30px 80px rgba(6,56,42,.14);background:var(--bg,#f4faf7);min-height:100vh}
+  html.webapp .nav{max-width:848px}
+  html.webapp #home .grid{grid-template-columns:repeat(3,1fr)}
+  html.webapp .axHero{margin-left:24px;margin-right:24px}
+  html.webapp #apkBanner,html.webapp #webInstall{margin-left:24px;margin-right:24px}
+}
+@media (min-width:1400px){html.webapp .app{max-width:960px}html.webapp .nav{max-width:928px}}

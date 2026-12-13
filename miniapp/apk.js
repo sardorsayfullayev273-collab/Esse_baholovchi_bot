@@ -7,8 +7,17 @@
   'use strict';
   var TGW = window.Telegram && window.Telegram.WebApp;
   if (TGW && TGW.initData) return;                                   // Telegram ichida
-  if (!/MilliySertifikatApp/.test(navigator.userAgent || '')) return; // oddiy brauzer
+  var IN_APK = /MilliySertifikatApp/.test(navigator.userAgent || '');
+  var WEB = false;   // v153: veb-ilova (PWA) — ?app=1 bilan ochilgan yoki bosh ekranga o'rnatilgan oddiy brauzer
+  if (!IN_APK) {
+    try {
+      var _sa = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+      if (/[?&]app=1\b/.test(location.search) || localStorage.getItem('ms_webapp') === '1' || _sa) { WEB = true; localStorage.setItem('ms_webapp', '1'); }
+    } catch (e) { WEB = /[?&]app=1\b/.test(location.search); }
+    if (!WEB) return;                                                   // oddiy brauzer — hech narsa o'zgarmaydi
+  }
   document.documentElement.classList.add('apkmode');
+  if (WEB) document.documentElement.classList.add('webapp');
   try { var _pf = JSON.parse(localStorage.getItem('ms_prefs') || '{}'); if (_pf.theme === 'dark' || (_pf.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('apkdark'); if (_pf.font) document.documentElement.style.zoom = [1, 1.1, 1.2][_pf.font | 0] || 1; } catch (e) {}   // v141: ilova ko'rinishi (apkui.css/js) faqat shu rejimda
   var K = 'ms_app_token', KP = 'ms_app_prof', KA = 'ms_api_base';
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -121,9 +130,9 @@
 
   // ---------- ilova ko'rinishi (v141): bosh sahifa, menyu, profil — apkui.js ----------
   function loadUI() {
-    ['apkui.css', 'apkx.css', 'premium.css'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=152'; document.head.appendChild(l); });
-    var j = document.createElement('script'); j.src = 'apkui.js?v=152';
-    j.onload = function () { var x = document.createElement('script'); x.src = 'apkx.js?v=152'; document.body.appendChild(x); };
+    ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=153'; document.head.appendChild(l); });
+    var j = document.createElement('script'); j.src = 'apkui.js?v=153';
+    j.onload = function () { var x = document.createElement('script'); x.src = 'apkx.js?v=153'; if (WEB) x.onload = function () { var w = document.createElement('script'); w.src = 'web.js?v=153'; document.body.appendChild(w); }; document.body.appendChild(x); };
     document.body.appendChild(j);
   }
   var ADMIN_URL = 'https://t.me/Sardor_Sayfullayev777';
