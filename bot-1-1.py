@@ -106,6 +106,10 @@ try:
 except Exception as _e:
     appx_ = None
 try:
+    import app_essay as aes_   # v151: ilova ichida AI esse tekshirish
+except Exception as _e:
+    aes_ = None
+try:
     import doc_reader as doc_   # v142: PDF ni ilova ichida sahifa-rasm ko'rinishida o'qish
 except Exception as _e:
     doc_ = None
@@ -6430,6 +6434,10 @@ class HealthHandler(BaseHTTPRequestHandler):
             if self.path.startswith('/api/app/admin/') and apk_ is not None:   # v141: admin foydalanuvchilarga login-parol beradi
                 if not self._is_admin(uid): self._json({'ok':False,'error':'Faqat admin.'},403); return
                 _st,_res=apk_.handle_admin(self.path,body if isinstance(body,dict) else {}); self._json(_res,_st); return
+            if self.path.startswith('/api/ax/essay/') and aes_ is not None:   # v151
+                if not (self._is_member(uid) or self._is_admin(uid)): self._json({'ok':False,'error':'Faqat ilova a‘zolari uchun.'},403); return
+                if not mx.allow('axes:'+str(uid),40,600): self._json({'ok':False,'error':'Juda ko‘p so‘rov.'},429); return
+                _st,_res=aes_.handle(self.path,body if isinstance(body,dict) else {},uid,self._is_admin(uid)); self._json(_res,_st); return
             if self.path.startswith('/api/ax/') and appx_ is not None:   # v146
                 _st,_res=appx_.handle(self.path,body if isinstance(body,dict) else {},uid,self._is_admin(uid)); self._json(_res,_st); return
             if self.path.startswith('/api/app/') and apk_ is not None:   # v138: /me, /logout, /passwd
@@ -9860,6 +9868,12 @@ def main():
             apk_.init()
             if appx_ is not None:
                 appx_.configure(mx.db); appx_.init()
+            if aes_ is not None:
+                aes_.configure(db=mx.db, run_eval=lambda t,e: asyncio.run(evaluate_text(t,e)), consume=lambda u: mx.quota_consume(u,'essay',FREE_ESSAY_DAILY),
+                    refund=lambda u,s_: quota_refund(u,'essay',s_), total24=authoritative_total24, to75=to_75, names=CRITERION_NAMES, precheck=precheck_essay_text,
+                    topics_fn=lambda: list(DAILY_ESSAY_TOPICS), status=lambda u: mx.quota_status(u,'essay',FREE_ESSAY_DAILY), cap=getattr(mx,'PASS_DAILY_CAP',5),
+                    local_special=local_special_result, sem=_AI_SEM, set_uid=lambda u: ac_.UID.set(u), log=logger, min_words=MIN_ESSAY_WORDS, max_words=MAX_ESSAY_WORDS)
+                aes_.init()
     except Exception: logger.exception('apk auth init')
     try:   # v140: ilova sozlamasi (admin boshqaradi)
         if cfg_ is not None: cfg_.configure(mx.db); cfg_.init()

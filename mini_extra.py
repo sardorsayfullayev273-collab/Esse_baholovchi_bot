@@ -431,12 +431,44 @@ def init_v45_db():
         c.execute("CREATE TABLE IF NOT EXISTS essay_pass(user_id INTEGER PRIMARY KEY, expires_at TEXT NOT NULL)")
         c.execute("CREATE TABLE IF NOT EXISTS essay_pass_use(user_id INTEGER, day TEXT, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id, day))")
         c.execute("CREATE TABLE IF NOT EXISTS first_offer(user_id INTEGER PRIMARY KEY, until TEXT NOT NULL)")
+        c.execute("CREATE TABLE IF NOT EXISTS essay_bonus(user_id INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)")   # v137: qo'shimcha BEPUL esse tekshiruvlari (aksiya)
+        c.execute("CREATE TABLE IF NOT EXISTS essay_bonus_log(user_id INTEGER NOT NULL, camp TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(user_id, camp))")
         c.commit()
+
+def bonus_left(uid):
+    with db() as c:
+        r = c.execute("SELECT n FROM essay_bonus WHERE user_id=?", (int(uid),)).fetchone()
+    return max(0, int(r[0])) if r else 0
+
+def bonus_grant_many(ids, camp, n=1):
+    """Aksiya: har bir foydalanuvchiga BIR MARTA (camp bo'yicha) +n bepul esse tekshiruvi. Qayta chaqirilsa takror qo'shilmaydi. Yangi berilganlar sonini qaytaradi."""
+    got = 0; ts = _now_iso()
+    with db() as c:
+        for u in ids:
+            u = int(u)
+            if c.execute("INSERT OR IGNORE INTO essay_bonus_log(user_id,camp,at) VALUES(?,?,?)", (u, str(camp), ts)).rowcount != 1: continue
+            c.execute("INSERT INTO essay_bonus(user_id,n) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET n=n+?", (u, int(n), int(n))); got += 1
+        c.commit()
+    return got
 
 def _now_iso(): return datetime.utcnow().isoformat(timespec="seconds") + "Z"
 
+APP_ID_BASE = 7_000_000_000_000
+
+def _ensure_member_pass(uid):
+    """v151: ilova a'zolari (uid >= APP_ID_BASE) uchun esse paketi doimiy ochiq (kuniga PASS_DAILY_CAP ta)."""
+    try:
+        uid = int(uid)
+        if uid < APP_ID_BASE: return
+        with db() as c:
+            r = c.execute("SELECT expires_at FROM essay_pass WHERE user_id=?", (uid,)).fetchone()
+            if not r or r[0] < "2098":
+                c.execute("INSERT INTO essay_pass(user_id,expires_at) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET expires_at=excluded.expires_at", (uid, "2099-01-01T00:00:00Z")); c.commit()
+    except Exception: pass
+
 def pass_until(uid):
     """Faol 7 kunlik paket tugash vaqti (ISO, UTC) yoki None."""
+    _ensure_member_pass(uid)
     with db() as c:
         r = c.execute("SELECT expires_at FROM essay_pass WHERE user_id=?", (int(uid),)).fetchone()
     return r[0] if r and r[0] > _now_iso() else None
@@ -468,6 +500,7 @@ def has_purchased(uid):
 
 def quota_status(uid, kind, free_limit):
     """{'used', 'free_left', 'credits', 'pass_left', 'pass_until'}."""
+    if kind == "essay": _ensure_member_pass(uid)
     uid = int(uid); pl = 0; pu = None
     with db() as c:
         if kind == "essay":
@@ -476,13 +509,16 @@ def quota_status(uid, kind, free_limit):
             r = c.execute(f"SELECT n FROM {_usage_table(kind)} WHERE user_id=? AND day=?", (uid, ai_day())).fetchone()
         b = c.execute("SELECT balance FROM ai_credits WHERE user_id=? AND kind=?", (uid, kind)).fetchone()
     used = int(r[0]) if r else 0
+    bonus = 0
     if kind == "essay":
+        try: bonus = bonus_left(uid)
+        except Exception: bonus = 0
         pu = pass_until(uid)
         if pu:
             with db() as c:
                 u = c.execute("SELECT n FROM essay_pass_use WHERE user_id=? AND day=?", (uid, ai_day())).fetchone()
             pl = max(0, PASS_DAILY_CAP - (int(u[0]) if u else 0))
-    return {"used": used, "free_left": max(0, int(free_limit) - used), "credits": int(b[0]) if b else 0, "pass_left": pl, "pass_until": pu}
+    return {"used": used, "free_left": max(0, int(free_limit) - used) + bonus, "bonus": bonus, "credits": int(b[0]) if b else 0, "pass_left": pl, "pass_until": pu}
 
 class Src(str):
     """'free' | 'pass' | 'paid' (oddiy satr kabi solishtiriladi) + yechilgan KUN: yarim tunda qaytarish ham o'sha kunga tushadi."""
@@ -494,14 +530,19 @@ LOCK_LAST_FREE = os.getenv("LOCK_LAST_FREE", "0") == "1"   # v116: birinchi bepu
 def quota_consume(uid, kind, free_limit):
     """Esse: bepul(jami) -> 7 kunlik paket -> pullik. Tool: kunlik bepul -> pullik.
     'free' | 'pass' | 'paid' qaytaradi; hech biri qolmagan bo'lsa None."""
+    _ensure_member_pass(uid)
     uid = int(uid); day = ai_day()
     with db() as c:
         if kind == "essay":
             c.execute("INSERT OR IGNORE INTO essay_free(user_id,n) VALUES(?,0)", (uid,))
             cur = c.execute("UPDATE essay_free SET n=n+1 WHERE user_id=? AND n<?", (uid, int(free_limit)))
-            if cur.rowcount == 1:
+            took = cur.rowcount == 1
+            if not took:   # v137: oddiy bepul tugagan — aksiya bonusi (bo'lsa)
+                took = c.execute("UPDATE essay_bonus SET n=n-1 WHERE user_id=? AND n>0", (uid,)).rowcount == 1
+            if took:
                 n = int(c.execute("SELECT n FROM essay_free WHERE user_id=?", (uid,)).fetchone()[0])
-                if n >= int(free_limit):   # oxirgi bepul esse: (ixtiyoriy) natija qisman yopiladi + 24 soatlik chegirma boshlanadi
+                _bl = c.execute("SELECT n FROM essay_bonus WHERE user_id=?", (uid,)).fetchone()
+                if n >= int(free_limit) and not (_bl and int(_bl[0]) > 0):   # oxirgi bepul esse (bonus ham tugadi): (ixtiyoriy) natija qisman yopiladi + 24 soatlik chegirma boshlanadi
                     if LOCK_LAST_FREE:
                         c.execute("INSERT INTO essay_lock(user_id,state,check_id) VALUES(?,'armed',0) ON CONFLICT(user_id) DO UPDATE SET state='armed', check_id=0", (uid,))
                     until = (datetime.utcnow() + timedelta(hours=FIRST_OFFER_HOURS)).isoformat(timespec="seconds") + "Z"
@@ -550,6 +591,7 @@ def unlock_consume(uid):
     return quota_consume_paid_only(uid)
 
 def quota_consume_paid_only(uid):
+    _ensure_member_pass(uid)
     uid = int(uid); day = ai_day()
     with db() as c:
         pu = c.execute("SELECT expires_at FROM essay_pass WHERE user_id=?", (uid,)).fetchone()

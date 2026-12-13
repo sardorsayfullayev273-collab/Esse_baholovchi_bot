@@ -10,7 +10,7 @@ _C = {"db": None}
 _YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _YT_URL = re.compile(r"(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#]*&)?v=|embed/|shorts/|live/|v/))([A-Za-z0-9_-]{11})")
 SETTINGS = ("pay_title", "pay_text", "pay_card", "pay_owner", "pay_price", "contact_user", "contact_phone",
-            "upd_min_code", "upd_latest_code", "upd_latest_name", "upd_url", "upd_notes", "goal_read_min", "goal_video_min", "exam_date", "exam_title", "roadmap")
+            "upd_min_code", "upd_latest_code", "upd_latest_name", "upd_url", "upd_notes", "goal_read_min", "goal_video_min", "exam_date", "exam_title", "roadmap", "banner_img", "banner_link", "banner_title")
 DEFAULT_ROAD = [
     {"id": "diag", "title": "Diagnostik test", "desc": "Darajangizni aniqlang", "target": "national", "rule": "tests", "n": 1, "cat": ""},
     {"id": "video", "title": "Videodarslar", "desc": "Asosiy mavzularni ko‘rib chiqing", "target": "apkVideos", "rule": "videos", "n": 0, "cat": ""},
@@ -382,7 +382,10 @@ def home_data(uid):
         done = pct >= 100
         if not done and nxt is None: nxt = st["id"]
         stages.append({**st, "pct": pct, "done": done})
-    return {"ok": True, "exam": _exam_info(d), "road": stages, "next": nxt, "mistakes": {"due": due, "total": total}}
+    bn = None
+    if (d.get("banner_img") or "").strip():
+        bn = {"img": d["banner_img"].strip()[:500], "link": (d.get("banner_link") or "").strip()[:30], "title": (d.get("banner_title") or "").strip()[:80]}
+    return {"ok": True, "exam": _exam_info(d), "road": stages, "next": nxt, "mistakes": {"due": due, "total": total}, "banner": bn}
 
 
 def road_mark(uid, sid, done):
