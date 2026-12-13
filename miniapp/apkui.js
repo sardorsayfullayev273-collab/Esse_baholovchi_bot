@@ -27,7 +27,7 @@
   };
   function ic(n, sz, cls) { return '<svg class="axI' + (cls ? ' ' + cls : '') + '" width="' + (sz || 22) + '" height="' + (sz || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[n] || '') + '</svg>'; }
   var _vm = /MilliySertifikatApp\/(\d+)/.exec(navigator.userAgent || '');
-  window.APKU = { $: $, esc: esc, say: say, post: post, ic: ic, pages: {}, homeHooks: [], versionCode: _vm ? +_vm[1] : 0,
+  window.APKU = { $: $, esc: esc, say: say, post: post, ic: ic, icons: ICONS, pages: {}, homeHooks: [], versionCode: _vm ? +_vm[1] : 0,
     back: function () { if (typeof depth !== 'undefined' && depth > 0) history.back(); else window.goHome(); } };
   function runHomeHooks() { window.APKU.homeHooks.forEach(function (f) { try { f(); } catch (e) {} }); }
 

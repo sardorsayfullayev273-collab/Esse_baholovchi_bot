@@ -62,3 +62,44 @@ html.apkdark{filter:invert(1) hue-rotate(180deg);background:#fff}
 html.apkdark img,html.apkdark video,html.apkdark iframe,html.apkdark .axTh,html.apkdark #apkAuth .logo{filter:invert(1) hue-rotate(180deg)}
 html.apkdark #apkReader img{filter:none}
 html.apkdark #apkReader.rdNight img{filter:invert(1) hue-rotate(180deg)}
+
+/* ===== v148: hisoblagich, yo'l xaritasi, xatolar daftari, test qulayliklari ===== */
+#apkExam{display:flex;align-items:center;gap:13px;margin:0 14px 12px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,#fff4d6,#ffe9b0);border:1px solid #f0d48a;color:#5c3b00;cursor:pointer}
+#apkExam.hot{background:linear-gradient(135deg,#ffe0dc,#ffc9c2);border-color:#f2a39a;color:#7a1a10}
+#apkExam .axDays{text-align:center;min-width:54px}#apkExam .axDays b{display:block;font-size:30px;line-height:1}#apkExam .axDays small{font-size:12px;font-weight:700}
+#apkExam .axExT{flex:1;min-width:0}#apkExam .axExT b{display:block;font-size:15px}#apkExam .axExT span{font-size:12.5px;opacity:.85}#apkExam i{font-style:normal;font-size:24px}
+#apkRoadMini{margin:0 14px 12px;padding:13px 14px;border:1px solid #cfe3d9;border-radius:18px;background:#fff;box-shadow:0 2px 8px rgba(12,66,50,.07);cursor:pointer}
+#apkRoadMini .axPH{display:flex;justify-content:space-between;color:#0c4232;margin-bottom:10px}#apkRoadMini .axPH span{color:#5a6b61;font-weight:700}
+.axDots{display:flex;align-items:center;margin-bottom:10px}.axDots i{width:16px;height:16px;border-radius:50%;background:#dcebe3;flex:none}.axDots i.ok{background:#0f7a55}.axDots i.cur{background:#fff;border:3px solid #0f7a55;box-sizing:border-box}.axDots u{flex:1;height:3px;background:#dcebe3;text-decoration:none;margin:0 2px}
+.axNext{width:100%;text-align:left;border:0;border-radius:12px;background:#e5f2ec;color:#0c4232;padding:11px 12px;font-size:14px}
+#apkMistCard{display:flex;align-items:center;gap:12px;margin:0 14px 12px;padding:12px 14px;border:1px solid #cfe3d9;border-radius:18px;background:#fff;cursor:pointer;color:#0c4232}
+#apkMistCard.due{border-color:#f2a39a;background:#fff6f4}#apkMistCard>span{font-size:26px}#apkMistCard div{flex:1}#apkMistCard b{display:block;font-size:15px}#apkMistCard small{color:#5a6b61;font-size:12.5px}#apkMistCard i{font-style:normal;font-size:22px}
+.axRoadEx{border-radius:18px;padding:14px;margin:6px 0 12px;background:linear-gradient(135deg,#fff4d6,#ffe9b0);color:#5c3b00}.axRoadEx.hot{background:linear-gradient(135deg,#ffe0dc,#ffc9c2);color:#7a1a10}
+.axRoadEx b{display:block;font-size:28px}.axRoadEx span{display:block;font-weight:700}.axRoadEx small{opacity:.85}
+.axRoad{position:relative;padding-left:4px}
+.axStep{display:flex;gap:12px;position:relative;padding-bottom:16px}.axStep:not(:last-child):before{content:"";position:absolute;left:17px;top:36px;bottom:0;width:3px;background:#dcebe3}.axStep.ok:not(:last-child):before{background:#0f7a55}
+.axNode{width:36px;height:36px;border-radius:50%;background:#e8f1ec;color:#5a6b61;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;z-index:1}
+.axStep.ok .axNode{background:#0f7a55;color:#fff}.axStep.cur .axNode{background:#fff;border:3px solid #0f7a55;color:#0f7a55}
+.axStBody{flex:1;background:#fff;border:1px solid #d6e8de;border-radius:16px;padding:11px 13px}.axStep.cur .axStBody{border-color:#0f7a55;box-shadow:0 4px 14px rgba(15,122,85,.15)}
+.axStBody b{display:block;color:#0c4232;font-size:15.5px}.axStBody small{display:block;color:#5a6b61;font-size:12.5px;margin-top:2px}
+.axStAct{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}.axGo2{border:0;border-radius:11px;background:#0f7a55;color:#fff;font-weight:700;padding:8px 14px}.axChk2{border:1px solid #cfe3d9;border-radius:11px;background:#f6fbf8;color:#0c4232;font-weight:600;padding:8px 12px}
+.axGhost{width:100%;padding:13px;margin-top:8px;border:1.5px solid #b9d6c9;border-radius:14px;background:#fff;color:#0c4232;font-size:15px;font-weight:700}
+.axMi{position:relative;background:#fff;border:1px solid #d6e8de;border-radius:14px;padding:11px 40px 11px 13px;margin:7px 0}.axMq{font-size:14.5px;color:#0c4232;line-height:1.4}.axMi small{color:#5a6b61}.axMi .axDel{position:absolute;right:6px;top:6px;margin:0;padding:6px}
+.axRevN{font-size:12px;color:#5a6b61;margin-bottom:6px}.axRevQ{font-size:17px;line-height:1.5;color:#0c4232;background:#f3faf6;border-radius:14px;padding:14px;margin-bottom:10px}
+.axRevA{margin-bottom:10px}.axRevOk{background:#e1f3ea;color:#0a5a3e;border-radius:12px;padding:10px 12px;margin-bottom:6px}.axRevNo{background:#fde7e5;color:#b3261e;border-radius:12px;padding:8px 12px;margin-bottom:6px;font-size:14px}.axRevEx{background:#fff7e0;color:#6a4a00;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5}
+.axConf{position:fixed;inset:0;pointer-events:none;z-index:100003;overflow:hidden}.axConf i{position:absolute;top:-30px;font-style:normal;animation:axFall 2.2s ease-in forwards}
+@keyframes axFall{to{transform:translateY(110vh) rotate(360deg);opacity:.9}}
+/* oddiy test */
+#axSxBar{position:sticky;top:0;z-index:4;background:#f3faf6;padding:8px 0 6px;margin:0 -2px 8px}
+.axSxTop{display:flex;align-items:center;gap:8px;margin-bottom:6px}.axSxTop b{flex:1;color:#0c4232}
+.axSxTop button{border:1px solid #cfe3d9;background:#fff;border-radius:10px;padding:6px 10px;font-weight:700;color:#0c4232}.axSxTop button.on{background:#fff1d6;border-color:#f0c24d}
+.axSxNav{display:flex;gap:5px;overflow-x:auto;padding:8px 2px 4px;scrollbar-width:none}.axSxNav::-webkit-scrollbar{display:none}
+.axSxNav button{flex:none;min-width:34px;height:34px;border-radius:10px;border:1.5px solid #cfe3d9;background:#fff;color:#33453b;font-weight:700}
+.axSxNav button.ans{background:#e1f3ea;border-color:#2fb37f;color:#0a5a3e}.axSxNav button.flag{border-color:#f0a800;box-shadow:inset 0 -3px 0 #f0a800}.axSxNav button.cur{background:#0f7a55;border-color:#0f7a55;color:#fff}
+#axSxPN{display:flex;gap:10px;margin:12px 0;position:sticky;bottom:98px;z-index:5;padding:8px 0;background:linear-gradient(rgba(234,245,239,0),#eaf5ef 35%)}#axSxPN button{flex:1;padding:13px;border-radius:14px;border:0;font-weight:800;font-size:15px;background:#0f7a55;color:#fff}#axSxPN button:first-child{background:#e5f2ec;color:#0c4232}#axSxPN button:disabled{opacity:.4}
+.axVerdict{margin:10px 0;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#eaf7f0,#fff);border:1px solid #cfe3d9;text-align:center}.axVerdict b{display:block;font-size:18px;color:#0c4232}.axVerdict span{display:block;color:#5a6b61;font-size:13.5px;margin:3px 0 10px}
+.axVBtns{display:flex;gap:8px}.axVBtns button{flex:1;border:0;border-radius:12px;padding:11px 6px;font-weight:700;background:#0f7a55;color:#fff}.axVBtns button:last-child{background:#e5f2ec;color:#0c4232}
+#axNatNav{margin:6px 0}
+.axRd{background:#f6fbf8;border:1px solid #d6e8de;border-radius:14px;padding:8px 10px;margin:8px 0}.axRd select{width:100%;padding:11px;margin:5px 0;border:1.5px solid #b9d6c9;border-radius:12px;font-size:15px;background:#fff}
+.axRdB{display:flex;gap:6px;justify-content:flex-end}.axRdB button{border:1px solid #cfe3d9;background:#fff;border-radius:9px;padding:6px 11px;font-weight:700}
+html.apkdark .axConf i{filter:none}

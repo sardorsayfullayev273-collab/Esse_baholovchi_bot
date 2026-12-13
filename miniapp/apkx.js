@@ -291,7 +291,7 @@
         '<h3 class="axCat">⚠️ 7 kundan beri kirmaganlar</h3>' + (r.inactive.length ? '<ul class="axLst">' + r.inactive.map(function (x) { return '<li><span>' + esc(x.login) + (x.note ? ' • ' + esc(x.note) : '') + '</span><b>' + (x.gap == null ? 'kirmagan' : x.gap + ' kun') + '</b></li>'; }).join('') + '</ul>' : '<div class="axEmpty sm">Hamma faol 👍</div>');
     });
   }
-  var SETF = [['exam_title', 'Imtihon nomi (masalan: Milliy sertifikat imtihoni)'], ['exam_date', 'Imtihon sanasi (2026-12-26 ko‘rinishida; bo‘sh = hisoblagich yo‘q)'], ['pay_title', 'Kirish ekrani sarlavhasi'], ['pay_text', 'To‘lov yo‘riqnomasi (matn)', 'ta'], ['pay_price', 'Narx (masalan: 99 000 so‘m / yil)'], ['pay_card', 'Karta raqami'], ['pay_owner', 'Karta egasi'], ['contact_user', 'Telegram username (@siz)'], ['contact_phone', 'Telefon raqami'],
+  var SETF = [['banner_img', 'Bosh sahifa banneri: rasm havolasi (masalan: img/banner.jpg yoki https://…)'], ['banner_title', 'Banner sarlavhasi (ixtiyoriy)'], ['banner_link', 'Banner bosilganda ochiladigan bo‘lim (books, gazal, essewin, apkVideos, apkEssay, apkRoad…)'], ['exam_title', 'Imtihon nomi (masalan: Milliy sertifikat imtihoni)'], ['exam_date', 'Imtihon sanasi (2026-12-26 ko‘rinishida; bo‘sh = hisoblagich yo‘q)'], ['pay_title', 'Kirish ekrani sarlavhasi'], ['pay_text', 'To‘lov yo‘riqnomasi (matn)', 'ta'], ['pay_price', 'Narx (masalan: 99 000 so‘m / yil)'], ['pay_card', 'Karta raqami'], ['pay_owner', 'Karta egasi'], ['contact_user', 'Telegram username (@siz)'], ['contact_phone', 'Telefon raqami'],
     ['upd_latest_name', 'Eng yangi versiya nomi (1.2.0)'], ['upd_latest_code', 'Eng yangi versiya raqami (3)'], ['upd_min_code', 'Minimal versiya raqami (shundan eskilari majburiy yangilanadi)'], ['upd_url', 'APK yuklab olish havolasi'], ['upd_notes', 'Yangilanish haqida qisqa izoh', 'ta'], ['goal_read_min', 'Kunlik reja: o‘qish (daqiqa)'], ['goal_video_min', 'Kunlik reja: video (daqiqa)']];
   var SECS = [['national', 'Diagnostik test'], ['mock', 'Mock'], ['apkVideos', 'Videodarslar'], ['books', 'Badiiy asarlar'], ['gazal', 'Mumtoz adabiyot'], ['essewin', 'Esse bo‘limi'], ['attestwin', 'Attestatsiya'], ['dicts', 'Lug‘atlar'], ['mashq', 'Mashq'], ['expert', 'Esse tekshirish'], ['alifbo', 'Yangi alifbo']];
   function roadRow(st) {
@@ -341,12 +341,12 @@
   function examMsg(d) { return d <= 0 ? 'Imtihon bugun! Omad!' : d <= 3 ? 'Yakuniy takrorlash vaqti' : d <= 7 ? 'Xatolar daftarini takrorlang' : d <= 14 ? 'Mock testlarni yechib ko‘ring' : d <= 30 ? 'Zaif mavzularni mustahkamlang' : 'Barqaror tayyorgarlik davri'; }
   function placeHome() {
     var g = document.querySelector('#home .grid'); if (!g) return;
-    ['apkExam', 'apkPlan', 'apkRoadMini', 'apkMistCard', 'apkResume'].forEach(function (id) { var e = $(id); if (e && e.parentNode === g.parentNode) g.parentNode.insertBefore(e, g); });
+    ['apkBanner', 'apkExam', 'apkPlan', 'apkRoadMini', 'apkMistCard', 'apkResume'].forEach(function (id) { var e = $(id); if (e && e.parentNode === g.parentNode) g.parentNode.insertBefore(e, g); });
   }
   function renderHomeX() {
     var g = document.querySelector('#home .grid'); if (!g) return;
     post('/api/ax/home', {}).then(function (r) {
-      if (!r || !r.ok) return; HX = r;
+      if (!r || !r.ok) return; HX = r; try { renderBanner(r); } catch (e) {}
       var ex = $('apkExam');
       if (r.exam) {
         if (!ex) { ex = document.createElement('section'); ex.id = 'apkExam'; g.parentNode.insertBefore(ex, g); }
@@ -495,6 +495,133 @@
     };
   }
 
+  /* ---------- 6i. AI esse tekshirish (ilova ichida, darrov) ---------- */
+  var ES = { topic: '', text: '', job: 0, timer: 0, view: 'write', topics: null, limit: null };
+  var _osE = window.openSection;
+  window.openSection = function (id) { if (id === 'expert') id = 'apkEssay'; return _osE.call(this, id); };
+  function wc(t) { return (String(t || '').trim().match(/\S+/g) || []).length; }
+  function renderEssay() {
+    clearTimeout(ES.timer); var b = body('apkEssay');
+    setHeadR('apkEssay', '<button type="button" class="axPlus" id="esHist">Tarix</button>');
+    $('esHist').onclick = function () { essayHistory(); };
+    if (ES.job && ES.view === 'wait') { essayProgress(); return; }
+    if (ES.view === 'result' && ES.res) { essayResult(ES.res); return; }
+    essayWrite();
+  }
+  function essayWrite() {
+    var b = body('apkEssay'); ES.view = 'write'; loading(b);
+    post('/api/ax/essay/topics', {}).then(function (r) {
+      if (!r || !r.ok) return err(b, r); ES.topics = r.topics; ES.limit = r.limit; ES.min = r.min || 40;
+      var lim = r.limit.unlimited ? 'Admin: cheklovsiz' : 'Bugun yana ' + r.limit.left + ' ta tekshiruv';
+      b.innerHTML = '<div class="esLim"><span>' + ic('pen', 16) + ' ' + lim + '</span><small>12 mezon • darrov natija</small></div>' +
+        '<label class="axLb">Esse mavzusi</label><textarea id="esTopic" rows="3" placeholder="Mavzuni yozing yoki pastdan tanlang">' + esc(ES.topic) + '</textarea>' +
+        '<div class="esChips">' + r.topics.slice(0, 6).map(function (t, i) { return '<button type="button" data-i="' + i + '">' + esc(t.length > 70 ? t.slice(0, 68) + '…' : t) + '</button>'; }).join('') + '</div>' +
+        '<label class="axLb">Esse matni</label><textarea id="esText" rows="12" placeholder="Essengizni shu yerga yozing yoki joylang (lotin alifbosida)">' + esc(ES.text) + '</textarea>' +
+        '<div class="esWc" id="esWc"></div><button type="button" class="axBtn esGo" id="esGo">Tekshirishni boshlash</button><p class="axDesc">Matn kamida ' + ES.min + ' so‘z bo‘lishi kerak. Natija 24 ballik va 75 ballik tizimda beriladi.</p>';
+      function upd() { ES.topic = $('esTopic').value; ES.text = $('esText').value; var n = wc(ES.text); $('esWc').textContent = n + ' so‘z' + (n < ES.min ? ' (kamida ' + ES.min + ')' : ''); $('esWc').className = 'esWc' + (n >= ES.min ? ' ok' : ''); }
+      $('esTopic').oninput = upd; $('esText').oninput = upd; upd();
+      b.querySelector('.esChips').onclick = function (e) { var x = e.target.closest('button'); if (!x) return; $('esTopic').value = ES.topics[+x.getAttribute('data-i')]; upd(); };
+      $('esGo').onclick = function () {
+        upd(); var btn = $('esGo'); btn.disabled = true; btn.textContent = 'Yuborilmoqda…';
+        post('/api/ax/essay/start', { topic: ES.topic, text: ES.text }).then(function (rr) {
+          btn.disabled = false; btn.textContent = 'Tekshirishni boshlash';
+          if (!rr || !rr.ok) { say((rr && rr.error) || 'Xatolik.'); return; }
+          ES.job = rr.id; ES.view = 'wait'; essayProgress();
+        });
+      };
+    });
+  }
+  function essayProgress() {
+    var b = body('apkEssay'), t0 = Date.now();
+    var steps = ['Matn o‘qilmoqda…', 'Mezonlar bo‘yicha tahlil…', 'Xatolar qidirilmoqda…', 'Ball hisoblanmoqda…'];
+    b.innerHTML = '<div class="esWait"><div class="esOrb"><i></i><i></i><i></i></div><h3 id="esStep">' + steps[0] + '</h3><p>Odatda 20–60 soniya. Sahifani yopmasangiz bo‘ldi.</p></div>';
+    (function tick() {
+      if (ES.view !== 'wait') return;
+      var st = $('esStep'); if (st) st.textContent = steps[Math.min(3, Math.floor((Date.now() - t0) / 9000))];
+      post('/api/ax/essay/job', { id: ES.job }).then(function (r) {
+        if (ES.view !== 'wait') return;
+        if (!r || !r.ok) { if (r && r.error) { ES.view = 'write'; ES.job = 0; essayWrite(); say(r.error); return; } ES.timer = setTimeout(tick, 3000); return; }
+        if (r.status === 'ok') { ES.res = r; ES.view = 'result'; ES.job = 0; essayResult(r); try { window.APKU.celebrate && window.APKU.celebrate(); } catch (e) {} return; }
+        if (r.status === 'fail') { ES.view = 'write'; ES.job = 0; essayWrite(); say(r.error || 'Xatolik.'); return; }
+        ES.timer = setTimeout(tick, 2500);
+      });
+    })();
+  }
+  function essayResult(r) {
+    var b = body('apkEssay'), R = r.result, C = 2 * Math.PI * 54, pct = Math.max(0, Math.min(1, R.total24 / 24));
+    b.innerHTML = '<div class="esRes"><div class="esRing"><svg viewBox="0 0 128 128"><circle class="t" cx="64" cy="64" r="54"/><circle class="f" cx="64" cy="64" r="54" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pct)).toFixed(1) + '"/></svg><div><b>' + R.total24 + '</b><small>/ 24</small></div></div>' +
+      '<div class="esRT"><h3>' + R.score75 + ' ball <small>(75 ballik tizim)</small></h3><p>' + esc(r.topic || '') + '</p></div></div>' +
+      (R.summary ? '<div class="esSum">' + esc(R.summary).replace(/\n/g, '<br>') + '</div>' : '') +
+      '<h4 class="esH">Mezonlar bo‘yicha</h4><div class="esCr">' + R.scores.map(function (c) {
+        var full = c.score >= 2, errs = (c.errors || []).map(function (e) { return '<li>' + esc(Object.keys(e).map(function (k) { return e[k]; }).join(' — ')) + '</li>'; }).join('');
+        return '<div class="esC' + (full ? ' ok' : '') + '"><button type="button" class="esCh"><span>' + c.criterion + '. ' + esc(c.name) + '</span><b>' + c.score + '/2</b></button><div class="esCb hidden">' + (c.reason ? '<p>' + esc(c.reason) + '</p>' : '') + (errs ? '<ul>' + errs + '</ul>' : (c.reason ? '' : '<p>Xato topilmadi.</p>')) + '</div></div>';
+      }).join('') + '</div>' +
+      (R.improvements && R.improvements.length ? '<h4 class="esH">Qanday yaxshilash mumkin</h4><ul class="esImp">' + R.improvements.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      '<button type="button" class="axBtn" id="esNew">Yangi esse tekshirish</button>';
+    b.querySelector('.esCr').onclick = function (e) { var h = e.target.closest('.esCh'); if (h) h.nextElementSibling.classList.toggle('hidden'); };
+    $('esNew').onclick = function () { ES.topic = ''; ES.text = ''; ES.res = null; essayWrite(); };
+  }
+  function essayHistory() {
+    var b = body('apkEssay'); ES.view = 'hist'; clearTimeout(ES.timer); loading(b);
+    post('/api/ax/essay/history', {}).then(function (r) {
+      if (!r || !r.ok) return err(b, r);
+      if (!r.items.length) { b.innerHTML = '<div class="axEmpty">Hali tekshiruv yo‘q.</div><button type="button" class="axBtn" id="esBk">Esse yozish</button>'; $('esBk').onclick = essayWrite; return; }
+      b.innerHTML = '<button type="button" class="axBtn" id="esBk">＋ Yangi esse</button><div class="esHist">' + r.items.map(function (x) {
+        return '<button type="button" data-id="' + x.id + '"' + (x.status === 'ok' ? '' : ' class="bad"') + '><span>' + esc(x.topic) + '</span><small>' + fmtDate(x.created) + '</small><b>' + (x.status === 'ok' ? x.score75 + ' ball' : x.status === 'run' ? '…' : '✕') + '</b></button>';
+      }).join('') + '</div>';
+      $('esBk').onclick = function () { ES.res = null; essayWrite(); };
+      b.querySelector('.esHist').onclick = function (e) {
+        var x = e.target.closest('button'); if (!x) return; var id = +x.getAttribute('data-id');
+        post('/api/ax/essay/get', { id: id }).then(function (r2) {
+          if (r2 && r2.ok && r2.status === 'ok') { ES.res = r2; ES.view = 'result'; essayResult(r2); } else if (r2 && r2.status === 'run') { ES.job = id; ES.view = 'wait'; essayProgress(); } else say((r2 && r2.error) || 'Natija mavjud emas.');
+        });
+      };
+    });
+  }
+
+  /* ---------- 6j. Rasmli bannerlar va bo'lim sarlavhalari ---------- */
+  // Rasm qo'yish: miniapp/img/hero_<bo'lim>.webp (yoki .jpg/.png). Rasm bo'lmasa — 3D uslubidagi chizma ko'rinadi.
+  var HERO = {
+    books: ['Badiiy asarlar', 'O‘zbek adabiyotining durdonalari: mazmun, obrazlar, testlar', 'book', ['#d9760b', '#f5a940']],
+    gazal: ['Mumtoz adabiyot', 'G‘azal tahlili, she’riy san’atlar, tabdil', 'feather', ['#8a3fb5', '#c07be0']],
+    essewin: ['Esse bo‘limi', 'Tuzilish, dalillash va namunalar', 'pen', ['#0e8a8f', '#35c0c0']],
+    attestwin: ['Attestatsiya tayyorlov', 'Darslar, testlar va manbalar', 'award', ['#2a6fd1', '#63a3f5']],
+    dicts: ['Lug‘atlar', 'Paronim, sinonim, omonim — kartochkalar bilan', 'layers', ['#128a63', '#2fb37f']],
+    mashq: ['Mashq', 'Har kuni oz-ozdan — natija sezilarli', 'target', ['#5b4bd6', '#8f7cf0']],
+    apkVideos: ['Videodarslar', 'Bosqichma-bosqich video kurs', 'video', ['#d6405a', '#f07a8c']],
+    apkEssay: ['AI esse tekshiruvi', '12 mezon bo‘yicha darrov natija', 'pen', ['#0e8a8f', '#35c0c0']],
+    apkRoad: ['Yo‘l xaritasi', 'Imtihongacha bosqichma-bosqich', 'route', ['#128a63', '#2fb37f']]
+  };
+  function illus(icon, c1, c2) {
+    var id = 'g' + Math.random().toString(36).slice(2, 7);
+    return '<svg class="axIl" viewBox="0 0 200 160" aria-hidden="true"><defs><linearGradient id="' + id + 'a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c2 + '"/><stop offset="1" stop-color="' + c1 + '"/></linearGradient><linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><radialGradient id="' + id + 'c" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="' + c2 + '"/></radialGradient></defs>' +
+      '<ellipse cx="108" cy="146" rx="62" ry="9" fill="#000" opacity=".22"/><g transform="translate(46 18) rotate(-8 60 60)"><rect x="6" y="10" width="112" height="112" rx="28" fill="#000" opacity=".18"/><rect width="112" height="112" rx="28" fill="url(#' + id + 'a)"/><rect width="112" height="60" rx="28" fill="url(#' + id + 'b)"/>' +
+      '<g transform="translate(26 26) scale(2.5)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity=".96">' + (U.icons[icon] || '') + '</g></g>' +
+      '<circle cx="30" cy="40" r="13" fill="url(#' + id + 'c)" opacity=".9"/><circle cx="176" cy="30" r="8" fill="url(#' + id + 'c)" opacity=".8"/><circle cx="168" cy="118" r="11" fill="url(#' + id + 'c)" opacity=".85"/></svg>';
+  }
+  function addHero(id) {
+    var h = HERO[id], m = $(id); if (!h || !m) return;
+    var host = m.classList.contains('axPage') ? m : m;
+    if (m.querySelector('.axHero')) return;
+    var d = document.createElement('div'); d.className = 'axHero'; d.style.setProperty('--h1', h[3][0]); d.style.setProperty('--h2', h[3][1]);
+    d.innerHTML = '<div class="axHeroT"><small>' + (id === 'apkEssay' ? 'Sun’iy intellekt' : 'Bo‘lim') + '</small><b>' + esc(h[0]) + '</b><span>' + esc(h[1]) + '</span></div><div class="axHeroI">' + illus(h[2], h[3][0], h[3][1]) + '</div>';
+    var anchor = m.querySelector('.axHead'); if (anchor) anchor.insertAdjacentElement('afterend', d); else m.insertBefore(d, m.firstChild);
+    var exts = ['webp', 'jpg', 'png'], k = 0, img = new Image();
+    function tryNext() { if (k >= exts.length) return; img.src = 'img/hero_' + id + '.' + exts[k++]; }
+    img.onload = function () { d.classList.add('hasImg'); d.style.backgroundImage = 'linear-gradient(90deg,rgba(4,40,29,.82),rgba(4,40,29,.2)),url(' + img.src + ')'; };
+    img.onerror = tryNext; tryNext();
+  }
+  var _os2 = window.openSection;
+  window.openSection = function (id) { var r = _os2.apply(this, arguments); try { if (HERO[id]) setTimeout(function () { addHero(id); }, 0); } catch (e) {} return r; };
+  function renderBanner(r) {
+    var g = document.querySelector('#home .grid'); if (!g) return; var bn = r && r.banner, el = $('apkBanner');
+    if (!bn) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('section'); el.id = 'apkBanner'; g.parentNode.insertBefore(el, g); }
+    el.innerHTML = '<img alt="" src="' + esc(bn.img) + '">' + (bn.title ? '<span>' + esc(bn.title) + '</span>' : '');
+    el.onclick = function () { if (bn.link) openSection(bn.link); };
+    el.querySelector('img').onerror = function () { el.remove(); };
+  }
+
   /* ---------- 7. Bosh sahifa: reja, tugmalar ---------- */
   function planRow(ico, label, cur, goal) {
     var p = Math.min(100, Math.round(cur / Math.max(1, goal) * 100));
@@ -544,12 +671,12 @@
   }
 
   var PAGES = { apkVideos: ['🎬 Videodarslar', renderVideos], apkPlayer: ['Darslik', renderPlayer], apkSearch: ['🔍 Qidiruv', renderSearch], apkNotices: ['🔔 E’lonlar', renderNotices], apkCabinet: ['📊 Mening natijalarim', renderCabinet],
-    apkSettings: ['⚙️ Ko‘rinish', renderSettings], apkRoad: ['🗺 Yo‘l xaritasi', renderRoad], apkMist: ['📓 Xatolar daftari', renderMist], apkAdmin: ['🛠 Ilova boshqaruvi', renderAdmin], apkBulk: ['📋 Ko‘p hisob yaratish', renderBulk], apkStats: ['📊 Statistika', renderStats], apkAdSet: ['⚙️ Sozlamalar', renderAdSet] };
+    apkSettings: ['⚙️ Ko‘rinish', renderSettings], apkRoad: ['🗺 Yo‘l xaritasi', renderRoad], apkMist: ['📓 Xatolar daftari', renderMist], apkAdmin: ['🛠 Ilova boshqaruvi', renderAdmin], apkBulk: ['📋 Ko‘p hisob yaratish', renderBulk], apkStats: ['📊 Statistika', renderStats], apkAdSet: ['⚙️ Sozlamalar', renderAdSet], apkEssay: ['✍️ Esse tekshirish', renderEssay] };
   Object.keys(PAGES).forEach(function (id) { mkPage(id, PAGES[id][0]); U.pages[id] = PAGES[id][1]; });
   U.homeHooks.push(function () { try { renderPlan(); renderHomeX(); loadNotices(false); } catch (e) {} });
   setInterval(function () { if ($('apkPlayer') && $('apkPlayer').classList.contains('hidden') && V.timer) stopPlayer(true); }, 3000);
 
-  var BUILD = 'v150';
+  var BUILD = 'v151';
   function stampVer() {
     var vb = $('verBar'); if (!vb) return;
     function put() { if (!vb.querySelector('.axBuild')) vb.insertAdjacentHTML('beforeend', '<br><span class="axBuild">Ilova qatlami: ' + BUILD + '</span>'); }
