@@ -180,3 +180,10 @@ html.apkdark #apkLang{background:#12261e}
 .thGrp{display:flex;gap:6px;margin-bottom:10px;padding:4px;border-radius:16px;background:rgba(8,24,70,.5);backdrop-filter:blur(8px)}.thGrp button{flex:1;border:0;border-radius:12px;padding:9px 4px;background:none;color:#fff;font-weight:700;font-size:13px}.thGrp button.on{background:rgba(255,255,255,.22);box-shadow:0 0 0 1px rgba(255,255,255,.4) inset}
 .thAdm{display:flex;gap:8px;margin-top:12px}.thAdm button{flex:1;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:9px;font-weight:700}
 #apkTheory input{width:100%;box-sizing:border-box;border:1.5px solid #cfe3d9;border-radius:14px;padding:11px 14px;font:inherit}#apkTheory textarea{width:100%;box-sizing:border-box;border:1.5px solid #cfe3d9;border-radius:16px;padding:12px 14px;font:inherit;background:#fff}
+
+/* v156: yuqori panel — salomlashuv bildirishnoma ostida, seriya kichik, hero yashirin */
+.apkmode #home .hero{display:none!important}
+.apkmode header #apkTop{position:relative;flex-wrap:nowrap;padding-bottom:17px}
+.apkmode #apkHi{position:absolute;right:0;bottom:0;white-space:nowrap;font-size:11px;font-weight:700;color:var(--em2,#0c4232);opacity:.85;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+.apkmode #apkTop .topStreak{padding:3px 8px;border-radius:12px;font-size:11px;gap:3px;box-shadow:none}
+.apkmode #apkTop .topStreak b{font-size:12px}

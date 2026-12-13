@@ -341,7 +341,11 @@
   function examMsg(d) { return d <= 0 ? 'Imtihon bugun! Omad!' : d <= 3 ? 'Yakuniy takrorlash vaqti' : d <= 7 ? 'Xatolar daftarini takrorlang' : d <= 14 ? 'Mock testlarni yechib ko‘ring' : d <= 30 ? 'Zaif mavzularni mustahkamlang' : 'Barqaror tayyorgarlik davri'; }
   function placeHome() {
     var g = document.querySelector('#home .grid'); if (!g) return;
-    ['apkBanner', 'apkExam', 'apkPlan', 'apkRoadMini', 'apkMistCard', 'apkResume'].forEach(function (id) { var e = $(id); if (e && e.parentNode === g.parentNode) g.parentNode.insertBefore(e, g); });
+    ['apkBanner', 'apkExam', 'apkMistCard', 'apkResume'].forEach(function (id) { var e = $(id); if (e && e.parentNode === g.parentNode) g.parentNode.insertBefore(e, g); });
+    /* v156: Bugungi reja va Sizning yo'lingiz — Mashq bo'limida */
+    var mq = $('mashq'), anchor = $('mqGameHero');
+    if (mq) ['apkPlan', 'apkRoadMini'].forEach(function (id) { var e = $(id); if (e && (e.parentNode !== mq)) mq.insertBefore(e, anchor && anchor.parentNode === mq ? anchor : null); });
+    var pl = $('apkPlan'), rd = $('apkRoadMini'); if (pl && rd && pl.parentNode === mq && rd.parentNode === mq && pl.nextSibling !== rd) mq.insertBefore(pl, rd);
   }
   function renderHomeX() {
     var g = document.querySelector('#home .grid'); if (!g) return;
@@ -874,6 +878,8 @@
       var h = document.querySelector('header'); if (h) {
         var w = document.createElement('div'); w.id = 'apkTop';
         w.innerHTML = '<button type="button" id="apkSearchBtn" aria-label="Qidiruv">' + ic('search', 20) + '</button><button type="button" id="apkBellBtn" aria-label="E’lonlar">' + ic('bell', 20) + '<i id="apkBellN" class="hidden"></i></button>';
+        var ts = $('topStreak'); if (ts) w.insertBefore(ts, w.firstChild);
+        var hi = document.createElement('div'); hi.id = 'apkHi'; w.appendChild(hi);
         h.appendChild(w); $('apkSearchBtn').onclick = function () { openSection('apkSearch'); }; $('apkBellBtn').onclick = function () { openSection('apkNotices'); };
       }
     }
@@ -893,10 +899,17 @@
   var PAGES = { apkVideos: ['🎬 Videodarslar', renderVideos], apkPlayer: ['Darslik', renderPlayer], apkSearch: ['🔍 Qidiruv', renderSearch], apkNotices: ['🔔 E’lonlar', renderNotices], apkCabinet: ['📊 Mening natijalarim', renderCabinet],
     apkSettings: ['⚙️ Ko‘rinish', renderSettings], apkRoad: ['🗺 Yo‘l xaritasi', renderRoad], apkMist: ['📓 Xatolar daftari', renderMist], apkAdmin: ['🛠 Ilova boshqaruvi', renderAdmin], apkBulk: ['📋 Ko‘p hisob yaratish', renderBulk], apkStats: ['📊 Statistika', renderStats], apkAdSet: ['⚙️ Sozlamalar', renderAdSet], apkEssay: ['✍️ Esse tekshirish', renderEssay], apkEsse: ['✍️ Esse', renderEsse], apkTheory: ['📖 Nazariy ma’lumotlar', renderTheory] };
   Object.keys(PAGES).forEach(function (id) { mkPage(id, PAGES[id][0]); U.pages[id] = PAGES[id][1]; });
-  U.homeHooks.push(function () { try { renderPlan(); renderHomeX(); loadNotices(false); } catch (e) {} });
+  function updHi() {
+    var hi = $('apkHi'); if (!hi) return;
+    var h2 = document.querySelector('#home .hero h2'), t = h2 && h2.textContent.trim();
+    if (!t) { try { var p = JSON.parse(localStorage.getItem('ms_app_prof') || '{}'); if (p.login) t = 'Salom, ' + p.login; } catch (e) {} }
+    if (t && hi.textContent !== t) hi.textContent = t;
+  }
+  setInterval(updHi, 1500);
+  U.homeHooks.push(function () { try { updHi(); renderPlan(); renderHomeX(); loadNotices(false); } catch (e) {} });
   setInterval(function () { if ($('apkPlayer') && $('apkPlayer').classList.contains('hidden') && V.timer) stopPlayer(true); }, 3000);
 
-  var BUILD = 'v155';
+  var BUILD = 'v156';
   function stampVer() {
     var vb = $('verBar'); if (!vb) return;
     function put() { if (!vb.querySelector('.axBuild')) vb.insertAdjacentHTML('beforeend', '<br><span class="axBuild">Ilova qatlami: ' + BUILD + '</span>'); }
