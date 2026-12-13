@@ -307,6 +307,44 @@ def stats_admin():
 
 
 # ---------------------------------------------------------------- marshrutlash
+# ---------------------------------------------------------------- esse namunalari (v152)
+def _samples_get(c):
+    r = c.execute("SELECT v FROM app_kv WHERE k='esse_samples'").fetchone()
+    return _loads(r[0]) if r else []
+
+
+def samples_list():
+    with _C["db"]() as c: items = _samples_get(c)
+    if not isinstance(items, list): items = []
+    return {"ok": True, "items": items}
+
+
+def sample_save(b):
+    title = str(b.get("title") or "").strip()[:140]; text = str(b.get("text") or "").strip()[:20000]
+    if not title or len(text) < 50: raise AxErr(400, "Sarlavha va esse matnini kiriting.")
+    it = {"title": title, "topic": str(b.get("topic") or "").strip()[:300], "text": text, "note": str(b.get("note") or "").strip()[:3000],
+          "score": str(b.get("score") or "").strip()[:20]}
+    with _C["db"]() as c:
+        items = _samples_get(c)
+        if not isinstance(items, list): items = []
+        sid = int(b.get("id") or 0)
+        if sid:
+            for x in items:
+                if x.get("id") == sid: it["id"] = sid; x.clear(); x.update(it); break
+            else: raise AxErr(404, "Topilmadi.")
+        else:
+            it["id"] = max([x.get("id", 0) for x in items] + [0]) + 1; items.insert(0, it)
+        c.execute("INSERT INTO app_kv(k,v) VALUES('esse_samples',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (json.dumps(items, ensure_ascii=False),)); c.commit()
+    return {"ok": True, "id": it["id"]}
+
+
+def sample_del(sid):
+    with _C["db"]() as c:
+        items = [x for x in (_samples_get(c) or []) if x.get("id") != int(sid or 0)]
+        c.execute("INSERT INTO app_kv(k,v) VALUES('esse_samples',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (json.dumps(items, ensure_ascii=False),)); c.commit()
+    return {"ok": True}
+
+
 def handle(path, body, uid, admin):
     """-> (status, dict). uid — tekshirilgan foydalanuvchi (yoki None: faqat `info`)."""
     body = body if isinstance(body, dict) else {}
@@ -321,6 +359,8 @@ def handle(path, body, uid, admin):
             a = p[len("/api/ax/admin/"):]
             if a == "vid/save": return 200, vid_save(body)
             if a == "vid/del": return 200, vid_del(body.get("id"))
+            if a == "esse/save": return 200, sample_save(body)
+            if a == "esse/del": return 200, sample_del(body.get("id"))
             if a == "notice/save": return 200, notice_save(body)
             if a == "notice/del": return 200, notice_del(body.get("id"))
             if a == "settings/get": return 200, settings_get()
@@ -328,6 +368,7 @@ def handle(path, body, uid, admin):
             if a == "bulk": return 200, bulk_create(body.get("rows"), body.get("days", 365))
             if a == "stats": return 200, stats_admin()
             return 404, {"ok": False, "error": "Topilmadi."}
+        if p == "/api/ax/esse/samples": return 200, samples_list()
         if p == "/api/ax/vid/list": return 200, vid_list(uid)
         if p == "/api/ax/vid/prog": return 200, vid_prog(uid, body)
         if p == "/api/ax/notice/list": return 200, notice_list()

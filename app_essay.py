@@ -69,6 +69,15 @@ def handle(path, body, uid, is_admin):
     if p == "topics":
         tp = list(_C["topics_fn"]())[:30]
         return 200, {"ok": True, "topics": tp, "limit": _limit(uid, is_admin), "min": _C.get("min_words", 40), "max": _C.get("max_words", 1500)}
+    if p == "stats":
+        with _C["db"]() as c:
+            rows = c.execute("SELECT result FROM app_essay WHERE user_id=? AND status='ok' ORDER BY id DESC", (uid,)).fetchall()
+        sc = []
+        for (rs,) in rows:
+            try: sc.append(float(json.loads(rs).get("score75") or 0))
+            except Exception: pass
+        return 200, {"ok": True, "count": len(sc), "avg": round(sum(sc) / len(sc), 1) if sc else None, "best": max(sc) if sc else None,
+                     "last": sc[0] if sc else None, "prev": sc[1] if len(sc) > 1 else None}
     if p == "history":
         with _C["db"]() as c:
             rows = c.execute("SELECT id, topic, status, result, created FROM app_essay WHERE user_id=? ORDER BY id DESC LIMIT 30", (uid,)).fetchall()
