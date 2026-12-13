@@ -187,3 +187,32 @@ html.apkdark #apkLang{background:#12261e}
 .apkmode #apkHi{position:absolute;right:0;bottom:0;white-space:nowrap;font-size:11px;font-weight:700;color:var(--em2,#0c4232);opacity:.85;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
 .apkmode #apkTop .topStreak{padding:3px 8px;border-radius:12px;font-size:11px;gap:3px;box-shadow:none}
 .apkmode #apkTop .topStreak b{font-size:12px}
+
+/* v157: test ko'rinishi (talabgor) va fayldan test yaratish (admin) */
+.apkmode #nationalExam.tpOn .qcard{border-radius:22px;padding:16px;box-shadow:0 4px 18px rgba(12,66,50,.10);background:#fff}
+.tpTop{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 6px}.tpTop b{font-size:18px;color:var(--em2,#0c4232)}.tpTop span{font-size:12px;color:#5f7a6d;font-weight:700}
+.tpSecs{display:flex;gap:6px;overflow:auto;padding:8px 0 4px}.tpSecs button{flex:none;border:1px solid #d6e6dd;background:#fff;color:#5f7a6d;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:800}.tpSecs button.on{background:#f2b632;border-color:#f2b632;color:#4a3200}
+.tpFlag{display:block;margin:0 0 8px auto;border:1px solid #d6e6dd;background:#fff;border-radius:10px;padding:4px 9px;font-size:12px}.tpFlag.on{background:#fff3d1;border-color:#f2b632}
+.tpAns .nopt.tpOpt:not(.tpLet){display:flex;align-items:flex-start;gap:11px;width:100%;text-align:left;padding:12px;border:1.5px solid #d6e6dd;border-radius:14px;margin:0 0 9px;background:#fff;font-weight:500;font-size:14.5px;line-height:1.4;color:inherit}
+.tpAns .nopt.tpOpt:not(.tpLet) .tpK{flex:none;width:28px;height:28px;border-radius:9px;background:#eaf3ee;color:#0c4232;font-style:normal;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.tpAns .nopt.tpOpt:not(.tpLet).selected{border-color:#12684c;background:#eaf7f0}.tpAns .nopt.tpOpt:not(.tpLet).selected .tpK{background:#12684c;color:#fff}
+.tpAns:has(.tpOpt:not(.tpLet)) .answers{display:block}
+.tpMatch{background:#f4f9f6;border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:13.5px;line-height:1.5}.tpMatch p{margin:0 0 8px;color:#35584a}
+.tpMo{display:flex;gap:9px;align-items:flex-start;margin-bottom:5px}.tpMo b{flex:none;width:24px;height:24px;border-radius:8px;background:#f2b632;color:#4a3200;display:flex;align-items:center;justify-content:center;font-size:12px}
+.tpIn{width:100%;padding:13px;border-radius:12px;border:1.5px solid #d6e6dd;font-size:16px}
+#tpMap{margin:14px 0 80px;background:#fff;border-radius:18px;padding:12px;box-shadow:0 3px 14px rgba(12,66,50,.08)}.tpMapH{font-weight:800;font-size:13px;color:#0c4232;margin-bottom:8px}.tpMapH small{font-weight:500;color:#5f7a6d;margin-left:6px}
+.tpMapG{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}.tpMapG button{aspect-ratio:1;border:0;border-radius:8px;background:#e1ece6;color:#5f7a6d;font-size:11px;font-weight:800;padding:0}
+.tpMapG button.d{background:#12684c;color:#fff}.tpMapG button.f{background:#f2b632;color:#3d2900}.tpMapG button.c{outline:2px solid #0c4232;background:#fff;color:#0c4232}
+.tpCard{background:#fff;border-radius:20px;padding:14px;box-shadow:0 3px 14px rgba(12,66,50,.08);margin-bottom:12px}
+.tpL{display:block;font-size:12px;font-weight:800;color:#35584a;margin:10px 0 0}.tpL input,.tpL select{display:block;width:100%;margin-top:4px;padding:12px;border-radius:12px;border:1.5px solid #d6e6dd;font-size:15px;background:#fff}
+.tpDrop{display:block;margin:12px 0;border:2px dashed #9cc6b3;border-radius:16px;padding:20px;text-align:center;background:#f2faf6;color:#0c4232;font-weight:700;cursor:pointer;word-break:break-word}
+.tpBtn{border:0;border-radius:13px;padding:13px 16px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#f2b632,#e3a21a);color:#3d2900;width:100%;font-size:15px}.tpBtn.s{background:#eaf3ee;color:#0c4232}.tpBtn:disabled{opacity:.6}
+.tpMsg{font-size:13px;color:#35584a;margin-top:8px}.tpMsg.bad{color:#c0392b}
+.tpChips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.tpC{padding:5px 10px;border-radius:999px;font-size:12px;font-weight:800;background:#eaf3ee;color:#0c4232}.tpC.g{background:#e0f5ea;color:#13734a}.tpC.w{background:#fff1d6;color:#8a5a00}
+.tpKey{margin-top:10px;border:1px solid #d6e6dd;border-radius:12px;padding:8px 10px}.tpKey summary{font-weight:800;font-size:13px;color:#0c4232;cursor:pointer}.tpKey textarea{width:100%;border:1.5px solid #d6e6dd;border-radius:10px;padding:9px;font:13px ui-monospace,monospace;margin:6px 0}.tpKey code{background:#eaf3ee;padding:1px 5px;border-radius:5px}
+.tpR{background:#fff;border:1px solid #d6e6dd;border-radius:14px;padding:10px;margin-bottom:8px}.tpR.fl{background:#fffaf0;border-color:#f0d9a0}.tpR.bad{border-color:#e8a29a;background:#fff6f5}
+.tpRh{display:flex;gap:9px;align-items:center}.tpN{flex:none;width:30px;height:30px;border-radius:9px;background:#0c4232;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}.tpR.fl .tpN{background:#f2b632;color:#3d2900}
+.tpEx{flex:1;font-size:13px;line-height:1.35;color:#10231b}.tpEd{border:0;background:#eaf3ee;border-radius:9px;padding:6px 8px}
+.tpFl{font-size:12px;color:#8a5a00;margin:6px 0 0}.tpKeys{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.tpKeys button{width:42px;height:38px;border:1.5px solid #d6e6dd;border-radius:11px;background:#fff;font-weight:800;color:#0c4232}.tpKeys button.on{background:#12684c;border-color:#12684c;color:#fff}
+.tpR .tpIn{margin-top:8px;padding:10px;font-size:14px}.tpEdit{margin-top:8px}.tpEdit label{display:block;font-size:12px;font-weight:800;color:#35584a;margin-bottom:6px}.tpEdit textarea,.tpEdit input{display:block;width:100%;margin-top:3px;padding:9px;border:1.5px solid #d6e6dd;border-radius:10px;font-size:14px}
+.tpBar{display:flex;gap:8px;margin:12px 0}.tpDone{background:#e8f7ee;border-radius:18px;padding:16px;text-align:center}.tpCode{font-size:34px;font-weight:900;letter-spacing:2px;color:#0c4232;margin:6px 0}
