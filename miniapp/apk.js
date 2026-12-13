@@ -24,6 +24,7 @@
   function lsSet(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   var q = new URLSearchParams(location.search);
   var base = (q.get('api') || window.MINIAPP_API_BASE || ls(KA) || '').replace(/\/$/, '');
+  if (base) { try { base = new URL(base).origin; } catch (e) { base = ''; try { localStorage.removeItem(KA); } catch (e2) {} } }   // v156: faqat domen (noto'g'ri ?api= qiymatidan himoya)
   if (base) lsSet(KA, base);
   function tok() { return ls(K) || ''; }
   function prof() { try { return JSON.parse(ls(KP) || 'null') || {}; } catch (e) { return {}; } }
