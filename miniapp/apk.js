@@ -72,29 +72,29 @@
     (kids || []).forEach(function (c) { e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
     return e;
   }
-  var S = { box: { position: 'fixed', left: '0', top: '0', right: '0', bottom: '0', zIndex: '99999', background: '#0c4232', overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', fontFamily: 'system-ui,Arial,sans-serif' },
+  var S = { box: { position: 'fixed', left: '0', top: '0', right: '0', bottom: '0', zIndex: '99999', background: '#0b1843', overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', fontFamily: 'system-ui,Arial,sans-serif' },
     card: { background: '#fff', borderRadius: '22px', padding: '22px 18px', width: '100%', maxWidth: '380px', boxShadow: '0 10px 40px rgba(0,0,0,.35)' },
-    inp: { width: '100%', boxSizing: 'border-box', padding: '13px 14px', margin: '6px 0', borderRadius: '12px', border: '1.5px solid #b9d6c9', fontSize: '16px' },
-    btn: { width: '100%', padding: '14px', margin: '10px 0 4px', border: '0', borderRadius: '14px', background: '#0f7a55', color: '#fff', fontSize: '16px', fontWeight: '700' } };
+    inp: { width: '100%', boxSizing: 'border-box', padding: '13px 14px', margin: '6px 0', borderRadius: '12px', border: '1.5px solid #b8c2d7', fontSize: '16px' },
+    btn: { width: '100%', padding: '14px', margin: '10px 0 4px', border: '0', borderRadius: '14px', background: '#0c297d', color: '#fff', fontSize: '16px', fontWeight: '700' } };
   var overlay = null;
   function closeAuth() { if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay); overlay = null; }
   function showAuth(msg) {
     if (overlay) { setMsg(msg); return; }
     var reg = false, onReady = function () {
-      var title = el('h2', { style: { margin: '6px 0 2px', color: '#0c4232', textAlign: 'center' } }, ['Milliy sertifikat akademiyasi']);
+      var title = el('h2', { style: { margin: '6px 0 2px', color: '#0b1843', textAlign: 'center' } }, ['Milliy sertifikat akademiyasi']);
       var sub = el('p', { style: { margin: '0 0 8px', color: '#5a6b61', textAlign: 'center', fontSize: '14px' } }, ['Admin bergan login va parol bilan kiring']);
       var code = el('input', { id: 'apkCode', placeholder: 'Admin kodi (Telegramdagi botda /app)', inputMode: 'numeric', maxLength: 6 }); Object.assign(code.style, S.inp, { display: 'none' });
       var login = el('input', { id: 'apkLogin', placeholder: 'Login', autocapitalize: 'none', autocomplete: 'username' }); Object.assign(login.style, S.inp);
       var pass = el('input', { id: 'apkPass', placeholder: 'Parol', type: 'password', autocomplete: 'current-password' }); Object.assign(pass.style, S.inp);
-      var eye = el('button', { id: 'apkEye', type: 'button', style: { background: 'none', border: '0', color: '#0f7a55', fontSize: '13px', padding: '2px 4px', width: '100%', textAlign: 'right' } }, ['👁 Parolni ko‘rsatish']);
+      var eye = el('button', { id: 'apkEye', type: 'button', style: { background: 'none', border: '0', color: '#0c297d', fontSize: '13px', padding: '2px 4px', width: '100%', textAlign: 'right' } }, ['👁 Parolni ko‘rsatish']);
       eye.addEventListener('click', function () { var show = pass.type === 'password'; pass.type = show ? 'text' : 'password'; eye.textContent = show ? '🙈 Yashirish' : '👁 Parolni ko‘rsatish'; });
       var msgEl = el('div', { id: 'apkMsg', style: { color: '#c0392b', fontSize: '14px', minHeight: '18px', margin: '4px 0' } }, [msg || '']);
       var go = el('button', { id: 'apkGo', type: 'button' }, ['Kirish']); Object.assign(go.style, S.btn);
       var hint = el('p', { id: 'apkHint', style: { color: '#5a6b61', fontSize: '13px', margin: '8px 0 2px', textAlign: 'center', lineHeight: '1.45' } }, ['Login va parolni to‘lovdan keyin admin beradi.']);
-      var contact = el('button', { id: 'apkContact', type: 'button', style: { background: 'none', border: '0', color: '#0f7a55', fontSize: '14px', width: '100%', padding: '6px', fontWeight: '600' } }, ['Admin bilan bog‘lanish']);
+      var contact = el('button', { id: 'apkContact', type: 'button', style: { background: 'none', border: '0', color: '#0c297d', fontSize: '14px', width: '100%', padding: '6px', fontWeight: '600' } }, ['Admin bilan bog‘lanish']);
       contact.addEventListener('click', function () { openExt(ADMIN_URL); });
       var payBtn = el('button', { id: 'apkPay', type: 'button', style: { background: '#f5b800', border: '0', color: '#2b1f00', fontSize: '15px', width: '100%', padding: '12px', fontWeight: '700', borderRadius: '12px', margin: '8px 0 2px' } }, ['💳 Qanday kirish mumkin?']);
-      var payBox = el('div', { id: 'apkPayBox', style: { display: 'none', background: '#f3faf6', border: '1px solid #cfe3d9', borderRadius: '12px', padding: '12px', margin: '6px 0', color: '#0c4232', fontSize: '14px', lineHeight: '1.5', textAlign: 'left' } });
+      var payBox = el('div', { id: 'apkPayBox', style: { display: 'none', background: '#f3f6fa', border: '1px solid #ced6e3', borderRadius: '12px', padding: '12px', margin: '6px 0', color: '#0b1843', fontSize: '14px', lineHeight: '1.5', textAlign: 'left' } });
       payBtn.addEventListener('click', function () {
         if (payBox.style.display === 'block') { payBox.style.display = 'none'; return; }
         payBox.style.display = 'block'; payBox.textContent = '⏳ Yuklanmoqda…';
@@ -104,9 +104,9 @@
           function line(t, bold) { var d = el('div', { style: { margin: '4px 0', fontWeight: bold ? '700' : '400', whiteSpace: 'pre-wrap' } }, [t]); payBox.appendChild(d); return d; }
           line(p.title || 'Ilovaga kirish', true); line(p.text || '');
           if (p.price) line('💰 Narx: ' + p.price, true);
-          if (p.card) { line('💳 Karta: ' + p.card + (p.owner ? ' (' + p.owner + ')' : ''), true); var cp = el('button', { type: 'button', style: { border: '0', background: '#0f7a55', color: '#fff', borderRadius: '10px', padding: '8px 12px', fontWeight: '700', margin: '4px 6px 4px 0' } }, ['📋 Karta raqamini nusxalash']); cp.addEventListener('click', function () { try { navigator.clipboard.writeText(String(p.card).replace(/\s+/g, '')).then(function () { cp.textContent = '✓ Nusxalandi'; }); } catch (e) { prompt('Nusxalang:', p.card); } }); payBox.appendChild(cp); }
+          if (p.card) { line('💳 Karta: ' + p.card + (p.owner ? ' (' + p.owner + ')' : ''), true); var cp = el('button', { type: 'button', style: { border: '0', background: '#0c297d', color: '#fff', borderRadius: '10px', padding: '8px 12px', fontWeight: '700', margin: '4px 6px 4px 0' } }, ['📋 Karta raqamini nusxalash']); cp.addEventListener('click', function () { try { navigator.clipboard.writeText(String(p.card).replace(/\s+/g, '')).then(function () { cp.textContent = '✓ Nusxalandi'; }); } catch (e) { prompt('Nusxalang:', p.card); } }); payBox.appendChild(cp); }
           if (p.contact_user) { ADMIN_URL = 'https://t.me/' + p.contact_user; var tg = el('button', { type: 'button', style: { border: '0', background: '#229ed9', color: '#fff', borderRadius: '10px', padding: '8px 12px', fontWeight: '700', margin: '4px 6px 4px 0' } }, ['✈️ Telegramda yozish']); tg.addEventListener('click', function () { openExt(ADMIN_URL); }); payBox.appendChild(tg); }
-          if (p.contact_phone) { var ph = el('button', { type: 'button', style: { border: '0', background: '#eef5f1', color: '#0c4232', borderRadius: '10px', padding: '8px 12px', fontWeight: '700', margin: '4px 0' } }, ['📞 ' + p.contact_phone]); ph.addEventListener('click', function () { openExt('tel:' + String(p.contact_phone).replace(/[^\d+]/g, '')); }); payBox.appendChild(ph); }
+          if (p.contact_phone) { var ph = el('button', { type: 'button', style: { border: '0', background: '#eef1f5', color: '#0b1843', borderRadius: '10px', padding: '8px 12px', fontWeight: '700', margin: '4px 0' } }, ['📞 ' + p.contact_phone]); ph.addEventListener('click', function () { openExt('tel:' + String(p.contact_phone).replace(/[^\d+]/g, '')); }); payBox.appendChild(ph); }
           line('Ketma-ketlik: 1) to‘lovni qiling, 2) chekni adminga yuboring, 3) admin sizga login va parol beradi.');
         }).catch(function () { payBox.textContent = 'Internetga ulanib bo‘lmadi.'; });
       });
@@ -131,9 +131,10 @@
 
   // ---------- ilova ko'rinishi (v141): bosh sahifa, menyu, profil — apkui.js ----------
   function loadUI() {
-    ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=157'; document.head.appendChild(l); });
-    var j = document.createElement('script'); j.src = 'apkui.js?v=157';
-    j.onload = function () { var x = document.createElement('script'); x.src = 'apkx.js?v=157'; x.onload = function () { var T = document.createElement('script'); T.src = 'testpro.js?v=157'; T.onload = T.onerror = function () { var L = document.createElement('script'); L.src = 'lang.js?v=157'; if (WEB) L.onload = function () { var w = document.createElement('script'); w.src = 'web.js?v=157'; document.body.appendChild(w); }; document.body.appendChild(L); }; document.body.appendChild(T); }; document.body.appendChild(x); };
+    try { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#0a2a78'); } catch (e) {}
+    ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).concat(['blue.css']).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=160'; document.head.appendChild(l); });
+    var j = document.createElement('script'); j.src = 'apkui.js?v=160';
+    j.onload = function () { var x = document.createElement('script'); x.src = 'apkx.js?v=160'; x.onload = function () { var T = document.createElement('script'); T.src = 'testpro.js?v=160'; T.onload = T.onerror = function () { var L = document.createElement('script'); L.src = 'lang.js?v=160'; if (WEB) L.onload = function () { var w = document.createElement('script'); w.src = 'web.js?v=160'; document.body.appendChild(w); }; document.body.appendChild(L); }; document.body.appendChild(T); }; document.body.appendChild(x); };
     document.body.appendChild(j);
   }
   var ADMIN_URL = 'https://t.me/Sardor_Sayfullayev777';
@@ -146,7 +147,7 @@
       var hard = u.min_code > MY_CODE, soft = !hard && u.latest_code > MY_CODE;
       if (!hard && !soft) return;
       if (soft && ls('ms_upd_seen') === String(u.latest_code)) return;
-      var box = el('div', { id: 'apkUpd', style: { position: 'fixed', left: '0', top: '0', right: '0', bottom: hard ? '0' : 'auto', zIndex: '100050', background: hard ? 'rgba(12,66,50,.97)' : '#0c4232', color: '#fff', padding: hard ? '30px 22px' : '12px 14px', display: 'flex', flexDirection: hard ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: '10px', fontFamily: 'system-ui,sans-serif' } });
+      var box = el('div', { id: 'apkUpd', style: { position: 'fixed', left: '0', top: '0', right: '0', bottom: hard ? '0' : 'auto', zIndex: '100050', background: hard ? 'rgba(11,24,67,.97)' : '#0b1843', color: '#fff', padding: hard ? '30px 22px' : '12px 14px', display: 'flex', flexDirection: hard ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: '10px', fontFamily: 'system-ui,sans-serif' } });
       var msg = el('div', { style: { fontSize: hard ? '19px' : '14px', fontWeight: '700', lineHeight: '1.4' } }, [hard ? '🔄 Yangi versiya chiqdi' + (u.latest_name ? ' (' + u.latest_name + ')' : '') + '. Davom etish uchun ilovani yangilang.' : '✨ Ilovaning yangi versiyasi bor' + (u.latest_name ? ' (' + u.latest_name + ')' : '') + '.']);
       box.appendChild(msg); if (u.notes) box.appendChild(el('div', { style: { opacity: '.85', fontSize: '14px', whiteSpace: 'pre-wrap' } }, [u.notes]));
       if (url) {

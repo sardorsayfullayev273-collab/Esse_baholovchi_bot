@@ -1,0 +1,637 @@
+/* v159: ko‘k-oltin premium mavzu (faqat ilova/veb rejimi) — avtomatik hosil qilingan */
+/* style.css */
+html.apkmode{--g1:#071441;--g2:#091d5c;--g3:#0f2e8d;--mint:#e3e8f1;--ink:#0c132c;--mut:#5e677b;--line:#dbe0e9;--bg:#f3f5f8}
+html.apkmode .brand p{color:#ced6ea}
+html.apkmode .hero{background:radial-gradient(circle at 85% 20%,#0c2f8d 0,transparent 55%),linear-gradient(170deg,var(--g1),var(--g2))}
+html.apkmode .hero span{color:#bec8e4}
+html.apkmode .hero p{color:#e4e8f5}
+html.apkmode .grid button,html.apkmode .cards button{box-shadow:0 6px 18px #05154112}
+html.apkmode input:focus,html.apkmode textarea:focus{box-shadow:0 0 0 4px #0f2e8d14}
+html.apkmode .field{color:#555d71}
+html.apkmode .suggestions{box-shadow:0 12px 28px #05154122}
+html.apkmode .suggestion{border-bottom:1px solid #edeef3}
+html.apkmode .word{box-shadow:0 4px 12px #0515410d}
+html.apkmode .listbtn{box-shadow:0 5px 14px #05154110}
+html.apkmode .primaryAction{box-shadow:0 8px 18px #091d5c33}
+html.apkmode .theory-card{box-shadow:0 4px 12px #0515410d}
+html.apkmode .theory-card p{color:#434a5b}
+html.apkmode .stat small{color:#ced6ea}
+html.apkmode .qcard{box-shadow:0 6px 16px #05154110}
+html.apkmode .nav{box-shadow:0 -8px 24px #030d2933}
+html.apkmode .nav button{color:#b4bed9}
+html.apkmode .bar{background:#dce0eb}
+html.apkmode .grid .authorBtn{background:linear-gradient(135deg,#071441,#09246c)}
+html.apkmode .grid .authorBtn small{color:#d8ddeb}
+html.apkmode .aHero{background:radial-gradient(circle at 80% 0%,#153ba355,transparent 55%),radial-gradient(circle at 10% 100%,#c9a24a40,transparent 50%),linear-gradient(160deg,#020c27,#05194f 60%,#041237);box-shadow:0 18px 40px #020c2755}
+html.apkmode .aAvatar{background:linear-gradient(160deg,#081e5c,#020a20)}
+html.apkmode .aLead{color:#d7dcea}
+html.apkmode .aStats div{box-shadow:0 6px 16px #05154112}
+html.apkmode .aCards button{box-shadow:0 8px 20px #05154114}
+html.apkmode .aCards b{background:linear-gradient(145deg,#0f2e8d,#071441)}
+html.apkmode .gazalBanner{background:radial-gradient(circle at 95% 0,#e0a00066 0,transparent 50%),linear-gradient(135deg,#0f2e8d,#071441);box-shadow:0 10px 22px #05154133}
+html.apkmode .gazalBanner small{color:#d5dcf0}
+html.apkmode .gHero{background:radial-gradient(circle at 88% 12%,#f5b30155 0,transparent 50%),linear-gradient(165deg,#091d5c,#071441)}
+html.apkmode .gHero p{color:#e4e8f4}
+html.apkmode .gBox{box-shadow:0 6px 16px #05154110}
+html.apkmode .hero .heroAuthor{color:#ced6eb}
+html.apkmode .bCard{box-shadow:0 6px 14px #05154112}
+html.apkmode .bViewer{background:#0c0e14f2}
+html.apkmode .bvHint{color:#ced6eb}
+html.apkmode .refCard{background:radial-gradient(circle at 95% 0,#e0a00055 0,transparent 50%),linear-gradient(135deg,#0f2e8d,#071441);box-shadow:0 10px 22px #05154133}
+html.apkmode .refHead small{color:#d5dcf0}
+html.apkmode .refStats{color:#e9edf6}
+html.apkmode .skBtns button{background:#f3f5fb}
+html.apkmode .topRow{background:#f3f5fb}
+html.apkmode .topRow.me{background:#e5e9f6;border:1px solid #9eadd6}
+html.apkmode .pStats small{color:#5c657b}
+html.apkmode .modalBox .linkTxt{color:#5c657b}
+html.apkmode .verBar{color:#8990a2}
+html.apkmode .streakHero{background:radial-gradient(circle at 92% 0,#f6b73c55 0,transparent 48%),radial-gradient(circle at 0 100%,#0c2f8d55 0,transparent 55%),linear-gradient(150deg,#081a4c,#071441);box-shadow:0 12px 26px #05154140}
+html.apkmode .shNum span{color:#d5dcf0}
+html.apkmode .shBest{color:#bec8e4}
+html.apkmode .shDay span{color:#bec8e4}
+html.apkmode .shGoal small{color:#d5dcf0}
+html.apkmode .shLead p{color:#bec8e4}
+html.apkmode .bBadges{color:#5e677b}
+html.apkmode .bqNote{background:#f3f5fb}
+html.apkmode .bqOk{border-color:#4a65b1}
+html.apkmode .bpTab{box-shadow:0 6px 16px #05154110}
+html.apkmode .bpTab small{color:#5e677b}
+html.apkmode .bpFlash{background:#e3e8f6;border-color:#4a65b1}
+html.apkmode .pHero{background:linear-gradient(150deg,#06143c,#08236c 60%,#b8923c)!important}
+html.apkmode .slStage{background:#0a1020}
+html.apkmode .slThumb{background:#e8eaf1}
+html.apkmode .bpLink{color:#09246d}
+html.apkmode .bFree{background:#07277d}
+html.apkmode .bGen{box-shadow:0 6px 14px #05154112}
+html.apkmode .gamesTile{background:linear-gradient(135deg,#0f2e8d,#1039a7)!important}
+html.apkmode .gmDaily{box-shadow:0 6px 14px #05154112}
+html.apkmode .gmTile{box-shadow:0 6px 14px #05154112}
+html.apkmode .gmQ{box-shadow:0 6px 14px #05154112}
+html.apkmode .gazalLibTile{background:linear-gradient(150deg,#fff,#e6eaf6)!important;border-color:#4a65b1!important}
+html.apkmode .gmProf{background:linear-gradient(135deg,#09246d,#0e308d);box-shadow:0 6px 14px #05154122}
+html.apkmode .gmDtm,html.apkmode .gmDuelB{box-shadow:0 8px 18px #05154122}
+html.apkmode .gmDtm{background:linear-gradient(135deg,#184edd,#1b3a8d)}
+html.apkmode .gmCat em.hi{color:#173ca0}
+html.apkmode .gmSect{background:#e8eeff;color:#1b3a8d}
+html.apkmode .gmBrk u.hi{background:#173ca0}
+html.apkmode .gmInv{background:radial-gradient(circle at 96% 0,#e0a00055 0,transparent 55%),linear-gradient(135deg,#0f2e8d,#071441);box-shadow:0 8px 18px #0515412e}
+html.apkmode .gmInvTx small{color:#d5dcf0}
+html.apkmode .gmInvSteps i{color:#d5dcf0}
+html.apkmode .gmHint{color:#d5dcf0}
+html.apkmode .gmInvPend{color:#d5dcf0}
+html.apkmode .gmChipsRow .gmChip{background:#e3e8f1}
+html.apkmode .expBanner{background:#f1f3fa}
+html.apkmode .expHot{background:#f6f7fc}
+html.apkmode .expHave{background:#eef2ff;border:1px solid #b7c9f7}
+html.apkmode .gmRow{box-shadow:0 2px 8px rgba(19,34,61,.05)}
+html.apkmode .gmRn{background:#eaedf6}
+html.apkmode .gmRp{--rc:#c9ccd3;background:conic-gradient(var(--rc) calc(var(--p)*1%),#e8e9ee 0)}
+html.apkmode .gmRp.hi{--rc:#173ca0}
+html.apkmode .gmRp.new{background:#eeeff2}
+html.apkmode .tHero{background:linear-gradient(135deg,#092470,#0c2f8d)}
+html.apkmode .tPlan{border:2px solid #0f2e8d}
+html.apkmode .tPlan small{color:#5c657b}
+html.apkmode .tBadge{background:#e3e7f4;color:#092470}
+html.apkmode .tPro{background:#e9edf6;color:#091f5c}
+html.apkmode .tPerk small{color:#5c657b}
+html.apkmode .tTabs button.on{background:#092470;border-color:#092470}
+html.apkmode .pBtns .tMain{background:#092470;border-color:#092470}
+html.apkmode .tBar{background:#eeeff3}
+html.apkmode .tHist i{background:#092470}
+html.apkmode .tHist small{color:#5c657b}
+html.apkmode .tTable em,html.apkmode .tPeople em{color:#5c657b}
+html.apkmode .tPeople span{color:#5c657b}
+html.apkmode .teacherTile{background:linear-gradient(135deg,#092470,#0f3089)!important}
+html.apkmode .teacherTile small{color:#d8dff0!important}
+html.apkmode .expProof{background:linear-gradient(135deg,#092470,#0c2f8d)}
+html.apkmode{--sh1:0 1px 2px #05154110,0 6px 16px #05154110;--sh2:0 10px 28px #0515411f}
+html.apkmode body{background:radial-gradient(120% 60% at 50% 0,#e3e7f1 0,var(--bg) 60%) fixed}
+html.apkmode header{box-shadow:0 8px 24px #03113933}
+html.apkmode .hero{box-shadow:0 12px 28px #03113930}
+html.apkmode .grid button:hover,html.apkmode .cards button:hover{border-color:#bec7dd}
+html.apkmode .grid button b{box-shadow:0 6px 14px #091d5c40,inset 0 1px 0 #ffffff40}
+html.apkmode .grid .gamesTile{background:linear-gradient(135deg,#08287d,#163fac)!important;border-color:#163fac!important}
+html.apkmode .grid .gamesTile small{color:#d5def8!important}
+html.apkmode .primaryAction{box-shadow:0 10px 22px #091d5c38}
+html.apkmode .tabs{background:#e6e9f0}
+html.apkmode .tabs button.on{box-shadow:0 4px 10px #091d5c33}
+html.apkmode :focus-visible{outline:3px solid #0f2e8d55}
+html.apkmode.dk{--bg:#0c132c;--ink:#e6e9f1;--mut:#9299a9;--line:#212838;--mint:#131825}
+html.apkmode.dk body{background:#0c132c}
+html.apkmode.dk header,html.apkmode.dk .hero{--g1:#071441}
+html.apkmode.dk .page h2,html.apkmode.dk .result h3,html.apkmode.dk .word strong{color:#becbef}
+html.apkmode.dk .grid button,html.apkmode.dk .cards button,html.apkmode.dk .word,html.apkmode.dk .listbtn,html.apkmode.dk .back,html.apkmode.dk .bpTab,html.apkmode.dk .tabs button:not(.on),html.apkmode.dk input,html.apkmode.dk textarea,html.apkmode.dk select{background:#0e162b}
+html.apkmode.dk .bpTab{background:linear-gradient(160deg,#151926,#101420)}
+html.apkmode.dk .grid .authorBtn{background:linear-gradient(135deg,#071441,#09246c)}
+html.apkmode.dk .tabs{background:#0f131c}
+html.apkmode.dk .back,html.apkmode.dk .bpTab span,html.apkmode.dk .listbtn b,html.apkmode.dk .tabs button{color:#9db0e2}
+html.apkmode.dk .verBar{color:#6b748b}
+html.apkmode{--mint:#eef3f5;--dock:#091d5c}
+html.apkmode.dk body{background:#0c132c}
+html.apkmode .nav{box-shadow:0 14px 32px #030d2955}
+html.apkmode .nav button{color:#8e9cc0}
+html.apkmode.dk .nav .navMock em{border-color:#0c132c}
+html.apkmode .pgHead{background:radial-gradient(circle at 90% 10%,#f5b30133,transparent 50%),#091d5c}
+html.apkmode .pgHead p{color:#ced6ea}
+html.apkmode .mkHero{background:radial-gradient(circle at 92% 0,#f5b30133,transparent 50%),#091d5c}
+html.apkmode .mkCd small{color:#ced6ea}
+html.apkmode .mkPeople{color:#e3e8f1}
+html.apkmode .mkNote{color:#e3e8f1}
+html.apkmode .pfCard{background:#091d5c}
+html.apkmode .pfCard small{color:#ced6ea}
+html.apkmode.dk .mkRow,html.apkmode.dk .mkAdm button,html.apkmode.dk .mkEmpty{background:#0e162b}
+html.apkmode.dk .mkH3{color:#9db0e2}
+html.apkmode.dk .mkPay{background:#0e162b}
+html.apkmode,html.apkmode body{background:#f3f5f8;color:#0c132c}
+html.apkmode{--g1:#071441;--g2:#091d5c;--g3:#0f2e8d;--bg:#f3f5f8;--ink:#0c132c;--mut:#5e677b;--line:#dbe0e9;--mint:#e3e8f1;--sh1:0 1px 3px #091d5c12,0 6px 16px #091d5c10;--sh2:0 10px 28px #091d5c26}
+html.apkmode,html.apkmode body{background:#f3f5f8;color:#0c132c}
+html.apkmode body{background:#f3f5f8}
+html.apkmode header{color:#0c132c}
+html.apkmode header .brand h1{color:#0c132c}
+html.apkmode header .brand p{color:#5e677b}
+html.apkmode header .mark{background:#091d5c;box-shadow:0 4px 10px #091d5c40}
+html.apkmode .topStreak{border:1px solid #dbe0e9}
+html.apkmode .nav{border:1px solid #e0e5ec;box-shadow:0 10px 28px #091d5c33}
+html.apkmode .nav button{color:#858ea1}
+html.apkmode .nav button.on{color:#091d5c}
+html.apkmode .nav button.on::before{background:#091d5c}
+html.apkmode .nav .navMock{color:#091d5c}
+html.apkmode .nav .navMock em{border-color:#f3f5f8}
+html.apkmode .hmCard{background:linear-gradient(150deg,#091d5c,#0f2e8d);box-shadow:0 12px 28px #091d5c45}
+html.apkmode .hmPpl{color:#ccd9ef}
+html.apkmode .hmCard p{color:#ccd9ef}
+html.apkmode .hmCd small{color:#ccd9ef}
+html.apkmode .pgHead,html.apkmode .mkHero,html.apkmode .pfCard{background:linear-gradient(150deg,#091d5c,#0f2e8d)!important;box-shadow:0 12px 28px #091d5c40}
+html.apkmode .grid button{border:1px solid #e0e5ec}
+html.apkmode .grid button b{background:linear-gradient(145deg,#0f2e8d,#091d5c)}
+html.apkmode .grpLabel{color:#091d5c}
+html.apkmode .mkH3{color:#091d5c}
+html.apkmode .primaryAction{background:linear-gradient(135deg,#0f2e8d,#091d5c)}
+html.apkmode .mkRow button{background:#091d5c}
+html.apkmode .tabs{background:#e3e8f1}
+html.apkmode .tabs button.on{background:#091d5c}
+html.apkmode .grid .gazalLibTile b{background:linear-gradient(145deg,#0f2e8d,#091d5c)}
+html.apkmode .mqH{color:#091d5c}
+html.apkmode .mqTile{box-shadow:0 6px 16px #091d5c22;color:#131d3c}
+html.apkmode .mqTile strong{color:#0f1627}
+html.apkmode .mqTile small{color:#3a445b}
+html.apkmode .mqT1{background:linear-gradient(145deg,#d8e0f1,#becbe7)}
+html.apkmode .mqT1 b svg{stroke:#09226d}
+html.apkmode .mkPromo button{background:#091d5c}
+html.apkmode .mkMy{border:1px solid #091d5c;color:#091d5c}
+html.apkmode .mkUp{color:#1c408d}
+html.apkmode .gmRkX{background:#eef0f2}
+html.apkmode .gmRkItem{background:#f3f4f6}
+html.apkmode .gmRkBadge{background:#e2e5e8}
+html.apkmode .gmRkItem.now{background:linear-gradient(135deg,#09246d,#0e308d);box-shadow:0 6px 14px #05154133}
+html.apkmode .esH{background:#091d5c;box-shadow:0 6px 16px #091d5c33}
+html.apkmode .hmCard{box-shadow:0 6px 16px #091d5c33}
+html.apkmode .hmCard h3 small{color:#ccd9ef}
+html.apkmode .hmMini span{color:#ccd9ef}
+html.apkmode .esSale{background:#091d5c;box-shadow:0 10px 24px #091d5c40}
+html.apkmode .esSale p{color:#ccd9ef}
+html.apkmode .esSale small{color:#ccd9ef}
+html.apkmode .esPrice s{color:#9bacce}
+html.apkmode .esSale.esOk{background:#e1e6f5;color:#0a183e}
+html.apkmode .esSale.esOk small{color:#344367}
+html.apkmode .teacherRow{border:0.5px solid #ced6e3;color:#0a183e}
+html.apkmode .teacherRow small{color:#5a657b}
+html.apkmode .hbSub.on{background:#e1e6f5;color:#091d5c}
+html.apkmode .hbMini{border:0.5px solid #ced6e3;color:#0a183e}
+html.apkmode .hbRow{border:0.5px solid #ced6e3;color:#0a183e}
+html.apkmode .hbRow i{background:#e1e6f5}
+html.apkmode .hbRow span small{color:#5a657b}
+html.apkmode .hbRow u{color:#99a4b6}
+html.apkmode .esBuy:disabled{background:#d9dde4;color:#5a657b}
+html.apkmode .esSale.bundle{background:#0a183e}
+html.apkmode .mkRegEd small{color:#5a657b}
+html.apkmode .mkRegEd input{border:1px solid #ced6e3}
+html.apkmode .mkEsT th{color:#5a657b;border-bottom:1px solid #d5dce6}
+html.apkmode .mkEsT td{border-bottom:1px solid #eaedf2}
+html.apkmode .mkEsT small{color:#79859b}
+html.apkmode .akC{color:#153264}
+html.apkmode .teTx,html.apkmode .teIn{border:1px solid var(--line,#d2d9e5)}
+html.apkmode .teKey{border:1.5px solid var(--line,#d2d9e5)}
+html.apkmode .teKey.on{background:#091d5c;border-color:#091d5c}
+html.apkmode .esK{box-shadow:0 8px 20px #05154114}
+html.apkmode .esKTop{background:radial-gradient(circle at 90% 8%,#f5b30155 0,transparent 50%),linear-gradient(160deg,#091d5c,#06143c)}
+html.apkmode .esKChips span{color:#e4e8f4}
+html.apkmode .esKBuy{background:#08194c}
+html.apkmode .esKNum s{color:#9bacce}
+html.apkmode .esKBuy small{color:#ccd9ef}
+html.apkmode .esKOk{background:#e1e6f5;color:#0a183e}
+html.apkmode .esKOk small{color:#344367}
+html.apkmode .esKLead{color:#ccd9ef}
+html.apkmode .esKBuy{background:#08194c}
+html.apkmode .esKSub{color:#616b7e}
+html.apkmode .esKRow strong{color:#131b31}
+html.apkmode .esKRow small{color:#616b7e}
+html.apkmode .esKRow i.v{background:#d5deef}
+html.apkmode .esKSteps strong{color:#131b31}
+html.apkmode .esKSteps small{color:#616b7e}
+html.apkmode .esKSafe{background:#e1e6f5;color:#0a183e}
+html.apkmode .esKSafe small{color:#344367}
+html.apkmode .esKAdm{background:#f6f7f8}
+html.apkmode .esKAdm summary{color:#616b7e}
+html.apkmode .scTop{background:linear-gradient(135deg,#091d5c,#122b72)}
+html.apkmode .scLead{color:#ccd9ef}
+html.apkmode .scSub{color:#616b7e}
+html.apkmode .scBig{color:#091d5c}
+html.apkmode .scChip.open{background:#d5e2f6;color:#091d5c}
+html.apkmode .scRows>div{border-bottom:1px solid #e6eaef}
+html.apkmode .scRows span{color:#616b7e}
+html.apkmode .scRows b{color:#131b31}
+html.apkmode .scLink{color:#091d5c}
+html.apkmode .scTg{border-bottom:1px solid #e6eaef;color:#131b31}
+html.apkmode .scTg i{background:#c7cdd6}
+html.apkmode .scTg.on i{background:#091d5c}
+html.apkmode .scAll{background:#f1f4f7;color:#091d5c}
+html.apkmode .scLvBig{color:#091d5c}
+html.apkmode .scAdm{color:#131b31;background:#eef2f7}
+html.apkmode .scLv>div{background:#f1f4f7}
+html.apkmode .scLv b{color:#091d5c}
+html.apkmode .scLv span{color:#616b7e}
+html.apkmode .scList{color:#131b31}
+/* hub.css */
+html.apkmode .hbTop span{color:#bec8e4}
+html.apkmode .hbStreak small{color:#d7def0}
+html.apkmode .hbTask.hint .hbChk{border-color:#b8c1d0}
+html.apkmode .hbGo{box-shadow:0 8px 18px #091d5c40}
+html.apkmode .hbCta{border:1px dashed #b8c1d0}
+html.apkmode .hbShare{border:1px dashed #b8c1d0}
+html.apkmode .eqCard{box-shadow:0 2px 8px #091d5c12}
+html.apkmode .eqBadge{background:#eeeff2}
+html.apkmode .eqBadge.published{background:#d7e1f4}
+html.apkmode .eqTabs button{background:#eeeff2}
+html.apkmode .eqOpt.mine{background:#e9eef7}
+/* attest.css */
+html.apkmode .atBtn.sec{background:#eef0f3}
+html.apkmode .atBtn.blue{background:#5647e0}
+html.apkmode .atPre{background:#f6f7fa}
+html.apkmode .atProg{background:#dbe0e9}
+html.apkmode .atOpt b{background:#eef0f3}
+html.apkmode .atLbl{color:#3a2bda}
+html.apkmode .atSecT{color:#3a3f4a}
+/* ms.css */
+html.apkmode .msSpin{border:4px solid #dbe0e9}
+html.apkmode .msSecs>div,html.apkmode .msCrit>div{border-bottom:1px solid #eef0f3}
+html.apkmode .akT{box-shadow:0 4px 12px #0515410a}
+html.apkmode #msBg{background:#051039}
+html.apkmode #msBg .mbTint{background:linear-gradient(180deg,#081c5caa,#040e2fdd 78%)}
+html.apkmode body.msBgOn #nationalExam #nationalProgress{color:#eaeef6}
+html.apkmode body.msBgOn header .brand p{color:#d2dbed}
+html.apkmode #msIntro{background:radial-gradient(circle at 50% 38%,#0b2472,#030b26)}
+/* theme5d.css */
+html.apkmode{--bg:#eaeef5;--mint:#dfe5f1;--line:#d2d9e5;--edge:#bec8d9;--edgeD:#031345}
+html.apkmode body{background:#eaeef5!important}
+html.apkmode body .hbCard,html.apkmode body .grid button,html.apkmode body .cards button,html.apkmode body .teacherRow,html.apkmode body .listbtn,html.apkmode body .bpTab,html.apkmode body .expCard,html.apkmode body .theory-card,html.apkmode body .qcard,html.apkmode body .gmTile,html.apkmode body .gmRow,html.apkmode body .mkRow,html.apkmode body .eqCard,html.apkmode body .payCard,html.apkmode body .hbPromo,html.apkmode body .tPlan,html.apkmode body .gBox,html.apkmode body .bCard,html.apkmode body .errorCard,html.apkmode body .hmCard.card{box-shadow:0 5px 0 var(--edge),0 14px 20px -12px #091d5c45!important}
+html.apkmode body .hbGo,html.apkmode body .primaryAction,html.apkmode body .testOptions button,html.apkmode body .expProof,html.apkmode body .gmProf{box-shadow:0 6px 0 var(--edgeD),0 14px 22px -10px #03134590!important}
+html.apkmode body header{box-shadow:0 6px 0 #040f39,0 16px 22px -12px #040f39a0}
+html.apkmode body #home .hero.hbHero,html.apkmode body .hero{box-shadow:0 5px 0 #041445,0 14px 20px -10px #04144590}
+html.apkmode body .nav{box-shadow:0 5px 0 #030d2d,0 16px 26px -10px #030d2d}
+html.apkmode body .hbRing circle:last-of-type{filter:drop-shadow(0 0 5px #1541c699)}
+/* alifbo.css */
+html.apkmode #alifbo textarea{border:2px solid var(--line,#d2d9e5);color:var(--ink,#0c132c)}
+html.apkmode #alifbo textarea:focus{border-color:#0f2e8d;box-shadow:0 0 0 4px #0f2e8d22}
+html.apkmode #alifbo #alfOut{background:#f1f4f9}
+html.apkmode .alfSeg button{border:2px solid var(--line,#d2d9e5);color:#091d5c;box-shadow:0 3px 0 #bec8d9}
+html.apkmode .alfSeg button.on{background:#0f2e8d;border-color:#0f2e8d;box-shadow:0 3px 0 #031345}
+html.apkmode .alfLbl small{color:#5e677b}
+html.apkmode .alfRow button{border:2px solid var(--line,#d2d9e5);color:#091d5c;box-shadow:0 3px 0 #bec8d9}
+html.apkmode .alfRow button.pri{background:linear-gradient(135deg,#1234a7,#091d5c);border-color:#091d5c;box-shadow:0 4px 0 #031345}
+html.apkmode .alfMap div{border:2px solid var(--line,#d2d9e5);box-shadow:0 3px 0 #bec8d9;color:#5e677b}
+html.apkmode .alfMap b{color:#091d5c}
+html.apkmode .alfNote{color:#5e677b}
+/* akad.css */
+html.apkmode #akad .akHero{box-shadow:var(--sh2,0 10px 28px #0515411f)}
+html.apkmode #akad .akBar{background:#091d5c}
+html.apkmode #akad .akBar i{background:#1541c6}
+html.apkmode #akad .akCard{box-shadow:0 4px 12px #0515410d}
+html.apkmode #akad .akOpt{border:1.5px solid #b8c2d7}
+html.apkmode #akad textarea{border:1.5px solid #b8c2d7}
+html.apkmode #akad .akTab{border:1.5px solid #b8c2d7}
+html.apkmode #akad .akInp,html.apkmode #akad select.akInp{border:1.5px solid #b8c2d7}
+html.apkmode #akad .akInp:disabled{background:#eef1f5}
+html.apkmode #akad .akItem{box-shadow:0 3px 10px #0515410a}
+html.apkmode #akad .akBtn{border:1.5px solid #0f2e8d}
+html.apkmode .akEx summary{color:#0d225e}
+html.apkmode .akExItem{background:#f4f7fa;border:1px solid #d7dee8}
+html.apkmode .akExT{color:#0c132c}
+html.apkmode #akad .gzQ{border:1px solid var(--line,#d7dee8)}
+html.apkmode #akad .gzBox{background:#f6f8fa;border:1px solid #d7dee8}
+html.apkmode #akad .gzH{color:#0d225e}
+html.apkmode #akad .gzB{color:#0c132c}
+html.apkmode #akad .gzN{color:#0d225e}
+html.apkmode #akad .gzL{color:#3f4857;border-top:1px dashed #cfd6e0}
+html.apkmode #akad .gzQt{color:#0c132c}
+/* guide.css */
+html.apkmode .gdBox{border:1px solid #d8dee6;background:#f4f7fa}
+html.apkmode .gdHead{color:#0d225e}
+html.apkmode .gdTag{color:#141b26}
+html.apkmode .gdPts li{border-top:1px solid #dbe1e8;color:#1d222b}
+html.apkmode .gdNext{background:linear-gradient(135deg,#0d225e,#112f83)}
+html.apkmode .gdNext button{color:#0d225e}
+html.apkmode .gdCourse b{color:#141b26}
+html.apkmode .gdCourse button.go{background:#0d225e}
+html.apkmode .gdCard h4{color:#141b26}
+html.apkmode .gdChips i{background:#e4e9f0;color:#0d225e}
+html.apkmode .gdCta{background:#0d225e}
+html.apkmode .gdDiag button{border:1px solid #0d225e;color:#0d225e}
+html.apkmode .gdBtn{border:1.5px solid #0d225e;color:#0d225e}
+html.apkmode .gdHole{box-shadow:0 0 0 100vmax rgba(8,12,20,.66)}
+html.apkmode .gdTip{color:#141b26}
+html.apkmode .gdTip small{color:#0d225e}
+html.apkmode .gdTip p{color:#3a414b}
+html.apkmode .gdTip .nx{background:#0d225e}
+/* results.css */
+html.apkmode .rsBadge.soft{background:#dee6f3}
+html.apkmode .rsOk{color:#173ca0}
+html.apkmode .rsGain{background:#dee6f3}
+/* vd.css */
+html.apkmode .vdCard.vdOk{border-color:#173ca0;background:#f0f4fb}
+html.apkmode .vdOkBox{background:#dee6f3;color:#122d72}
+html.apkmode .vdBar{background:#e9edef}
+html.apkmode .vdBar i{background:linear-gradient(90deg,#173ca0,#f5b301)}
+html.apkmode .vdChip.new{background:#eef1f2}
+html.apkmode .vdOpt i{background:#eef1f2}
+html.apkmode .vdSent{background:#f6f7f8}
+html.apkmode .vdMeta code,html.apkmode .vdCred code{background:#eef1f2}
+html.apkmode .vdQ{background:#fafbfc}
+html.apkmode #vdToast{background:#1d222b}
+html.apkmode .vdPass{background:#f6f8fa;border:1px solid #d7dee8}
+html.apkmode .vdPassH{color:#0d225e}
+html.apkmode .vdPassT{color:#0c132c}
+html.apkmode .vdPassG{color:#3f4857;border-top:1px dashed #cfd6e0}
+/* qz.css */
+html.apkmode body main#games,html.apkmode body main#gamePlay{background:radial-gradient(120% 45% at 92% -4%,rgba(245,179,1,.22),transparent 55%),radial-gradient(90% 40% at -12% 100%,rgba(41,80,194,.20),transparent 60%),linear-gradient(170deg,#050d29 0%,#08184c 100%)!important}
+html.apkmode body #games .primaryAction,html.apkmode body #gamePlay .primaryAction{color:#050d29!important}
+html.apkmode body #games .gmDtm>b,html.apkmode body #gamePlay .gmDtm>b,html.apkmode body #games .gmDuelB>b,html.apkmode body #gamePlay .gmDuelB>b{color:#050d29}
+html.apkmode body #games .gmRi,html.apkmode body #gamePlay .gmRi{color:#050d29}
+html.apkmode body #games .gmRp::before,html.apkmode body #gamePlay .gmRp::before{background:#08184c!important}
+html.apkmode body #games .gmInvBtn,html.apkmode body #gamePlay .gmInvBtn{color:#050d29!important}
+html.apkmode body #games .gmInvPrim,html.apkmode body #gamePlay .gmInvPrim{color:#050d29!important}
+html.apkmode .qzAv span{background:#050d29}
+html.apkmode .qzCta{color:#050d29}
+html.apkmode .qzOk{color:#5b8bf4}
+html.apkmode .qzGet{color:#050d29}
+html.apkmode .qzLL i{color:#050d29}
+html.apkmode .qzLL.on{border-color:#5b8bf4;box-shadow:0 0 14px rgba(56,108,224,.4)}
+html.apkmode .qzLive{color:#050d29;background:#5b8bf4;box-shadow:0 0 10px rgba(56,108,224,.7)}
+html.apkmode .qzMode{color:#050d29}
+html.apkmode .qzMode.m1{background:linear-gradient(145deg,#8da6eb,#2950c2)}
+html.apkmode .qzMode.m3{background:linear-gradient(145deg,#d5dff6,#7d98d8)}
+html.apkmode .qzAv.rival{background:conic-gradient(from 200deg,#c8d4f3,#2950c2,#09206c,#c8d4f3)}
+html.apkmode .qzBadge.on{background:#5b8bf4;color:#050d29;box-shadow:0 0 10px rgba(56,108,224,.6)}
+html.apkmode body #games .quG.g2{--ac:rgba(91,139,244,.5)}
+html.apkmode body #games .quBtn{color:#050d29}
+html.apkmode .mqHero{background:radial-gradient(circle at 100% 0,rgba(245,179,1,.28),transparent 48%),linear-gradient(150deg,#091640,#0d246c);box-shadow:0 12px 26px rgba(9,29,92,.28)}
+html.apkmode .mqhTx small{color:#ced6ea}
+html.apkmode .mqhGo{color:#050d29}
+/* rp.css */
+html.apkmode .rpP{background:linear-gradient(180deg,#fff,#f1f4f7);border:1px solid #dbe1e8;box-shadow:0 8px 18px rgba(9,29,92,.1)}
+html.apkmode .rpP.me{outline:2.5px solid #091d5c}
+html.apkmode .rpNm{color:#0c132c}
+html.apkmode .rpNm em,html.apkmode .rpMid em{background:#091d5c}
+html.apkmode .rpSc{color:#091d5c}
+html.apkmode .rpSc small{color:#6a7386}
+html.apkmode .rpR{border:1px solid #e1e5eb}
+html.apkmode .rpRk{color:#6a7386}
+html.apkmode .rpMid b{color:#0c132c}
+html.apkmode .rpBar{background:#e6eaef}
+html.apkmode .rpSc2{color:#091d5c}
+html.apkmode .rpGap{color:#8992a4}
+html.apkmode .rpOpt{border:1px solid #dbe1e8;box-shadow:0 4px 14px rgba(9,29,92,.07)}
+html.apkmode .rpOpt>b{color:#0c132c}
+html.apkmode .rpOpt p{color:#4a5364}
+html.apkmode.dk .rpP,html.apkmode.dk .rpR,html.apkmode.dk .rpOpt{background:#161a23;border-color:#272d38}
+html.apkmode.dk .rpP.p2{background:linear-gradient(180deg,#1f222a,#272a32)}
+html.apkmode.dk .rpNm,html.apkmode.dk .rpMid b,html.apkmode.dk .rpOpt>b{color:#eaedf3}
+html.apkmode.dk .rpSc,html.apkmode.dk .rpSc2{color:#7d9fe5}
+html.apkmode.dk .rpOpt p{color:#a8b1c0}
+html.apkmode.dk .rpBar{background:#272d38}
+/* cls.css */
+html.apkmode .clMain{box-shadow:0 6px 18px #05154110}
+html.apkmode .clMain button.on{box-shadow:0 6px 14px #091d5c40}
+html.apkmode .clHero{box-shadow:0 14px 28px #07144138}
+html.apkmode .clHero p{color:#e4e9f4}
+html.apkmode .clMets>div{box-shadow:0 6px 16px #0515410d}
+html.apkmode .clList{box-shadow:0 6px 16px #0515410d}
+html.apkmode .clRowT{border-bottom:1px solid #eef0f3}
+html.apkmode .clClass{box-shadow:0 8px 20px #05154110}
+html.apkmode .clBox{box-shadow:0 6px 16px #0515410d}
+html.apkmode .clBox .pri,html.apkmode .clLogin .pri,html.apkmode button.pri{box-shadow:0 8px 16px #091d5c33}
+html.apkmode .clCard{box-shadow:0 6px 14px #0515410d}
+html.apkmode .clTabs button.on{box-shadow:0 6px 12px #091d5c30}
+html.apkmode .clStu{box-shadow:0 4px 12px #0515410a}
+html.apkmode .clAct{border-top:1px solid #eef0f3}
+html.apkmode .clB{background:#f0f1f3}
+html.apkmode .clBar{background:#e8ebf0}
+html.apkmode .clTog.on{background:#dee6f3}
+html.apkmode .clTr{border-bottom:1px solid #eef0f3}
+html.apkmode .clWb{background:#eef0f3}
+html.apkmode .clLine{border-bottom:1px solid #eef0f3}
+html.apkmode .clSk i{background:linear-gradient(90deg,#e8ebf0,#f6f7fa,#e8ebf0)}
+/* apkui.css */
+.apkmode .apkPf button{border:1px solid #ced6e3;color:#0b1843}
+html.apkmode #apkUsers .auCard{border:1px solid #ced6e3}
+html.apkmode #apkUsers input{border:1.5px solid #b8c2d7}
+html.apkmode #apkUsers .auGo{background:#0c297d}
+html.apkmode #apkUsers .auRes{background:#eef2f8;border:1px dashed #0c297d}
+html.apkmode #apkUsers .auRes button{background:#0c297d}
+html.apkmode #apkUsers .auItem{border-top:1px solid #e3e8ef}
+html.apkmode #apkUsers .auHead b{color:#0b1843}
+html.apkmode #apkUsers .auTag{background:#e1e7f3;color:#0c297d}
+html.apkmode #apkUsers .auAct button{border:1px solid #ced6e3;background:#f6f8fb;color:#0b1843}
+.apkmode .grid button b.apkEm{background:linear-gradient(145deg,#0f2e8d,#091d5c)}
+.apkmode .apkSub{background:#e8edf6;color:#0b1843}
+html.apkmode #apkReader .rdBar{background:#0b1843}
+html.apkmode #apkReader .rdWait{color:#ced6e3}
+.apkmode #apkResume{border:1px solid #ced6e3;background:linear-gradient(135deg,#eaeff7,#fff);color:#0b1843;box-shadow:0 2px 8px rgba(11,24,67,.08)}
+.apkmode #apkResume small{color:#0c297d}
+.apkmode #apkResume i{color:#0c297d}
+html.apkmode #expert .apkGuide{border:1px solid #ced6e3;background:linear-gradient(135deg,#eaeff7,#fff)}
+html.apkmode #expert .apkGuide b{color:#0b1843}
+html.apkmode #expert .apkGuide button{background:#0c297d}
+html.apkmode #apkReader .rdPanel{color:#0b1843}
+html.apkmode #apkReader .rdPH button{background:#eef1f5}
+html.apkmode #apkReader .rdAdd{background:#0c297d}
+html.apkmode #apkReader .rdBI button{border:1px solid #ced6e3;background:#f6f8fb;color:#0b1843}
+html.apkmode .auChips button{border:1px solid #ced6e3;color:#0b1843}
+html.apkmode .auChips button.on{background:#0c297d;border-color:#0c297d}
+/* apkx.css */
+html.apkmode .axHead h2{color:#0b1843}
+html.apkmode .axBack{background:#e5e9f2;color:#0b1843}
+html.apkmode .axHeadR .axPlus{background:#0c297d}
+html.apkmode .axSum{background:linear-gradient(135deg,#eaeff7,#fff);border:1px solid #ced6e3;color:#0b1843}
+html.apkmode .axBar{background:#dce1eb}
+html.apkmode .axBar i{background:linear-gradient(90deg,#0c297d,#2c53b6)}
+html.apkmode .axCat{color:#0c297d}
+html.apkmode .axVid{border:1px solid #d6dde8}
+html.apkmode .axTh{background:#0b1843}
+html.apkmode .axOk{background:#0c297d}
+html.apkmode .axVi b{color:#0b1843}
+html.apkmode .axAdm button{border:1px solid #ced6e3;background:#f6f8fb}
+html.apkmode .axPT{color:#0b1843}
+html.apkmode .axDesc{color:#333a45}
+html.apkmode .axPlNav button{border:1px solid #ced6e3;color:#0b1843}
+html.apkmode .axMark{background:#e5e9f2;color:#0b1843}
+html.apkmode .axQ{border:1.5px solid #b8c2d7}
+html.apkmode .axHit{border:1px solid #d6dde8;color:#0b1843}
+html.apkmode .axNt{border:1px solid #d6dde8}
+html.apkmode .axNtH b{color:#0b1843}
+html.apkmode .axNt p{color:#333a45}
+html.apkmode .axLink{background:#0c297d}
+html.apkmode .axStats div{border:1px solid #d6dde8}
+html.apkmode .axStats b{color:#0b1843}
+html.apkmode .axChart{border:1px solid #d6dde8}
+html.apkmode .axCol i{background:linear-gradient(180deg,#2c53b6,#0c297d)}
+html.apkmode .axBig{border:1px solid #d6dde8;color:#0b1843}
+html.apkmode .axSeg button{border:1.5px solid #ced6e3;color:#0b1843}
+html.apkmode .axSeg button.on{background:#0c297d;border-color:#0c297d}
+html.apkmode .axLst{border:1px solid #d6dde8}
+html.apkmode .axLst li{border-top:1px solid #e8ebf1}
+html.apkmode .axLst b{color:#0c297d}
+html.apkmode .axLb{color:#4a505b}
+html.apkmode .axPage input,html.apkmode .axPage textarea,html.apkmode .axSheetB input,html.apkmode .axSheetB textarea{border:1.5px solid #b8c2d7}
+html.apkmode .axGo{background:#0c297d}
+html.apkmode .axRes{background:#eef2f8;border:1px dashed #0c297d}
+html.apkmode .axRes button{background:#0c297d}
+html.apkmode .axSheetH b{color:#0b1843}
+html.apkmode .axX{background:#eef1f5}
+html.apkmode .axToast{background:#0b1843}
+html.apkmode #apkPlan{border:1px solid #ced6e3;box-shadow:0 2px 8px rgba(11,24,67,.07)}
+html.apkmode #apkPlan .axPH{color:#0b1843}
+html.apkmode .axPR>div{color:#333a45}
+html.apkmode .axAll{color:#0c297d}
+html.apkmode #apkRoadMini{border:1px solid #ced6e3;box-shadow:0 2px 8px rgba(11,24,67,.07)}
+html.apkmode #apkRoadMini .axPH{color:#0b1843}
+html.apkmode .axDots i{background:#dce1eb}
+html.apkmode .axDots i.cur{border:3px solid #0c297d}
+html.apkmode .axDots u{background:#dce1eb}
+html.apkmode .axNext{background:#e5e9f2;color:#0b1843}
+html.apkmode #apkMistCard{border:1px solid #ced6e3;color:#0b1843}
+html.apkmode .axStep:not(:last-child):before{background:#dce1eb}
+html.apkmode .axNode{background:#e8ebf1}
+html.apkmode .axStep.cur .axNode{border:3px solid #0c297d;color:#0c297d}
+html.apkmode .axStBody{border:1px solid #d6dde8}
+html.apkmode .axStep.cur .axStBody{border-color:#0c297d;box-shadow:0 4px 14px rgba(12,41,125,.15)}
+html.apkmode .axStBody b{color:#0b1843}
+html.apkmode .axGo2{background:#0c297d}
+html.apkmode .axChk2{border:1px solid #ced6e3;background:#f6f8fb;color:#0b1843}
+html.apkmode .axGhost{border:1.5px solid #b8c2d7;color:#0b1843}
+html.apkmode .axMi{border:1px solid #d6dde8}
+html.apkmode .axMq{color:#0b1843}
+html.apkmode .axRevQ{color:#0b1843;background:#f3f6fa}
+html.apkmode .axRevOk{background:#e1e7f3;color:#081e5c}
+html.apkmode #axSxBar{background:#f3f6fa}
+html.apkmode .axSxTop b{color:#0b1843}
+html.apkmode .axSxTop button{border:1px solid #ced6e3;color:#0b1843}
+html.apkmode .axSxNav button{border:1.5px solid #ced6e3;color:#333a45}
+html.apkmode .axSxNav button.ans{background:#e1e7f3;border-color:#2c53b6;color:#081e5c}
+html.apkmode .axSxNav button.cur{background:#0c297d;border-color:#0c297d}
+html.apkmode #axSxPN{background:linear-gradient(rgba(234,238,245,0),#eaeef5 35%)}
+html.apkmode #axSxPN button{background:#0c297d}
+html.apkmode #axSxPN button:first-child{background:#e5e9f2;color:#0b1843}
+html.apkmode .axVerdict{background:linear-gradient(135deg,#eaeff7,#fff);border:1px solid #ced6e3}
+html.apkmode .axVerdict b{color:#0b1843}
+html.apkmode .axVBtns button{background:#0c297d}
+html.apkmode .axVBtns button:last-child{background:#e5e9f2;color:#0b1843}
+html.apkmode .axRd{background:#f6f8fb;border:1px solid #d6dde8}
+html.apkmode .axRd select{border:1.5px solid #b8c2d7}
+html.apkmode .axRdB button{border:1px solid #ced6e3}
+/* premium.css */
+html.apkmode{--em0:#030c29;--em1:#071441;--em2:#091d5c;--em3:#0f2e8d;--em4:#2c53b6;--ink:#0c132c;--sh-s:0 1px 2px rgba(7,20,65,.06),0 8px 22px rgba(7,20,65,.08);--sh-m:0 2px 4px rgba(7,20,65,.08),0 16px 36px rgba(7,20,65,.14)}
+.apkmode body{background:radial-gradient(1200px 500px at 50% -120px,#e4e9f3 0,transparent 70%),var(--ivory)}
+.apkmode .hero{background:radial-gradient(420px 220px at 88% 0,rgba(243,201,87,.28),transparent 60%),radial-gradient(500px 300px at 0 100%,rgba(44,83,182,.35),transparent 60%),linear-gradient(160deg,var(--em0),var(--em1) 55%,var(--em2));box-shadow:0 18px 40px rgba(3,12,41,.28)}
+.apkmode .hero span{color:#a8b6dd}
+html.apkmode #apkExam .axExT span{color:#ced7e9}
+html.apkmode .axRgW .t{stroke:#e5e9ef}
+html.apkmode .axNodes u{background:#e5e9ef}
+html.apkmode .axN{background:#eef1f4;color:#8993a1}
+html.apkmode #apkMistCard:not(.due) .axMcI{box-shadow:0 6px 14px rgba(15,46,141,.3)}
+html.apkmode #apkMistCard i{color:#989fab}
+.apkmode #home .grid button::after{background:#eef1f4 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b5a41' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M9 6l6 6-6 6'/></svg>") center/14px no-repeat}
+.apkmode #home .grid button[data-sec=national] small{color:#becae4}
+.apkmode #home .grid button[data-sec=essewin]{--a1:#0b0e92;--a2:#3239c3}
+.apkmode #home .grid button[data-sec=dicts]{--a1:#0f2e8d;--a2:#2c53b6}
+.apkmode .nav{background:rgba(3,12,41,.88)!important;box-shadow:0 -10px 30px rgba(3,12,41,.25)}
+.apkmode .nav button{color:#9ba8c8}
+html.apkmode .axTh{box-shadow:0 6px 14px rgba(3,12,41,.2)}
+html.apkmode .axGo,html.apkmode .axGo2,html.apkmode .axLink,html.apkmode .axHeadR .axPlus{box-shadow:0 8px 18px rgba(9,29,92,.3)}
+html.apkmode .axRoadEx small{color:#becae4}
+html.apkmode .axNode{border:2px solid #d3dae3;color:#8993a1}
+html.apkmode .axRevQ{background:linear-gradient(135deg,#f3f6fa,#fff);box-shadow:inset 0 0 0 1px #d6dde8}
+html.apkmode #apkBanner{background:#dfe4ee}
+html.apkmode #apkEssay textarea{border:1.5px solid #ced6e3}
+html.apkmode #apkEssay textarea:focus{box-shadow:0 0 0 3px rgba(15,46,141,.15)}
+html.apkmode .esChips button{border:1px solid #ced6e3;background:#f2f5fa}
+html.apkmode .esWait p{color:#5a657b}
+html.apkmode .esHist small{color:#6a7587}
+html.apkmode .eTabs{background:#e3e8f1}
+html.apkmode .eTabs button{color:#3c4865}
+html.apkmode .eTabs button.on{box-shadow:0 6px 14px rgba(4,22,72,.3)}
+html.apkmode .eStats small{color:#5a657b}
+html.apkmode .eTrend{color:#3c4865}
+html.apkmode .eLh small{color:#6a7587}
+html.apkmode .eDone{background:#e3e8f1}
+html.apkmode .eBig i{box-shadow:0 6px 12px rgba(4,22,72,.25)}
+html.apkmode .eBig small{color:#6a7587}
+html.apkmode .eSm small{color:#6a7587}
+html.apkmode .eBack{background:#e3e8f1}
+html.apkmode .eArt .eTopic{color:#5a657b}
+html.apkmode .eAdm button{background:#e3e8f1}
+html.apkmode #apkEsse input{border:1.5px solid #ced6e3}
+html.apkmode #apkEsse textarea{border:1.5px solid #ced6e3}
+html.apkmode #apkLang span{color:#49546c}
+html.apkmode #apkLang div{background:#e3e8f1}
+html.apkmode #apkLang button{color:#3c4865}
+html.apkmode #apkLang button.on{box-shadow:0 4px 10px rgba(4,22,72,.3)}
+html.apkmode.apkdark #apkLang{background:#121826}
+html.apkmode #apkTheory input{border:1.5px solid #ced6e3}
+html.apkmode #apkTheory textarea{border:1.5px solid #ced6e3}
+.apkmode #apkHi{color:var(--em2,#0b1843)}
+.apkmode #nationalExam.tpOn .qcard{box-shadow:0 4px 18px rgba(11,24,67,.10)}
+html.apkmode .tpTop b{color:var(--em2,#0b1843)}
+html.apkmode .tpTop span{color:#5e687b}
+html.apkmode .tpSecs button{border:1px solid #d6dce6;color:#5e687b}
+html.apkmode .tpFlag{border:1px solid #d6dce6}
+html.apkmode .tpAns .nopt.tpOpt:not(.tpLet){border:1.5px solid #d6dce6}
+html.apkmode .tpAns .nopt.tpOpt:not(.tpLet) .tpK{background:#eaedf3;color:#0b1843}
+html.apkmode .tpAns .nopt.tpOpt:not(.tpLet).selected{border-color:#10266a;background:#eaeff7}
+html.apkmode .tpAns .nopt.tpOpt:not(.tpLet).selected .tpK{background:#10266a}
+html.apkmode .tpMatch{background:#f4f6f9}
+html.apkmode .tpMatch p{color:#343f59}
+html.apkmode .tpIn{border:1.5px solid #d6dce6}
+html.apkmode #tpMap{box-shadow:0 3px 14px rgba(11,24,67,.08)}
+html.apkmode .tpMapH{color:#0b1843}
+html.apkmode .tpMapH small{color:#5e687b}
+html.apkmode .tpMapG button{background:#e1e5ec;color:#5e687b}
+html.apkmode .tpMapG button.d{background:#10266a}
+html.apkmode .tpMapG button.c{outline:2px solid #0b1843;color:#0b1843}
+html.apkmode .tpCard{box-shadow:0 3px 14px rgba(11,24,67,.08)}
+html.apkmode .tpL{color:#343f59}
+html.apkmode .tpL input,html.apkmode .tpL select{border:1.5px solid #d6dce6}
+html.apkmode .tpDrop{border:2px dashed #9ba9c7;background:#f2f5fa;color:#0b1843}
+html.apkmode .tpBtn.s{background:#eaedf3;color:#0b1843}
+html.apkmode .tpMsg{color:#343f59}
+html.apkmode .tpC{background:#eaedf3;color:#0b1843}
+html.apkmode .tpC.g{background:#dfe8f6;color:#112f75}
+html.apkmode .tpKey{border:1px solid #d6dce6}
+html.apkmode .tpKey summary{color:#0b1843}
+html.apkmode .tpKey textarea{border:1.5px solid #d6dce6}
+html.apkmode .tpKey code{background:#eaedf3}
+html.apkmode .tpR{border:1px solid #d6dce6}
+html.apkmode .tpN{background:#0b1843}
+html.apkmode .tpEx{color:#101623}
+html.apkmode .tpEd{background:#eaedf3}
+html.apkmode .tpKeys button{border:1.5px solid #d6dce6;color:#0b1843}
+html.apkmode .tpKeys button.on{background:#10266a;border-color:#10266a}
+html.apkmode .tpEdit label{color:#343f59}
+html.apkmode .tpEdit textarea,html.apkmode .tpEdit input{border:1.5px solid #d6dce6}
+html.apkmode .tpDone{background:#e8eef7}
+html.apkmode .tpCode{color:#0b1843}
+/* webapp.css */
+html.apkmode.webapp body{background:radial-gradient(120% 70% at 50% -10%,#ced7ea 0,#eaedf4 55%,#e3e7ef 100%) fixed}
+html.apkmode #webInstall{background:linear-gradient(135deg,var(--em1,#091c5c),var(--em0,#051039));box-shadow:var(--sh-m,0 10px 24px rgba(5,16,57,.25))}
+@media (min-width:900px){html.apkmode.webapp .app{box-shadow:0 0 0 1px rgba(10,22,60,.06),0 30px 80px rgba(5,16,57,.14);background:var(--bg,#f4f6fa)}}

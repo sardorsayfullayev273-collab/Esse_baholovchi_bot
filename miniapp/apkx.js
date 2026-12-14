@@ -84,7 +84,7 @@
     post('/api/ax/vid/list', {}).then(function (r) {
       if (!r || !r.ok) return err(b, r);
       V.items = r.items;
-      if (!r.items.length) { b.innerHTML = '<div class="axEmpty">🎬 Hozircha videodars yo‘q.' + (isAdmin() ? '<br><small>Yuqoridagi «＋ Dars» tugmasi bilan YouTube havolasini qo‘shing.</small>' : '<br><small>Tez orada qo‘shiladi.</small>') + '</div>'; return; }
+      if (!r.items.length) { b.innerHTML = '<div class="axEmpty eF">Hozircha videodars yo‘q.' + (isAdmin() ? '<br><small>Yuqoridagi «＋ Dars» tugmasi bilan YouTube havolasini qo‘shing.</small>' : '<br><small>Tez orada qo‘shiladi.</small>') + '</div>'; return; }
       var done = r.items.filter(function (x) { return x.done; }).length, cats = [], by = {};
       r.items.forEach(function (x) { if (!by[x.cat]) { by[x.cat] = []; cats.push(x.cat); } by[x.cat].push(x); });
       var h = '<div class="axSum"><b>' + done + '/' + r.items.length + '</b> dars ko‘rildi<div class="axBar"><i style="width:' + Math.round(done / r.items.length * 100) + '%"></i></div></div>';
@@ -210,7 +210,7 @@
     post('/api/ax/notice/list', {}).then(function (r) {
       if (!r || !r.ok) return err(b, r); NT.items = r.items;
       if (r.items.length) { NT.seen = Math.max.apply(null, r.items.map(function (x) { return x.id; })); ls.s('ax_seen', String(NT.seen)); updBell(); }
-      if (!r.items.length) { b.innerHTML = '<div class="axEmpty">🔔 Hozircha e’lon yo‘q.</div>'; return; }
+      if (!r.items.length) { b.innerHTML = '<div class="axEmpty eC">Hozircha e’lon yo‘q.</div>'; return; }
       b.innerHTML = r.items.map(function (x) {
         return '<div class="axNt' + (x.pinned ? ' pin' : '') + '" data-id="' + x.id + '"><div class="axNtH"><b>' + (x.pinned ? '📌 ' : '') + esc(x.title) + '</b><small>' + fmtDate(x.created) + '</small></div>' +
           (x.body ? '<p>' + esc(x.body).replace(/\n/g, '<br>') + '</p>' : '') + (x.link ? '<button type="button" class="axLink" data-l="' + esc(x.link) + '">Ochish ›</button>' : '') +
@@ -539,7 +539,7 @@
   function essayProgress() {
     var b = body('apkEssay'), t0 = Date.now();
     var steps = ['Matn o‘qilmoqda…', 'Mezonlar bo‘yicha tahlil…', 'Xatolar qidirilmoqda…', 'Ball hisoblanmoqda…'];
-    b.innerHTML = '<div class="esWait"><div class="esOrb"><i></i><i></i><i></i></div><h3 id="esStep">' + steps[0] + '</h3><p>Odatda 20–60 soniya. Sahifani yopmasangiz bo‘ldi.</p></div>';
+    b.innerHTML = '<div class="esWait"><img class="esMs" alt="" src="img/3d/m_read.webp"><div class="esOrb"><i></i><i></i><i></i></div><h3 id="esStep">' + steps[0] + '</h3><p>Odatda 20–60 soniya. Sahifani yopmasangiz bo‘ldi.</p></div>';
     (function tick() {
       if (ES.view !== 'wait') return;
       var st = $('esStep'); if (st) st.textContent = steps[Math.min(3, Math.floor((Date.now() - t0) / 9000))];
@@ -570,7 +570,7 @@
     var b = body('apkEssay'); ES.view = 'hist'; clearTimeout(ES.timer); loading(b);
     post('/api/ax/essay/history', {}).then(function (r) {
       if (!r || !r.ok) return err(b, r);
-      if (!r.items.length) { b.innerHTML = '<div class="axEmpty">Hali tekshiruv yo‘q.</div><button type="button" class="axBtn" id="esBk">Esse yozish</button>'; $('esBk').onclick = essayWrite; return; }
+      if (!r.items.length) { b.innerHTML = '<div class="axEmpty eF">Hali tekshiruv yo‘q.</div><button type="button" class="axBtn" id="esBk">Esse yozish</button>'; $('esBk').onclick = essayWrite; return; }
       b.innerHTML = '<button type="button" class="axBtn" id="esBk">＋ Yangi esse</button><div class="esHist">' + r.items.map(function (x) {
         return '<button type="button" data-id="' + x.id + '"' + (x.status === 'ok' ? '' : ' class="bad"') + '><span>' + esc(x.topic) + '</span><small>' + fmtDate(x.created) + '</small><b>' + (x.status === 'ok' ? x.score75 + ' ball' : x.status === 'run' ? '…' : '✕') + '</b></button>';
       }).join('') + '</div>';
@@ -699,36 +699,51 @@
   window.openSection = function (id) { if (!EH.raw && (id === 'expert' || id === 'essewin' || id === 'esse')) id = 'apkEsse'; return _osH.call(this, id); };
 
   /* ---------- 6k. Nazariy ma'lumotlar (Mumtoz adabiyot) — shisha panelli premium fon ---------- */
-  var THEORY = [
-    { t: 'G‘azal nima?', c: [
-      ['p', '<b>G‘azal</b> — Sharq lirikasining eng yetakchi janri. Unda asosan ishq-muhabbat, tasavvuf, hayot va inson haqidagi fikrlar ifodalanadi.'],
-      ['l', ['Hajmi ko‘pincha 5–12 bayt', 'Bitta vaznda yoziladi', 'Birinchi baytda ikkala misra qofiyalanadi, keyingi baytlarda faqat ikkinchi misra', 'Har bir bayt ma’no jihatdan nisbatan mustaqil']],
-      ['tip', 'G‘azalda bayt — asosiy birlik. Bayt ikki misradan iborat.'] ] },
-    { t: 'G‘azal tuzilishi', c: [
-      ['l', ['<b>Matla’</b> — g‘azalning birinchi bayti, ikkala misrasi qofiyadosh', '<b>Maqta’</b> — oxirgi bayt, unda shoir taxallusi keladi', '<b>Radif</b> — qofiyadan keyin takrorlanadigan so‘z yoki so‘z birikmasi', '<b>Qofiya</b> — misra oxiridagi uyg‘un tovushlar', '<b>Taxallus</b> — shoirning adabiy nomi (masalan, Navoiy, Bobur)']],
-      ['tip', 'Testlarda ko‘p so‘raladi: «taxallus qaysi baytda keladi?» — javob: maqta’da.'] ] },
-    { t: 'Mumtoz janrlar', c: [
-      ['l', ['<b>G‘azal</b> — lirik janr, bayt-bayt tuzilgan', '<b>Qasida</b> — biror shaxs yoki voqeani ulug‘lovchi, hajmi katta she’r', '<b>Masnaviy</b> — har bayti o‘z qofiyasiga ega (aa, bb, cc…), dostonlar shu shaklda yozilgan', '<b>Ruboiy</b> — to‘rt misrali she’r', '<b>Tuyuq</b> — ruboiy shaklidagi, tajnisli qofiyaga asoslangan o‘zbek adabiyotiga xos janr', '<b>Muxammas</b> — besh misrali bandlardan tuzilgan she’r', '<b>Fard</b> — yakka baytdan iborat she’r']],
-      ['tip', 'Masnaviy — doston janri shakli. Navoiy «Xamsa»si masnaviy shaklida yozilgan.'] ] },
-    { t: 'She’riy san’atlar', c: [
-      ['l', ['<b>Tashbeh</b> — o‘xshatish', '<b>Istiora</b> — ko‘chirma: o‘xshatish bo‘lib, «go‘yo» demasdan ko‘chma ma’noda qo‘llash', '<b>Mubolag‘a</b> — bo‘rttirish', '<b>Tazod</b> — zid ma’noli so‘zlarni yonma-yon qo‘llash', '<b>Tajnis</b> — shakli bir xil, ma’nosi har xil so‘zlarni qo‘llash', '<b>Talmeh</b> — mashhur voqea yoki shaxsga ishora', '<b>Husni ta’lil</b> — hodisaga chiroyli, to‘qima sabab ko‘rsatish', '<b>Tanosub</b> — bir-biriga ma’nodosh bo‘lmagan, lekin bir mavzuga oid so‘zlarni jamlash']],
-      ['tip', 'Qo‘llanma: avval «bu o‘xshatishmi, bo‘rttirishmi, zidlikmi?» deb o‘zingizdan so‘rang — shu uch san’at eng ko‘p uchraydi.'] ] },
-    { t: 'Aruz vaznining asoslari', c: [
-      ['p', 'Mumtoz she’riyat <b>aruz</b> vaznida yozilgan: bu vazn hijolarning qisqa va cho‘ziqligiga asoslanadi.'],
-      ['l', ['<b>Ochiq hijo</b> — unli bilan tugaydi (qisqa)', '<b>Yopiq hijo</b> — undosh bilan tugaydi (cho‘ziq)', '<b>O‘ta cho‘ziq hijo</b> — ikki undosh bilan tugaydi', 'Hijolar ma’lum tartibda takrorlanib, <b>rukn</b>larni, ruknlar esa <b>bahr</b>larni hosil qiladi']],
-      ['tip', 'Aruzni tez o‘rganishning yo‘li: avval hijolarga ajrating, keyin qisqa-cho‘ziqligini belgilang.'] ] },
-    { t: 'Mumtoz davr shoirlari', c: [
-      ['l', ['<b>Lutfiy</b> (taxminan 1366–1465) — o‘zbek tilidagi g‘azalning ustozi', '<b>Alisher Navoiy</b> (1441–1501) — «Xamsa», «Xazoyin ul-maoniy», «Muhokamat ul-lug‘atayn» muallifi', '<b>Zahiriddin Muhammad Bobur</b> (1483–1530) — g‘azal va ruboiylar, «Boburnoma»', '<b>Muqimiy</b> (1850–1903), <b>Furqat</b> (1858–1909) — XIX asr oxiri, XX asr boshi', '<b>Ogahiy</b> (1809–1874) — shoir va tarjimon, tarixchi']],
-      ['tip', '«Xazoyin ul-maoniy» to‘rt devondan iborat: «G‘aroyib us-sig‘ar», «Navodir ush-shabob», «Badoye’ ul-vasat», «Favoyid ul-kibar».'] ] },
-    { t: 'Tasavvuf timsollari', c: [
-      ['p', 'Mumtoz she’riyatda ko‘p so‘zlar ikki ma’noda — oddiy va ramziy qo‘llanadi:'],
-      ['l', ['<b>May</b> — ilohiy ishq, ma’rifat', '<b>Soqiy</b> — ma’rifat bag‘ishlovchi murshid', '<b>Bulbul</b> — oshiq, <b>gul</b> — ma’shuq', '<b>Sham’</b> — ma’shuq, <b>parvona</b> — oshiq', '<b>Zulf</b> — go‘zallikka to‘siq, vasl yo‘lidagi sinov']],
-      ['tip', 'Baytni o‘qiganda avval oddiy ma’noni, keyin ramziy ma’noni toping.'] ] },
-    { t: 'Tahlil qilish rejasi', c: [
-      ['l', ['1. G‘azal muallifi va mavzusini aniqlang', '2. Matla’ va maqta’ni toping, taxallusga e’tibor bering', '3. Qofiya va radifni belgilang', '4. Qo‘llangan she’riy san’atlarni ayting', '5. Baytlar mazmunini o‘z so‘zingiz bilan yozing', '6. Asosiy g‘oyani bitta gapda ifodalang']],
-      ['tip', 'Imtihonda javobni shu tartibda yozsangiz, hech narsani unutmaysiz.'] ] }
+  /* v158: Mumtoz tahlil maktabi — rasmli slaydlar (she'riy san'atlar, g'azal tahlili) + admin qo'shgan qismlar */
+  var THEORY = [];
+  function sv(inner) { return '<svg class="thSv" viewBox="0 0 240 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#f2b632"/></linearGradient><linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0ff"/><stop offset="1" stop-color="#5b9be8"/></linearGradient><radialGradient id="gC" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9ec7f7"/></radialGradient></defs>' + inner + '</svg>'; }
+  var G = 'fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
+  var ART_SVG = {
+    tashbeh: sv('<circle cx="62" cy="70" r="34" fill="url(#gC)"/><circle cx="178" cy="70" r="30" fill="url(#gA)"/><path d="M100 70h38" ' + G + '/><path d="M130 62l8 8-8 8" ' + G + '/><text x="119" y="56" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">kabi</text>'),
+    istiora: sv('<circle cx="120" cy="64" r="36" fill="url(#gA)"/><path d="M70 40q50-30 100 0v78q-50-16-100 0z" fill="#ffffff55" stroke="#fff" stroke-width="2"/><path d="M90 50q30 30 60 0" ' + G + '/>'),
+    mubolag: sv('<path d="M10 128L90 28l50 60 40-44 55 84z" fill="url(#gB)" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><circle cx="214" cy="30" r="14" fill="url(#gA)"/><circle cx="26" cy="112" r="6" fill="#fff"/><path d="M26 118v10M20 124h12" ' + G + '/>'),
+    tazod: sv('<circle cx="64" cy="70" r="32" fill="url(#gA)"/><path d="M168 38a32 32 0 1 0 0 64a24 24 0 1 1 0-64z" fill="url(#gC)"/><path d="M104 70h32M112 62l-8 8 8 8M128 62l8 8-8 8" ' + G + '/>'),
+    tajnis: sv('<rect x="22" y="30" width="86" height="80" rx="14" fill="#ffffff2a" stroke="#fff" stroke-width="2"/><rect x="132" y="30" width="86" height="80" rx="14" fill="#ffffff2a" stroke="#fff" stroke-width="2"/><text x="65" y="78" fill="#fff" font-size="26" font-weight="800" text-anchor="middle">ot</text><text x="175" y="78" fill="#ffe9a8" font-size="26" font-weight="800" text-anchor="middle">ot</text><text x="65" y="100" fill="#fff" font-size="11" text-anchor="middle">hayvon</text><text x="175" y="100" fill="#fff" font-size="11" text-anchor="middle">ism</text><text x="120" y="75" fill="#fff" font-size="22" text-anchor="middle">=</text>'),
+    talmeh: sv('<path d="M30 100l50-62 40 40 30-26 60 48z" fill="url(#gB)" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M110 40c-8-14-26-6-18 8l18 18 18-18c8-14-10-22-18-8z" fill="url(#gA)" stroke="#fff" stroke-width="2"/><text x="120" y="128" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">voqea · shaxs · afsona</text>'),
+    husn: sv('<path d="M120 124V70" ' + G + '/><path d="M120 74c-30-4-44-30-34-52 14 10 26 20 34 34 8-14 20-24 34-34 10 22-4 48-34 52z" fill="url(#gA)" stroke="#fff" stroke-width="2"/><circle cx="120" cy="52" r="5" fill="#7a3b00"/><rect x="156" y="14" width="68" height="30" rx="14" fill="#ffffff33" stroke="#fff" stroke-width="2"/><text x="190" y="34" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">chunki…</text>'),
+    irsoli: sv('<rect x="48" y="22" width="144" height="96" rx="14" fill="#ffffff2a" stroke="#fff" stroke-width="2"/><text x="82" y="76" fill="url(#gA)" font-size="56" font-weight="800" font-family="Georgia,serif">“</text><path d="M110 56h62M110 74h50M110 92h58" ' + G + '/>'),
+    tanosub: sv('<circle cx="120" cy="70" r="14" fill="url(#gA)"/><circle cx="56" cy="40" r="11" fill="url(#gC)"/><circle cx="188" cy="36" r="9" fill="#fff"/><circle cx="70" cy="108" r="9" fill="#fff"/><circle cx="182" cy="106" r="12" fill="url(#gC)"/><path d="M120 70L56 40M120 70l68-34M120 70L70 108M120 70l62 36" ' + G + '/>'),
+    tashxis: sv('<path d="M120 128V84" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="120" cy="58" r="34" fill="url(#gC)"/><circle cx="108" cy="52" r="4" fill="#0c3b6e"/><circle cx="132" cy="52" r="4" fill="#0c3b6e"/><path d="M106 68q14 12 28 0" ' + G + '/><path d="M20 40h50M30 56h36M24 72h44" ' + G + '/>'),
+    iyhom: sv('<circle cx="120" cy="104" r="12" fill="url(#gA)"/><path d="M120 92V70M120 70L70 36M120 70l50-34" ' + G + '/><circle cx="64" cy="32" r="12" fill="url(#gC)"/><circle cx="176" cy="32" r="12" fill="url(#gA)"/><text x="120" y="130" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">ikki ma’no</text>'),
+    takrir: sv('<circle cx="52" cy="70" r="24" fill="url(#gA)"/><circle cx="120" cy="70" r="24" fill="url(#gA)" opacity=".8"/><circle cx="188" cy="70" r="24" fill="url(#gA)" opacity=".55"/><path d="M80 70h12M148 70h12" ' + G + '/>'),
+    bayt: sv('<rect x="30" y="18" width="180" height="104" rx="14" fill="#ffffff26" stroke="#fff" stroke-width="2"/><path d="M52 44h136M52 62h136" stroke="#ffe9a8" stroke-width="4" stroke-linecap="round"/><path d="M52 90h136M52 108h110" ' + G + ' opacity=".6"/><text x="206" y="58" fill="#fff" font-size="11" text-anchor="end"></text>'),
+    matla: sv('<rect x="30" y="18" width="180" height="104" rx="14" fill="#ffffff26" stroke="#fff" stroke-width="2"/><path d="M52 40h136M52 58h136" stroke="#ffe9a8" stroke-width="5" stroke-linecap="round"/><path d="M52 84h136M52 102h136" ' + G + ' opacity=".45"/><path d="M200 34q8 15 0 30" stroke="#ffe9a8" stroke-width="3" fill="none"/>'),
+    maqta: sv('<rect x="30" y="18" width="180" height="104" rx="14" fill="#ffffff26" stroke="#fff" stroke-width="2"/><path d="M52 40h136M52 58h136" ' + G + ' opacity=".45"/><path d="M52 84h136M52 102h136" stroke="#ffe9a8" stroke-width="5" stroke-linecap="round"/><rect x="132" y="92" width="62" height="22" rx="11" fill="url(#gA)"/><text x="163" y="108" fill="#5a3a00" font-size="11" font-weight="800" text-anchor="middle">taxallus</text>'),
+    qofiya: sv('<path d="M30 46h180M30 94h180" stroke="#fff" stroke-width="2.4" opacity=".5"/><rect x="132" y="30" width="46" height="30" rx="10" fill="url(#gA)"/><rect x="186" y="30" width="30" height="30" rx="10" fill="#ffffff3a" stroke="#fff" stroke-width="2"/><rect x="132" y="78" width="46" height="30" rx="10" fill="url(#gA)"/><rect x="186" y="78" width="30" height="30" rx="10" fill="#ffffff3a" stroke="#fff" stroke-width="2"/><text x="155" y="50" fill="#5a3a00" font-size="12" font-weight="800" text-anchor="middle">qofiya</text><text x="201" y="50" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">radif</text><text x="155" y="98" fill="#5a3a00" font-size="12" font-weight="800" text-anchor="middle">qofiya</text><text x="201" y="98" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">radif</text>'),
+    reja: sv('<path d="M40 112V30" stroke="#fff" stroke-width="3" stroke-linecap="round"/><g fill="url(#gA)"><circle cx="40" cy="36" r="9"/><circle cx="40" cy="62" r="9"/><circle cx="40" cy="88" r="9"/></g><path d="M62 36h130M62 62h104M62 88h116" ' + G + '/>')
+  };
+  var SAN = [
+    { k: /tashbeh/i, i: 'tashbeh', t: 'Tashbeh', d: 'Bir narsani boshqasiga o‘xshatish. Odatda «kabi, dek, singari» kabi vositalar keladi.', ex: 'Yuzi oy kabi charaqlar.' },
+    { k: /istiora/i, i: 'istiora', t: 'Istiora', d: 'O‘xshatish vositasiz, bir narsa nomini boshqasi o‘rnida ko‘chma ma’noda qo‘llash.', ex: 'Oy pardaga kirdi (oy — go‘zal yor).' },
+    { k: /mubolag/i, i: 'mubolag', t: 'Mubolag‘a', d: 'Narsa-hodisaning belgisini haddan ziyod bo‘rttirib tasvirlash.', ex: 'Shomi g‘am yog‘dirdimu ohim shafaqni su qilib — Navoiy' },
+    { k: /tazod/i, i: 'tazod', t: 'Tazod', d: 'Ma’nosi bir-biriga zid so‘zlarni yonma-yon qo‘llash.', ex: 'Tashi oq, ichi qora.' },
+    { k: /tajnis/i, i: 'tajnis', t: 'Tajnis', d: 'Shakli bir xil, ma’nosi har xil so‘zlarni (omonimlarni) qo‘llash.', ex: 'ot (hayvon) — ot (ism)' },
+    { k: /talmeh/i, i: 'talmeh', t: 'Talmeh', d: 'Mashhur tarixiy yoki afsonaviy voqea, shaxsga ishora qilish.', ex: 'Farhod, Shirin, Majnun, Layli kabi nomlarga ishora.' },
+    { k: /husni/i, i: 'husn', t: 'Husni ta’lil', d: 'Hodisaning haqiqiy sababi o‘rniga go‘zal, shoirona sabab keltirish.', ex: 'Lola yuragida dog‘ bor — u yor yuziga havas qilgan.' },
+    { k: /irsoli/i, i: 'irsoli', t: 'Irsoli masal', d: 'Fikrni isbotlash uchun she’rda maqol yoki hikmatli gap keltirish.', ex: 'Yaxshi so‘z — jon ozig‘i.' },
+    { k: /tanosub/i, i: 'tanosub', t: 'Tanosub', d: 'Ma’no jihatdan bir doiraga mansub so‘zlarni uyg‘un qo‘llash.', ex: 'oy, yulduz, osmon, tun' },
+    { k: /tashxis/i, i: 'tashxis', t: 'Tashxis', d: 'Jonsiz narsa yoki tabiat hodisasiga insonga xos xususiyat berish (jonlantirish).', ex: 'Shamol shivirlab sirlarini aytdi.' },
+    { k: /iyhom/i, i: 'iyhom', t: 'Iyhom', d: 'Ikki ma’noli so‘zni qo‘llash: yaqin ma’no ham, uzoq ma’no ham tushuniladi.', ex: '' },
+    { k: /takrir/i, i: 'takrir', t: 'Takrir', d: 'Ta’sirni kuchaytirish uchun so‘z yoki iborani takrorlash.', ex: 'Kel, ey bahor, kel!' }
   ];
-  var TH = { g: 'main', i: 0, bg: 'blue', parts: [], san: [], loaded: false };
+  var GAZ = [
+    { i: 'bayt', t: 'Bayt va misra', d: 'G‘azal baytlardan tuziladi. Har bir bayt ikki misradan iborat va ma’no jihatdan nisbatan tugal bo‘ladi.', ex: '' },
+    { i: 'matla', t: 'Matla’', d: 'G‘azalning birinchi bayti. Uning ikkala misrasi ham qofiyadosh bo‘ladi.', ex: '' },
+    { i: 'maqta', t: 'Maqta’', d: 'G‘azalning oxirgi bayti. Unda odatda shoirning taxallusi keladi.', ex: 'Nomavu qosid bila topmas Navoiy dardi sharh — taxallus: Navoiy' },
+    { i: 'qofiya', t: 'Qofiya va radif', d: 'Qofiya — misra oxiridagi uyg‘un tovushlar. Radif — qofiyadan keyin aynan takrorlanadigan so‘z yoki ibora.', ex: '' },
+    { i: 'reja', t: 'Tahlil tartibi', d: '1) muallif va mavzu 2) matla’ va maqta’ 3) qofiya va radif 4) she’riy san’atlar 5) baytlar mazmuni 6) asosiy g‘oya.', ex: '' }
+  ];
+  var TH = { g: 'san', i: 0, bg: 'blue', parts: [], san: [], loaded: false, dir: 1 };
   var THBG = [['blue', 'Moviy'], ['violet', 'Binafsha'], ['green', 'Yashil'], ['gold', 'Qadimiy']];
   function fmtLine(t) { return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
   function parsePart(text) {   // oddiy yozuv: bo'sh qator — yangi xatboshi; «- » — ro'yxat; «! » — maslahat; **qalin**
@@ -741,9 +756,16 @@
     });
     return out;
   }
+  function slide(x) {   // {i, t, d, ex} -> kontent
+    var c = [['p', esc(x.d)]]; if (x.ex) c.push(['ex', esc(x.ex)]); return { t: x.t, ico: x.i, c: c };
+  }
   function thTopics() {
-    if (TH.g === 'san') return TH.san.map(function (x) { return { t: x.art, c: parsePart(x.text) }; });
-    return THEORY.concat(TH.parts.map(function (x) { return { t: x.title, c: parsePart(x.text), id: x.id, raw: x }; }));
+    if (TH.g === 'san') return SAN.map(function (x) {
+      var sv_ = TH.san.filter(function (y) { return x.k.test(y.art || ''); })[0];   // serverdagi (admin/Telegram) matn bo'lsa — o'sha ustun
+      var s = slide(x); if (sv_ && sv_.text) s.c = parsePart(sv_.text); return s;
+    });
+    if (TH.g === 'gaz') return GAZ.map(slide);
+    return TH.parts.map(function (x) { return { t: x.title, c: parsePart(x.text), id: x.id, raw: x }; });
   }
   function thLoad(cb) {
     Promise.all([post('/api/ax/school/parts', {}).catch(function () { return {}; }),
@@ -759,41 +781,48 @@
   function drawTheory() {
     var b = body('apkTheory'); try { TH.bg = localStorage.getItem('ms_th') || 'blue'; } catch (e) {}
     if (!THBG.some(function (x) { return x[0] === TH.bg; })) TH.bg = 'blue';
-    var list = thTopics(); if (TH.i >= list.length) TH.i = 0; var d = list[TH.i];
-    b.innerHTML = '<div class="thWrap" style="background-image:url(img/th_' + TH.bg + '.jpg)">' +
-      (TH.san.length ? '<div class="thGrp"><button type="button" data-g="main"' + (TH.g === 'main' ? ' class="on"' : '') + '>Asosiy nazariya</button><button type="button" data-g="san"' + (TH.g === 'san' ? ' class="on"' : '') + '>She’riy san’atlar</button></div>' : '') +
-      '<div class="thTabs">' + list.map(function (x, i) { return '<button type="button" data-i="' + i + '"' + (i === TH.i ? ' class="on"' : '') + '>' + esc(x.t) + '</button>'; }).join('') + '</div>' +
-      '<article class="thPanel"><small>MUMTOZ TAHLIL MAKTABI • ' + (TH.i + 1) + '/' + list.length + '</small><h3>' + esc(d.t) + '</h3>' + d.c.map(function (x) {
+    var groups = [['san', 'She’riy san’atlar'], ['gaz', 'G‘azal tahlili']]; if (TH.parts.length || isAdmin()) groups.push(['adm', 'Qo‘shimcha']);
+    if (!groups.some(function (g) { return g[0] === TH.g; })) TH.g = 'san';
+    var list = thTopics(); if (TH.i >= list.length) TH.i = Math.max(0, list.length - 1); var d = list[TH.i];
+    var body_ = !d ? '<div class="axEmpty eB">Hozircha qism yo‘q.' + (isAdmin() ? '<br><small>Yuqoridagi «＋ Qism» tugmasi bilan qo‘shing.</small>' : '') + '</div>' :
+      '<article class="thPanel thIn' + (TH.dir < 0 ? ' back' : '') + '"><small>MUMTOZ TAHLIL MAKTABI • ' + (TH.i + 1) + '/' + list.length + '</small>' + (d.ico && ART_SVG[d.ico] ? '<div class="thArt">' + ART_SVG[d.ico] + '</div>' : '') + '<h3>' + esc(d.t) + '</h3>' + d.c.map(function (x) {
         if (x[0] === 'p') return '<p>' + x[1] + '</p>'; if (x[0] === 'l') return '<ul>' + x[1].map(function (y) { return '<li>' + y + '</li>'; }).join('') + '</ul>';
+        if (x[0] === 'ex') return '<div class="thEx"><b>Misol</b>' + x[1] + '</div>';
         return '<div class="thTip"><b>Maslahat</b>' + x[1] + '</div>';
       }).join('') + (isAdmin() && d.id ? '<div class="thAdm"><button type="button" data-e="1">✏️ Tahrirlash</button><button type="button" data-x="1">🗑 O‘chirish</button></div>' : '') +
-      '<div class="thNav"><button type="button" data-n="-1"' + (TH.i ? '' : ' disabled') + '>‹ Oldingi</button><button type="button" data-n="1"' + (TH.i < list.length - 1 ? '' : ' disabled') + '>Keyingi ›</button></div></article>' +
+      '<div class="thNav"><button type="button" data-n="-1"' + (TH.i ? '' : ' disabled') + '>‹ Oldingi</button><button type="button" data-n="1"' + (TH.i < list.length - 1 ? '' : ' disabled') + '>Keyingi ›</button></div></article>';
+    b.innerHTML = '<div class="thWrap" style="background-image:url(img/th_' + TH.bg + '.jpg)">' +
+      '<div class="thGrp">' + groups.map(function (g) { return '<button type="button" data-g="' + g[0] + '"' + (TH.g === g[0] ? ' class="on"' : '') + '>' + g[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="thTabs">' + list.map(function (x, i) { return '<button type="button" data-i="' + i + '"' + (i === TH.i ? ' class="on"' : '') + '>' + esc(x.t) + '</button>'; }).join('') + '</div>' + body_ +
       '<div class="thDots">' + THBG.map(function (x) { return '<button type="button" data-bg="' + x[0] + '" class="' + x[0] + (x[0] === TH.bg ? ' on' : '') + '" aria-label="' + x[1] + '"></button>'; }).join('') + '</div></div>';
+    var on = b.querySelector('.thTabs .on'); if (on && on.scrollIntoView) { try { on.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} }
+    function go(n) { var ni = Math.max(0, Math.min(list.length - 1, TH.i + n)); if (ni === TH.i) return; TH.dir = n; TH.i = ni; drawTheory(); }
+    var sx = null; b.ontouchstart = function (e) { sx = e.touches[0].clientX; }; b.ontouchend = function (e) { if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 60 && !e.target.closest('.thTabs')) go(dx < 0 ? 1 : -1); };
     b.onclick = function (e) {
       var t = e.target.closest('button'); if (!t) return;
       if (t.hasAttribute('data-e')) { thForm(d.raw); return; }
       if (t.hasAttribute('data-x')) { if (confirm('«' + d.t + '» o‘chirilsinmi?')) post('/api/ax/admin/school/del', { id: d.id }).then(function () { TH.i = 0; TH.loaded = false; renderTheory(); }); return; }
-      if (t.hasAttribute('data-g')) { TH.g = t.getAttribute('data-g'); TH.i = 0; }
-      else if (t.hasAttribute('data-i')) TH.i = +t.getAttribute('data-i');
-      else if (t.hasAttribute('data-n')) TH.i = Math.max(0, Math.min(list.length - 1, TH.i + +t.getAttribute('data-n')));
+      if (t.hasAttribute('data-g')) { TH.g = t.getAttribute('data-g'); TH.i = 0; TH.dir = 1; }
+      else if (t.hasAttribute('data-i')) { var ni = +t.getAttribute('data-i'); TH.dir = ni >= TH.i ? 1 : -1; TH.i = ni; }
+      else if (t.hasAttribute('data-n')) { go(+t.getAttribute('data-n')); var w = b.querySelector('.thPanel'); if (w) w.scrollIntoView({ block: 'start' }); return; }
       else if (t.hasAttribute('data-bg')) { TH.bg = t.getAttribute('data-bg'); try { localStorage.setItem('ms_th', TH.bg); } catch (x) {} } else return;
-      drawTheory(); if (t.hasAttribute('data-n')) { var w = b.querySelector('.thPanel'); if (w) w.scrollIntoView({ block: 'start' }); }
+      drawTheory();
     };
   }
   function thForm(it) {
     var b = body('apkTheory'); it = it || {};
     b.innerHTML = '<button type="button" class="eBack" id="thBk">‹ Bekor qilish</button><h4 class="esH">' + (it.id ? 'Qismni tahrirlash' : 'Yangi qism') + '</h4><label class="axLb">Sarlavha</label><input id="tfT" maxlength="120" value="' + esc(it.title || '') + '"><label class="axLb">Matn</label><textarea id="tfX" rows="14" placeholder="Oddiy matn yozing.&#10;- bilan boshlangan qator — ro‘yxat&#10;! bilan boshlangan qator — maslahat&#10;**shunday** — qalin">' + esc(it.text || '') + '</textarea><p class="axDesc">Bo‘sh qator — yangi xatboshi. Yangi qism «Asosiy nazariya» oxiriga qo‘shiladi.</p><button type="button" class="axBtn" id="tfOk">Saqlash</button>';
     $('thBk').onclick = drawTheory;
-    $('tfOk').onclick = function () { post('/api/ax/admin/school/save', { id: it.id || 0, title: $('tfT').value, text: $('tfX').value }).then(function (r) { if (r && r.ok) { TH.loaded = false; if (!it.id) TH.i = 9999; renderTheory(); } else say((r && r.error) || 'Xatolik'); }); };
+    $('tfOk').onclick = function () { post('/api/ax/admin/school/save', { id: it.id || 0, title: $('tfT').value, text: $('tfX').value }).then(function (r) { if (r && r.ok) { TH.loaded = false; if (!it.id) { TH.g = 'adm'; TH.i = 9999; } renderTheory(); } else say((r && r.error) || 'Xatolik'); }); };
   }
   // Mumtoz tahlil maktabi (akad.js) ichidagi «Nazariya kartalari» va yangi karta — ilovada shu sahifani ochadi (Telegram Mini App'dagi akad.js o'zgarmaydi)
-  window.akadTheory = function () { TH.g = 'main'; TH.loaded = false; openSection('apkTheory'); };
+  window.akadTheory = function () { TH.g = 'san'; TH.i = 0; TH.loaded = false; openSection('apkTheory'); };
   (function () {
     var tgt = null;
     function inject() {
       var r = document.getElementById('akadBody'); if (!r || !r.querySelector('.akHero') || r.querySelector('.thCardMine')) return;
       var b = document.createElement('button'); b.type = 'button'; b.className = 'akCard thCardMine';
-      b.innerHTML = '<div class="akRow"><b>📘 Nazariya</b><span class="akTag">Yangi</span></div><div class="muted" style="margin-top:6px">G‘azal, janrlar, aruz, shoirlar va she’riy san’atlar — qisqa va tushunarli.</div>';
+      b.innerHTML = '<div class="akRow"><b>📘 Nazariya</b><span class="akTag">Yangi</span></div><div class="muted" style="margin-top:6px">She’riy san’atlar va g‘azal tahlili — rasmli slaydlar.</div>';
       b.onclick = function () { window.akadTheory(); };
       var hero = r.querySelector('.akHero'); hero.insertAdjacentElement('afterend', b);
     }
@@ -806,16 +835,16 @@
   var HERO = {
     books: ['Badiiy asarlar', 'O‘zbek adabiyotining durdonalari: mazmun, obrazlar, testlar', 'book', ['#d9760b', '#f5a940']],
     gazal: ['Mumtoz adabiyot', 'G‘azal tahlili, she’riy san’atlar, tabdil', 'feather', ['#8a3fb5', '#c07be0']],
-    essewin: ['Esse', 'Tekshirish, darslar, qo‘llanma va namunalar', 'pen', ['#0e8a8f', '#35c0c0']],
-    apkEsse: ['Esse', 'Tekshirish, darslar, qo‘llanma va namunalar', 'pen', ['#0e8a8f', '#35c0c0']],
+    essewin: ['Esse', 'Tekshirish, darslar, qo‘llanma va namunalar', 'pen', ['#0b0e92', '#3239c3']],
+    apkEsse: ['Esse', 'Tekshirish, darslar, qo‘llanma va namunalar', 'pen', ['#0b0e92', '#3239c3']],
     attestwin: ['Attestatsiya tayyorlov', 'Darslar, testlar va manbalar', 'award', ['#2a6fd1', '#63a3f5']],
-    dicts: ['Lug‘atlar', 'Paronim, sinonim, omonim — kartochkalar bilan', 'layers', ['#128a63', '#2fb37f']],
+    dicts: ['Lug‘atlar', 'Paronim, sinonim, omonim — kartochkalar bilan', 'layers', ['#0f2e8d', '#2c53b6']],
     mashq: ['Mashq', 'Har kuni oz-ozdan — natija sezilarli', 'target', ['#5b4bd6', '#8f7cf0']],
     apkVideos: ['Videodarslar', 'Bosqichma-bosqich video kurs', 'video', ['#d6405a', '#f07a8c']],
-    apkEssay: ['AI esse tekshiruvi', '12 mezon bo‘yicha darrov natija', 'pen', ['#0e8a8f', '#35c0c0']],
+    apkEssay: ['AI esse tekshiruvi', '12 mezon bo‘yicha darrov natija', 'pen', ['#0b0e92', '#3239c3']],
     akad: ['Mumtoz tahlil maktabi', 'Tabdil, she’riy san’atlar, nazariya va testlar', 'feather', ['#8a3fb5', '#c07be0']],
     apkTheory: ['Nazariya', 'Mumtoz tahlil maktabi darslari', 'book', ['#2a6fd1', '#63a3f5']],
-    apkRoad: ['Yo‘l xaritasi', 'Imtihongacha bosqichma-bosqich', 'route', ['#128a63', '#2fb37f']]
+    apkRoad: ['Yo‘l xaritasi', 'Imtihongacha bosqichma-bosqich', 'route', ['#0f2e8d', '#2c53b6']]
   };
   function illus(icon, c1, c2) {
     var id = 'g' + Math.random().toString(36).slice(2, 7);
@@ -833,18 +862,31 @@
     var anchor = m.querySelector('.axHead') || m.querySelector('.back'); if (anchor) anchor.insertAdjacentElement('afterend', d); else m.insertBefore(d, m.firstChild);
     var exts = ['webp', 'jpg', 'png'], k = 0, img = new Image();
     function tryNext() { if (k >= exts.length) return; img.src = 'img/hero_' + id + '.' + exts[k++]; }
-    img.onload = function () { d.classList.add('hasImg'); d.style.backgroundImage = 'linear-gradient(90deg,rgba(4,40,29,.82),rgba(4,40,29,.2)),url(' + img.src + ')'; };
+    img.onload = function () { d.classList.add('hasImg'); d.style.backgroundImage = 'url(' + img.src + ')'; };
     img.onerror = tryNext; tryNext();
   }
   var _os2 = window.openSection;
   window.openSection = function (id) { if (!EH.raw && (id === 'expert' || id === 'essewin' || id === 'esse')) id = 'apkEsse'; var r = _os2.call(this, id); try { if (HERO[id]) setTimeout(function () { addHero(id); }, 0); } catch (e) {} return r; };
   function renderBanner(r) {
     var g = document.querySelector('#home .grid'); if (!g) return; var bn = r && r.banner, el = $('apkBanner');
-    if (!bn) { if (el) el.remove(); return; }
+    if (!bn) bn = { img: 'img/banner.webp', title: '', link: '' };
     if (!el) { el = document.createElement('section'); el.id = 'apkBanner'; g.parentNode.insertBefore(el, g); }
     el.innerHTML = '<img alt="" src="' + esc(bn.img) + '">' + (bn.title ? '<span>' + esc(bn.title) + '</span>' : '');
     el.onclick = function () { if (bn.link) openSection(bn.link); };
     el.querySelector('img').onerror = function () { el.remove(); };
+    try { renderMascot(); } catch (e) {}
+  }
+  /* v159: qahramon kartochkasi (bosh sahifa) */
+  function renderMascot() {
+    var g = document.querySelector('#home .grid'); if (!g) return;
+    var m = $('apkMascot'), h = new Date().getHours(), day = Math.floor(Date.now() / 864e5);
+    var hi = h < 5 ? 'Kech bo‘ldi, lekin bir mashq qilamizmi?' : h < 12 ? 'Xayrli tong! Bugun nimani o‘rganamiz?' : h < 18 ? 'Salom! Davom etamizmi?' : 'Xayrli kech! Bir oz mashq qilamizmi?';
+    var tips = ['Har kuni 10 daqiqa — haftasiga 70 daqiqa.', 'Xato — o‘rganish belgisi. Tushuntirishni o‘qing.', 'Seriyani uzmang: bugungi kichik qadam ham hisobga o‘tadi.', 'Qiyin mavzuni ertalab takrorlang.'];
+    if (!m) { m = document.createElement('section'); m.id = 'apkMascot'; }
+    var bn = $('apkBanner'); if (bn && bn.parentNode) bn.insertAdjacentElement('beforebegin', m); else if (!m.parentNode) g.parentNode.insertBefore(m, g);
+    m.innerHTML = '<img alt="" src="img/mascot_' + (day % 2 ? 'idea' : 'hi') + '.webp"><div class="mb"><b>' + hi + '</b><span>' + tips[day % tips.length] + '</span><button type="button">Mashqni boshlash</button></div>';
+    m.querySelector('button').onclick = function () { openSection('mashq'); };
+    m.querySelector('img').onerror = function () { m.querySelector('img').style.display = 'none'; };
   }
 
   /* ---------- 7. Bosh sahifa: reja, tugmalar ---------- */
@@ -907,10 +949,10 @@
     if (t && hi.textContent !== t) hi.textContent = t;
   }
   setInterval(updHi, 1500);
-  U.homeHooks.push(function () { try { updHi(); renderPlan(); renderHomeX(); loadNotices(false); } catch (e) {} });
+  U.homeHooks.push(function () { try { updHi(); renderPlan(); renderHomeX(); loadNotices(false); renderMascot(); } catch (e) {} });
   setInterval(function () { if ($('apkPlayer') && $('apkPlayer').classList.contains('hidden') && V.timer) stopPlayer(true); }, 3000);
 
-  var BUILD = 'v157';
+  var BUILD = 'v160';
   function stampVer() {
     var vb = $('verBar'); if (!vb) return;
     function put() { if (!vb.querySelector('.axBuild')) vb.insertAdjacentHTML('beforeend', '<br><span class="axBuild">Ilova qatlami: ' + BUILD + '</span>'); }
@@ -919,4 +961,26 @@
   function init() { homeExtras(); renderPlan(); renderHomeX(); loadNotices(true); stampVer(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   setTimeout(homeExtras, 1500);   // profil sahifasi keyinroq tayyor bo'lsa
+
+  /* ---------- v159: 3D belgilar — seriya olovi va natija bayrami ---------- */
+  (function () {
+    var ts = null;
+    function fixStreak() { ts = ts || $('topStreak'); if (ts && ts.innerHTML.indexOf('🔥') >= 0) ts.innerHTML = ts.innerHTML.replace('🔥', '<img class="flImg" alt="" src="img/3d/flame.webp">'); }
+    var t = setInterval(function () { var e = $('topStreak'); if (e) { clearInterval(t); try { new MutationObserver(fixStreak).observe(e, { childList: true }); } catch (x) {} fixStreak(); } }, 700);
+    var LV = ['C', 'C+', 'B', 'B+', 'A', 'A+'];
+    var prev = window.msResultTop;
+    if (typeof prev === 'function') window.msResultTop = function (d) {
+      var h = prev.apply(this, arguments);
+      try {
+        var lv = String((d && d.level) || '').trim(), i = LV.indexOf(lv);
+        var tier = i >= 3 ? 'win' : i >= 1 ? 'good' : 'try';
+        var ms = tier === 'win' ? 'm_trophy' : tier === 'good' ? 'm_read' : 'm_sad';
+        var txt = { win: ['Ajoyib natija!', 'Shu marrani ushlab turing. Zaif joylarni mustahkamlab, yuqoriga intiling.'], good: ['Yaxshi natija!', 'Yana bir oz mashq — keyingi daraja yaqin.'], 'try': ['Boshlanish yomon emas!', 'Har kuni oz-ozdan mashq qilsangiz, natija tez o‘sadi.'] }[tier];
+        h = '<div class="rsHero rs' + tier + '" style="background-image:url(img/3d/r_' + (tier === 'try' ? 'try' : tier === 'good' ? 'good' : 'win') + '.webp)">' +
+          '<img class="rsM" alt="" src="img/3d/' + ms + '.webp"><div class="rsT"><small>Daraja</small><b>' + (lv || '—') + '</b><span>' + txt[0] + '</span><em>' + txt[1] + '</em></div>' +
+          (i >= 0 ? '<img class="rsB" alt="" src="img/3d/lv' + (i + 1) + '.webp">' : '') + '</div>' + h;
+      } catch (e) {}
+      return h;
+    };
+  })();
 })();
