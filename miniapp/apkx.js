@@ -347,6 +347,21 @@
     var mq = $('mashq'), anchor = $('mqGameHero');
     if (mq) ['apkPlan', 'apkRoadMini'].forEach(function (id) { var e = $(id); if (e && (e.parentNode !== mq)) mq.insertBefore(e, anchor && anchor.parentNode === mq ? anchor : null); });
     var pl = $('apkPlan'), rd = $('apkRoadMini'); if (pl && rd && pl.parentNode === mq && rd.parentNode === mq && pl.nextSibling !== rd) mq.insertBefore(pl, rd);
+    try { renderTrain(g); } catch (e) {}
+  }
+  /* v161: bosh sahifa — Mashq kartasi, Diagnostik test va Mock yonma-yon; Mock pastki menyudan olindi */
+  function renderTrain(g) {
+    var nm = document.querySelector('.nav .navMock'); if (nm) nm.remove();
+    var t = $('apkTrain');
+    if (!t) {
+      t = document.createElement('section'); t.id = 'apkTrain';
+      t.innerHTML = '<button type="button" class="trM" data-go="mashq"><span><small>BO‘LIM</small><b>Mashq</b><em>Reja, o‘yinlar, xatolar daftari</em></span></button>' +
+        '<div class="trP"><button type="button" class="trT" data-go="national"><img alt="" src="img/3d/check.webp"><b>Diagnostik test</b><small>45 topshiriq • daraja</small></button>' +
+        '<button type="button" class="trT mk" data-go="mock"><img alt="" src="img/3d/bolt.webp"><b>Mock imtihon</b><small>Real imtihon sharoitida</small></button></div>';
+      t.onclick = function (e) { var b = e.target.closest('[data-go]'); if (b) openSection(b.getAttribute('data-go')); };
+    }
+    if (t.parentNode !== g.parentNode || t.nextSibling !== g) g.parentNode.insertBefore(t, g);
+    try { scoreMini(); } catch (e) {}
   }
   function renderHomeX() {
     var g = document.querySelector('#home .grid'); if (!g) return;
@@ -501,9 +516,10 @@
   }
 
   /* ---------- 6i. AI esse tekshirish (ilova ichida, darrov) ---------- */
-  var ES = { topic: '', text: '', job: 0, timer: 0, view: 'write', topics: null, limit: null };
+  var ES = { topic: '', text: '', job: 0, timer: 0, view: 'write', topics: null, limit: null, mock: null, _pend: false };
   var _osE = window.openSection;
-  window.openSection = function (id) { return _osE.call(this, id); };
+  window.openSection = function (id) { if (id === 'apkEssay') { if (!ES._pend) ES.mock = null; ES._pend = false; } return _osE.call(this, id); };
+  U.essayForMock = function (m) { ES.mock = { code: m.test_code, topic: m.essay_topic || '' }; ES.topic = m.essay_topic || ''; ES.text = ''; ES.res = null; ES.view = 'write'; ES.job = 0; ES._pend = true; openSection('apkEssay'); };
   function wc(t) { return (String(t || '').trim().match(/\S+/g) || []).length; }
   function renderEssay() {
     clearTimeout(ES.timer); var b = body('apkEssay');
@@ -519,13 +535,13 @@
       if (!r || !r.ok) return err(b, r); ES.topics = r.topics; ES.limit = r.limit; ES.min = r.min || 40;
       var lim = r.limit.unlimited ? 'Admin: cheklovsiz' : 'Bugun yana ' + r.limit.left + ' ta tekshiruv';
       b.innerHTML = '<div class="esLim"><span>' + ic('pen', 16) + ' ' + lim + '</span><small>12 mezon • darrov natija</small></div>' +
-        '<label class="axLb">Esse mavzusi</label><textarea id="esTopic" rows="3" placeholder="Mavzuni yozing yoki pastdan tanlang">' + esc(ES.topic) + '</textarea>' +
-        '<div class="esChips">' + r.topics.slice(0, 6).map(function (t, i) { return '<button type="button" data-i="' + i + '">' + esc(t.length > 70 ? t.slice(0, 68) + '…' : t) + '</button>'; }).join('') + '</div>' +
+        (ES.mock ? '<div class="esMockNote"><b>🎯 Mock esse</b><span>Esse mock mavzusida yoziladi. Tekshirilgach, bali mock natijangizga avtomatik qo‘shiladi.</span></div>' : '') + '<label class="axLb">Esse mavzusi</label><textarea id="esTopic" rows="3"' + (ES.mock ? ' readonly' : '') + ' placeholder="Mavzuni yozing yoki pastdan tanlang">' + esc(ES.topic) + '</textarea>' +
+        (ES.mock ? '' : '<div class="esChips">') + (ES.mock ? '' : r.topics.slice(0, 6).map(function (t, i) { return '<button type="button" data-i="' + i + '">' + esc(t.length > 70 ? t.slice(0, 68) + '…' : t) + '</button>'; }).join('') + '</div>') +
         '<label class="axLb">Esse matni</label><textarea id="esText" rows="12" placeholder="Essengizni shu yerga yozing yoki joylang (lotin alifbosida)">' + esc(ES.text) + '</textarea>' +
         '<div class="esWc" id="esWc"></div><button type="button" class="axBtn esGo" id="esGo">Tekshirishni boshlash</button><p class="axDesc">Matn kamida ' + ES.min + ' so‘z bo‘lishi kerak. Natija 24 ballik va 75 ballik tizimda beriladi.</p>';
       function upd() { ES.topic = $('esTopic').value; ES.text = $('esText').value; var n = wc(ES.text); $('esWc').textContent = n + ' so‘z' + (n < ES.min ? ' (kamida ' + ES.min + ')' : ''); $('esWc').className = 'esWc' + (n >= ES.min ? ' ok' : ''); }
       $('esTopic').oninput = upd; $('esText').oninput = upd; upd();
-      b.querySelector('.esChips').onclick = function (e) { var x = e.target.closest('button'); if (!x) return; $('esTopic').value = ES.topics[+x.getAttribute('data-i')]; upd(); };
+      if (b.querySelector('.esChips')) b.querySelector('.esChips').onclick = function (e) { var x = e.target.closest('button'); if (!x) return; $('esTopic').value = ES.topics[+x.getAttribute('data-i')]; upd(); };
       $('esGo').onclick = function () {
         upd(); var btn = $('esGo'); btn.disabled = true; btn.textContent = 'Yuborilmoqda…';
         post('/api/ax/essay/start', { topic: ES.topic, text: ES.text }).then(function (rr) {
@@ -562,9 +578,11 @@
         return '<div class="esC' + (full ? ' ok' : '') + '"><button type="button" class="esCh"><span>' + c.criterion + '. ' + esc(c.name) + '</span><b>' + c.score + '/2</b></button><div class="esCb hidden">' + (c.reason ? '<p>' + esc(c.reason) + '</p>' : '') + (errs ? '<ul>' + errs + '</ul>' : (c.reason ? '' : '<p>Xato topilmadi.</p>')) + '</div></div>';
       }).join('') + '</div>' +
       (R.improvements && R.improvements.length ? '<h4 class="esH">Qanday yaxshilash mumkin</h4><ul class="esImp">' + R.improvements.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      (ES.mock ? '<div class="esMockOk">✅ Esse balingiz <b>' + R.score75 + '</b> (75 ballik) mockka ulandi. Endi mock testini topshiring — umumiy natija avtomatik hisoblanadi.<button type="button" class="axBtn" id="esMk">Mockka qaytish</button></div>' : '') +
       '<button type="button" class="axBtn" id="esNew">Yangi esse tekshirish</button>';
     b.querySelector('.esCr').onclick = function (e) { var h = e.target.closest('.esCh'); if (h) h.nextElementSibling.classList.toggle('hidden'); };
-    $('esNew').onclick = function () { ES.topic = ''; ES.text = ''; ES.res = null; essayWrite(); };
+    $('esNew').onclick = function () { ES.mock = null; ES.topic = ''; ES.text = ''; ES.res = null; essayWrite(); };
+    if ($('esMk')) $('esMk').onclick = function () { openSection('mock'); };
   }
   function essayHistory() {
     var b = body('apkEssay'); ES.view = 'hist'; clearTimeout(ES.timer); loading(b);
@@ -862,7 +880,7 @@
     var anchor = m.querySelector('.axHead') || m.querySelector('.back'); if (anchor) anchor.insertAdjacentElement('afterend', d); else m.insertBefore(d, m.firstChild);
     var exts = ['webp', 'jpg', 'png'], k = 0, img = new Image();
     function tryNext() { if (k >= exts.length) return; img.src = 'img/hero_' + id + '.' + exts[k++]; }
-    img.onload = function () { d.classList.add('hasImg'); d.style.backgroundImage = 'url(' + img.src + ')'; };
+    img.onload = function () { d.classList.add('hasImg'); d.style.setProperty('--himg', 'url(' + img.src + ')'); };
     img.onerror = tryNext; tryNext();
   }
   var _os2 = window.openSection;
@@ -942,6 +960,127 @@
   var PAGES = { apkVideos: ['🎬 Videodarslar', renderVideos], apkPlayer: ['Darslik', renderPlayer], apkSearch: ['🔍 Qidiruv', renderSearch], apkNotices: ['🔔 E’lonlar', renderNotices], apkCabinet: ['📊 Mening natijalarim', renderCabinet],
     apkSettings: ['⚙️ Ko‘rinish', renderSettings], apkRoad: ['🗺 Yo‘l xaritasi', renderRoad], apkMist: ['📓 Xatolar daftari', renderMist], apkAdmin: ['🛠 Ilova boshqaruvi', renderAdmin], apkBulk: ['📋 Ko‘p hisob yaratish', renderBulk], apkStats: ['📊 Statistika', renderStats], apkAdSet: ['⚙️ Sozlamalar', renderAdSet], apkEssay: ['✍️ Esse tekshirish', renderEssay], apkEsse: ['✍️ Esse', renderEsse], apkTheory: ['📖 Nazariy ma’lumotlar', renderTheory] };
   Object.keys(PAGES).forEach(function (id) { mkPage(id, PAGES[id][0]); U.pages[id] = PAGES[id][1]; });
+
+  /* ---------- v161: profil ma'lumotlari (hammasi ixtiyoriy) ---------- */
+  var PF = null, ROLE_L = { oquvchi: 'O‘quvchi', oqituvchi: 'O‘qituvchi', talaba: 'Talaba', boshqa: 'Boshqa' }, SUBJ_L = { majburiy: 'Majburiy fan uchun', asosiy: 'Asosiy fan uchun' };
+  function pfCard() {
+    var p = $('profil'); if (!p) return;
+    var c = $('apkPfCard');
+    if (!c) { c = document.createElement('button'); c.type = 'button'; c.id = 'apkPfCard'; c.onclick = function () { openSection('apkProf'); }; var host = $('accBody'); if (host && host.parentNode) host.parentNode.insertBefore(c, host); else p.appendChild(c); }
+    post('/api/ax/profile/get', {}).then(function (r) {
+      if (!r || !r.ok) { c.style.display = 'none'; return; }
+      PF = r; c.style.display = '';
+      var pr = r.profile, pct = Math.round(r.done / r.total * 100), nm = pr.full_name;
+      var sub = [ROLE_L[pr.role], pr.region, SUBJ_L[pr.subj]].filter(Boolean).join(' • ');
+      c.className = r.done >= r.total ? 'full' : '';
+      c.innerHTML = '<span class="pcI">' + ic('user', 22) + '</span><div><b>' + esc(nm || 'Ma’lumotlarim') + '</b><small>' + esc(sub || 'Ism, kasb, viloyat va boshqalarni to‘ldiring') + '</small><div class="axBar sm"><i style="width:' + pct + '%"></i></div></div><em>' + r.done + '/' + r.total + '</em>';
+      if (nm) { var pn = $('pfName'); if (pn) pn.textContent = nm; }
+    });
+  }
+  function chips(name, map, cur) {
+    return '<div class="pfChips" data-n="' + name + '">' + Object.keys(map).map(function (k) { return '<button type="button" data-v="' + k + '" class="' + (k === cur ? 'on' : '') + '">' + map[k] + '</button>'; }).join('') + '</div>';
+  }
+  function renderProf() {
+    var b = body('apkProf'); loading(b);
+    post('/api/ax/profile/get', {}).then(function (r) {
+      if (!r || !r.ok) return err(b, r); PF = r; var p = r.profile;
+      b.innerHTML = '<p class="axDesc">Hammasi ixtiyoriy. Ma’lumotlaringiz faqat sizga mos tavsiyalar va natijalar uchun ishlatiladi.</p>' +
+        '<label class="axLb">Ism va familiya<input data-k="full_name" maxlength="80" autocomplete="name" value="' + esc(p.full_name) + '" placeholder="Masalan: Aziza Karimova"></label>' +
+        '<div class="axLb">Siz kimsiz?' + chips('role', ROLE_L, p.role) + '</div>' +
+        '<label class="axLb">Kasbi yoki o‘qish joyi<input data-k="job" maxlength="60" value="' + esc(p.job) + '" placeholder="Masalan: 11-sinf o‘quvchisi, ona tili o‘qituvchisi"></label>' +
+        '<label class="axLb">Viloyat<select data-k="region"><option value="">Tanlang</option>' + r.regions.map(function (x) { return '<option' + (x === p.region ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="axLb">Tuman yoki shahar<input data-k="district" maxlength="60" value="' + esc(p.district) + '" placeholder="Masalan: Chilonzor tumani"></label>' +
+        '<div class="axLb">Imtihonga qaysi fan bo‘yicha kirasiz?' + chips('subj', SUBJ_L, p.subj) + '</div>' +
+        '<button type="button" class="axGo" id="pfSave">Saqlash</button>';
+      b.onclick = function (e) { var x = e.target.closest('.pfChips button'); if (!x) return; var on = x.classList.contains('on'); Array.prototype.forEach.call(x.parentNode.children, function (y) { y.classList.remove('on'); }); if (!on) x.classList.add('on'); };
+      $('pfSave').onclick = function () {
+        var d = {}; Array.prototype.forEach.call(b.querySelectorAll('[data-k]'), function (x) { d[x.getAttribute('data-k')] = x.value; });
+        Array.prototype.forEach.call(b.querySelectorAll('.pfChips'), function (g) { var on = g.querySelector('.on'); d[g.getAttribute('data-n')] = on ? on.getAttribute('data-v') : ''; });
+        $('pfSave').disabled = true;
+        post('/api/ax/profile/set', d).then(function (r2) { $('pfSave').disabled = false; if (r2 && r2.ok) { say('Saqlandi.'); PF = r2; pfCard(); U.back(); } else say((r2 && r2.error) || 'Xatolik'); });
+      };
+    });
+  }
+  mkPage('apkProf', 'Mening ma‘lumotlarim'); U.pages.apkProf = renderProf;
+  var _os3 = window.openSection;
+  window.openSection = function (id) { var r = _os3.apply(this, arguments); if (id === 'profil') { try { setTimeout(pfCard, 0); } catch (e) {} } return r; };
+  /* ---------- v164: yagona tayyorgarlik balli (0–75) ---------- */
+  var SC = null, SC_T = 0;
+  function loadScore(cb, force) {
+    if (!force && SC && Date.now() - SC_T < 20000) { cb && cb(SC); return; }
+    post('/api/ax/score', {}).then(function (r) { if (r && r.ok) { SC = r; SC_T = Date.now(); } cb && cb(SC); });
+  }
+  function lvImg(s) { return '<img class="scB' + (s.empty ? ' off' : '') + '" alt="" src="img/3d/lv' + (Math.max(0, s.level_idx) + 1) + '.webp">'; }
+  function scMsg(s) {
+    if (s.empty) return 'Mashq qiling — ball shu yerda paydo bo‘ladi';
+    if (s.next) return s.next.level + ' darajaga yana ' + s.next.need + ' ball';
+    return 'Eng yuqori daraja — A+';
+  }
+  function scPct(s) { return Math.max(3, Math.min(100, Math.round(s.score / 75 * 100))); }
+  function scoreMini() {
+    var g = document.querySelector('#home .grid'); if (!g) return;
+    loadScore(function (s) {
+      var c = $('apkScore');
+      if (!s) { if (c) c.remove(); return; }
+      if (!c) { c = document.createElement('button'); c.type = 'button'; c.id = 'apkScore'; c.onclick = function () { openSection('mashq'); }; }
+      c.className = s.empty ? 'empty' : '';
+      c.innerHTML = lvImg(s) + '<div><small>Tayyorgarlik balli' + (s.level ? ' • ' + s.level + ' daraja' : '') + '</small><b>' + (s.empty ? '—' : s.score) + '<i> / 75</i></b><div class="axBar sm"><i style="width:' + (s.empty ? 3 : scPct(s)) + '%"></i></div><span>' + esc(scMsg(s)) + '</span></div><em>›</em>';
+      var t = $('apkTrain'); if (t && t.parentNode) t.parentNode.insertBefore(c, t);
+    });
+  }
+  function scoreFull() {
+    var m = $('mashq'); if (!m) return;
+    loadScore(function (s) {
+      var c = $('apkScoreFull'); if (!s) { if (c) c.remove(); return; }
+      if (!c) { c = document.createElement('section'); c.id = 'apkScoreFull'; }
+      var p = s.parts, o = p.official;
+      c.innerHTML = '<div class="sfTop">' + lvImg(s) + '<div><small>Tayyorgarlik balli' + (s.level ? ' • ' + s.level + ' daraja' : '') + '</small><b>' + (s.empty ? '—' : s.score) + '<i> / 75</i></b><span>' + esc(scMsg(s)) + (s.delta7 != null && !s.empty ? ' • 7 kunda ' + (s.delta7 >= 0 ? '+' : '') + s.delta7 : '') + '</span></div></div>' +
+        '<div class="axBar"><i style="width:' + (s.empty ? 3 : scPct(s)) + '%"></i></div>' +
+        '<div class="sfGrid"><div><b>' + p.test.value + '</b><small>Mashq testlari<br>' + p.test.n + ' ta savol • ' + p.test.acc + '%</small></div>' +
+        '<div><b>' + (p.essay.avg24 != null ? p.essay.value : '—') + '</b><small>Esse<br>' + (p.essay.avg24 != null ? p.essay.avg24 + '/24' : 'tekshirilmagan') + '</small></div>' +
+        '<div><b>' + (o ? o.value : '—') + '</b><small>Rasmiy natija<br>' + (o ? esc(o.level || '') + ' • ' + esc(o.date) : 'topshirilmagan') + '</small></div></div>' +
+        (s.tips && s.tips.length ? '<ul class="sfTips">' + s.tips.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+        '<button type="button" class="sfGo">Daraja yo‘lini ko‘rish ›</button>';
+      c.querySelector('.sfGo').onclick = function () { openSection('apkRoad'); };
+      var hero = m.querySelector('.axHero'), pl = $('apkPlan');
+      if (pl && pl.parentNode === m) m.insertBefore(c, pl); else if (hero) hero.insertAdjacentElement('afterend', c); else m.appendChild(c);
+    });
+  }
+  function scoreLadder(b) {
+    loadScore(function (s) {
+      if (!s) return; var c = $('apkLadder'); if (c) c.remove();
+      c = document.createElement('section'); c.id = 'apkLadder';
+      var nodes = s.levels.map(function (L, i) { var st = s.level_idx >= i ? 'ok' : (s.level_idx + 1 === i ? 'next' : ''); return '<div class="ldN ' + st + (L.n === 'A+' && !s.a_plus_open ? ' lock' : '') + '"><i>' + (L.n === 'A+' && !s.a_plus_open ? ic('lock', 16) : '') + '</i><b>' + L.n + '</b><small>' + L.at + '</small></div>'; }).join('<u></u>');
+      c.innerHTML = '<h3>Daraja yo‘li</h3><div class="ldRow">' + nodes + '</div>' +
+        '<p class="ldMsg' + (s.a_plus_open ? ' open' : '') + '">' + (s.a_plus_open ? '🎉 A+ yo‘li ochiq! Ballni 70 dan pastga tushirmang.' : 'A+ yo‘liga chiqish uchun <b>70 ball</b> kerak. Hozir: <b>' + (s.empty ? 0 : s.score) + '</b> — yana <b>' + s.a_plus_need + '</b> ball.' + (s.capped ? '<br><small>Diagnostik yoki mock topshirmaguncha ball 65 dan oshmaydi.</small>' : '')) + '</p>';
+      var f = b.firstChild; if (f) b.insertBefore(c, f); else b.appendChild(c);
+    });
+  }
+  U.scoreRefresh = function () { SC = null; scoreMini(); if ($('mashq') && !$('mashq').classList.contains('hidden')) scoreFull(); };
+  var _os4 = window.openSection;
+  window.openSection = function (id) {
+    var r = _os4.apply(this, arguments);
+    try { if (id === 'mashq') setTimeout(scoreFull, 50); else if (id === 'apkRoad') setTimeout(function () { var b = body('apkRoad'); var t = setInterval(function () { if (b.querySelector('.axRoad')) { clearInterval(t); scoreLadder(b); } }, 150); setTimeout(function () { clearInterval(t); }, 4000); }, 0); } catch (e) {}
+    return r;
+  };
+
+  /* ---------- v163: Mock kartasida «1-qadam esse, 2-qadam test» ---------- */
+  function mockSteps() {
+    var box = $('mockBody'); if (!box) return; var pr = box.querySelector('.mkPromo'); if (!pr) return;
+    var ms = (window._mocks || []).filter(function (x) { return x.status !== 'closed'; }).sort(function (x, y) { return new Date(x.opens_at) - new Date(y.opens_at); }), m = ms[0]; if (!m) return;
+    var has = !!m.essay_topic, d = document.createElement('div'); d.className = 'mkSteps';
+    d.innerHTML = '<b class="mkSH">Mock qadamlari</b>' +
+      '<div class="mkSt"><i>1</i><div><b>Esse yozing va tekshirtiring</b><small>' + (has ? 'Mavzu: «' + esc(m.essay_topic) + '»' : 'Esse mavzusi tez orada e‘lon qilinadi') + '</small>' +
+      (has ? '<button type="button" class="mkA" data-a="ai">✍️ Esseni ilovada tekshirish</button>' : '') +
+      (has && m.expert_promo ? '<button type="button" class="mkA ghost" data-a="exp">👨‍🏫 Ekspertga yuborish</button>' : '') + '</div></div>' +
+      '<div class="mkSt"><i>2</i><div><b>Mock testini topshiring</b><small>Test ochilganda yuqorida «Mockni boshlash» tugmasi chiqadi. Esse balingiz testga avtomatik ulanadi.</small></div></div>';
+    d.onclick = function (e) { var x = e.target.closest('[data-a]'); if (!x) return; if (x.getAttribute('data-a') === 'ai') U.essayForMock(m); else if (typeof openMockExpert === 'function') openMockExpert(m.test_code); };
+    pr.replaceWith(d);
+  }
+  (function () {
+    var box = $('mockBody'); if (!box) return;
+    try { new MutationObserver(function () { try { mockSteps(); } catch (e) {} }).observe(box, { childList: true, subtree: true }); } catch (e) {}
+  })();
   function updHi() {
     var hi = $('apkHi'); if (!hi) return;
     var h2 = document.querySelector('#home .hero h2'), t = h2 && h2.textContent.trim();
@@ -949,10 +1088,10 @@
     if (t && hi.textContent !== t) hi.textContent = t;
   }
   setInterval(updHi, 1500);
-  U.homeHooks.push(function () { try { updHi(); renderPlan(); renderHomeX(); loadNotices(false); renderMascot(); } catch (e) {} });
+  U.homeHooks.push(function () { try { updHi(); renderPlan(); renderHomeX(); loadNotices(false); renderMascot(); U.scoreRefresh(); } catch (e) {} });
   setInterval(function () { if ($('apkPlayer') && $('apkPlayer').classList.contains('hidden') && V.timer) stopPlayer(true); }, 3000);
 
-  var BUILD = 'v160';
+  var BUILD = 'v164';
   function stampVer() {
     var vb = $('verBar'); if (!vb) return;
     function put() { if (!vb.querySelector('.axBuild')) vb.insertAdjacentHTML('beforeend', '<br><span class="axBuild">Ilova qatlami: ' + BUILD + '</span>'); }

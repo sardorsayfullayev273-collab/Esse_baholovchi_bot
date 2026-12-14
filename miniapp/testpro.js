@@ -93,20 +93,23 @@
     tarix: { name: 'O‘zbekiston tarixi', lay: [[1, 32, 'Y1'], [33, 35, 'Y2'], [36, 45, 'O1AB']] }
   };
   function typeOf(sk, n) { var l = SUBJ[sk].lay; for (var i = 0; i < l.length; i++) if (n >= l[i][0] && n <= l[i][1]) return l[i][2]; return 'Y1'; }
-  var S = { sk: 'ona_tili', title: '', essay: '', qs: null, draft: null, fname: '', open: {} };
+  var S = { sk: 'ona_tili', title: '', essay: '', qs: null, draft: null, fname: '', open: {}, kind: 'diag' };
 
   function ensurePage() {
     if ($('apkTestImp') || !U.mkPage) return;
     U.mkPage('apkTestImp', 'Fayldan test yaratish'); U.pages.apkTestImp = renderImp;
+    U.mkPage('apkTestNew', 'Test kiritish'); U.pages.apkTestNew = renderNew;
+    U.mkPage('apkSimpleNew', 'Oddiy test'); U.pages.apkSimpleNew = renderSimple;
   }
   function renderImp() {
     var b = U.body('apkTestImp'); S.qs = S.qs || null;
     if (!S.qs) {
-      b.innerHTML = '<div class="tpCard"><p class="axDesc">Tayyor test faylini (<b>PDF</b> yoki <b>Word .docx</b>) yuklang — savollar, variantlar va matnlar o‘zi ajratiladi. Word faylda to‘g‘ri javob <b>qalin (bold)</b> yozilgan bo‘lsa, u ham o‘zi aniqlanadi.</p>' +
+      b.innerHTML = '<div class="tpKind"><span>' + (S.kind === 'mock' ? '🎯 Mock imtihon' : '🧪 Diagnostik test') + '</span><button type="button" id="tiKind">O‘zgartirish</button></div><div class="tpCard"><p class="axDesc">Tayyor test faylini (<b>PDF</b> yoki <b>Word .docx</b>) yuklang — savollar, variantlar va matnlar o‘zi ajratiladi. Word faylda to‘g‘ri javob <b>qalin (bold)</b> yozilgan bo‘lsa, u ham o‘zi aniqlanadi.</p>' +
         '<label class="tpL">Fan<select id="tiSk">' + Object.keys(SUBJ).map(function (k) { return '<option value="' + k + '"' + (k === S.sk ? ' selected' : '') + '>' + esc(SUBJ[k].name) + '</option>'; }).join('') + '</select></label>' +
         '<label class="tpL">Test nomi<input id="tiTitle" placeholder="Masalan: Milliy sertifikat testi – 1" value="' + esc(S.title) + '"></label>' +
         '<label class="tpDrop" id="tiDrop"><input type="file" id="tiFile" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden><span id="tiFn">📄 ' + (S.fname ? esc(S.fname) : 'Faylni tanlang (PDF yoki Word)') + '</span></label>' +
         '<button type="button" class="tpBtn" id="tiGo">🔍 Faylni o‘qish</button><div id="tiMsg" class="tpMsg"></div></div>';
+      $('tiKind').onclick = function () { openSection('apkTestNew'); };
       $('tiSk').onchange = function () { S.sk = this.value; };
       $('tiTitle').oninput = function () { S.title = this.value; };
       $('tiFile').onchange = function () { var f = this.files && this.files[0]; if (f) { S.file = f; S.fname = f.name; $('tiFn').textContent = '📄 ' + f.name; if (!S.title) { S.title = f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '); $('tiTitle').value = S.title; } } };
@@ -244,6 +247,7 @@
     post('/api/national/create', { title: S.title.trim(), questions: out, essay_topic: hasEssay ? S.essay.trim() : '', subject: SUBJ[S.sk].name, subject_key: S.sk, duration_min: 0, include_essay: true, deadline_hours: 0 }).then(function (r) {
       btn.disabled = false; btn.textContent = '✅ Testni yaratish';
       if (!r || !r.ok) { say((r && r.error) || 'Test yaratilmadi.'); return; }
+      if (S.kind === 'mock') { var mt = S.title.trim(); S.qs = null; S.draft = null; S.file = null; S.fname = ''; S.title = ''; S.essay = ''; mockForm(r.code, mt); return; }
       $('tiRes').innerHTML = '<div class="tpDone"><h3>✅ Test yaratildi!</h3><div class="tpCode">' + esc(r.code) + '</div><p>Talabgorlar testni shu kod bilan «Diagnostik test» bo‘limidan topadi.</p><button type="button" class="tpBtn s" id="tiCopy">📋 Kodni nusxalash</button></div>';
       $('tiCopy').onclick = function () { try { navigator.clipboard.writeText(r.code); say('Kod nusxalandi.'); } catch (e) { say(r.code); } };
       S.qs = null; S.draft = null; S.file = null; S.fname = ''; S.title = ''; S.essay = '';
@@ -251,12 +255,111 @@
     }).catch(function () { btn.disabled = false; btn.textContent = '✅ Testni yaratish'; say('Internetga ulanib bo‘lmadi.'); });
   }
 
+  /* =====================================================================
+     3) ADMIN: yagona «Test kiritish» oynasi (oddiy / diagnostik / mock)
+     ===================================================================== */
+  function renderNew() {
+    var b = U.body('apkTestNew');
+    b.innerHTML = '<p class="axDesc">Qanday test kiritmoqchisiz? Tanlang, qolganini ilova o‘zi yo‘naltiradi.</p>' +
+      '<button type="button" class="tnCard" data-k="simple"><span class="tnI">📝</span><div><b>Oddiy test</b><small>Istalgan savollar soni. Word fayl yoki matn. Natija darrov chiqadi.</small></div></button>' +
+      '<button type="button" class="tnCard" data-k="diag"><span class="tnI">🧪</span><div><b>Diagnostik test</b><small>45 topshiriq (milliy sertifikat tuzilmasi). PDF yoki Word fayldan.</small></div></button>' +
+      '<button type="button" class="tnCard" data-k="mock"><span class="tnI">🎯</span><div><b>Mock imtihon</b><small>Diagnostik test + ochilish/yopilish vaqti + esse mavzusi. Hammasi bir joyda.</small></div></button>';
+    b.onclick = function (e) {
+      var x = e.target.closest('.tnCard'); if (!x) return; var k = x.getAttribute('data-k');
+      if (k === 'simple') { openSection('apkSimpleNew'); return; }
+      S.kind = k; S.qs = null; S.draft = null; openSection('apkTestImp');
+    };
+  }
+  var SM = { qs: null, title: '', subj: '' };
+  function renderSimple() {
+    var b = U.body('apkSimpleNew');
+    b.innerHTML = '<div class="tpCard"><p class="axDesc">Word (.docx) faylni yuklang yoki savollarni pastga yozing. Format: <code>1. Savol</code> / <code>A) variant</code> … / <code>Javob: B</code></p>' +
+      '<label class="tpL">Test nomi<input id="snTitle" placeholder="Masalan: Imlo — 1-mavzu" value="' + esc(SM.title) + '"></label>' +
+      '<label class="tpL">Fan yoki mavzu (ixtiyoriy)<input id="snSubj" value="' + esc(SM.subj) + '"></label>' +
+      '<label class="tpDrop"><input type="file" id="snFile" accept=".docx" hidden><span id="snFn">📄 Word faylni tanlang (.docx)</span></label>' +
+      '<label class="tpL">yoki matn<textarea id="snText" rows="7" placeholder="1. Savol matni&#10;A) variant&#10;B) variant&#10;C) variant&#10;D) variant&#10;Javob: B"></textarea></label>' +
+      '<label class="tpL">Muddat<select id="snDl"><option value="0">Muddatsiz</option><option value="24">24 soat</option><option value="72">3 kun</option><option value="168">7 kun</option></select></label>' +
+      '<button type="button" class="tpBtn" id="snGo">🔍 Tekshirish</button><div id="snMsg" class="tpMsg"></div><div id="snRes"></div></div>';
+    $('snTitle').oninput = function () { SM.title = this.value; }; $('snSubj').oninput = function () { SM.subj = this.value; };
+    function m(txt, bad) { var e = $('snMsg'); e.textContent = txt || ''; e.className = 'tpMsg' + (bad ? ' bad' : ''); }
+    function ready(qs, warn) { SM.qs = qs; m('✅ ' + qs.length + ' ta savol aniqlandi.' + (warn ? ' ⚠️ ' + warn : '')); var g = $('snGo'); g.textContent = '✅ Testni yaratish'; g.onclick = make; }
+    $('snFile').onchange = function () {
+      var f = this.files && this.files[0]; if (!f) return; if (!/\.docx$/i.test(f.name)) { m('Faqat .docx fayl.', 1); return; } if (f.size > 6000000) { m('Fayl 6 MB dan oshmasin.', 1); return; }
+      $('snFn').textContent = '📄 ' + f.name; if (!SM.title) { SM.title = f.name.replace(/\.[^.]+$/, '').replace(/_+/g, ' '); $('snTitle').value = SM.title; }
+      m('⏳ Fayl o‘qilmoqda…'); var rd = new FileReader();
+      rd.onload = function () { post('/api/simple/docx', { file: rd.result }).then(function (r) { if (!r || !r.ok) { m((r && r.error) || 'Faylni o‘qib bo‘lmadi.', 1); return; } ready(r.questions, (r.warnings || []).join(' ')); }); };
+      rd.readAsDataURL(f);
+    };
+    $('snGo').onclick = function () {
+      var txt = $('snText').value; if (!txt.trim()) { m('Fayl tanlang yoki savollarni yozing.', 1); return; }
+      var p = (typeof parseSimple === 'function') ? parseSimple(txt) : null; if (!p) { m('Matn o‘qilmadi.', 1); return; }
+      if (!p.qs.length) { m('Savol topilmadi. Namunadagi ko‘rinishda yozing.', 1); return; }
+      if (p.errs.length) { m('❌ ' + p.errs.slice(0, 4).join(' • '), 1); return; }
+      ready(p.qs);
+    };
+    function make() {
+      var title = ($('snTitle').value || '').trim(); if (!title) { m('Test nomini yozing.', 1); return; } if (!SM.qs || !SM.qs.length) { m('Savollar yo‘q.', 1); return; }
+      var g = $('snGo'); g.disabled = true; g.textContent = '⏳ Saqlanmoqda…';
+      post('/api/simple/create', { title: title, subject: ($('snSubj').value || '').trim(), questions: SM.qs, deadline_hours: +$('snDl').value || 0 }).then(function (r) {
+        g.disabled = false;
+        if (!r || !r.ok) { g.textContent = '✅ Testni yaratish'; m((r && r.error) || 'Test yaratilmadi.', 1); return; }
+        SM = { qs: null, title: '', subj: '' };
+        $('snRes').innerHTML = '<div class="tpDone"><h3>✅ Test yaratildi!</h3><div class="tpCode">' + esc(r.code) + '</div><p>' + r.count + ' ta savol. Talabgorlar «Diagnostik test → Oddiy testlar» bo‘limidan topadi.</p><button type="button" class="tpBtn s" id="snCopy">Kodni nusxalash</button></div>';
+        g.style.display = 'none'; $('snMsg').textContent = '';
+        $('snCopy').onclick = function () { try { navigator.clipboard.writeText(r.code); say('Kod nusxalandi.'); } catch (e) { say(r.code); } };
+      });
+    }
+  }
+  function mockForm(code, title) {
+    var box = $('tiRes'); if (!box) return;
+    box.innerHTML = '<div class="tpDone"><h3>✅ Test tayyor</h3><div class="tpCode">' + esc(code) + '</div><p>Endi mock vaqtlarini belgilang.</p></div>' +
+      '<div class="tpCard"><label class="tpL">Mock nomi<input id="mfTitle" value="' + esc(title) + '"></label>' +
+      '<label class="tpL">Ochilish vaqti<input id="mfOpen" type="datetime-local"></label>' +
+      '<label class="tpL">Yopilish vaqti<input id="mfClose" type="datetime-local"></label>' +
+      '<label class="tpL">Ro‘yxatga olish tugashi (ixtiyoriy)<input id="mfReg" type="datetime-local"></label>' +
+      '<label class="tpL">Test PDF varianti (ixtiyoriy)<input id="mfPdf" type="file" accept="application/pdf,.pdf"></label>' +
+      '<button type="button" class="tpBtn" id="mfGo">🚀 Mockni joylash</button><div id="mfMsg" class="tpMsg"></div></div>';
+    try { box.scrollIntoView({ block: 'start' }); } catch (e) {}
+    function iso(id) { var v = $(id).value; return v ? new Date(v).toISOString() : ''; }
+    $('mfGo').onclick = function () {
+      var ms = $('mfMsg'); ms.className = 'tpMsg';
+      if (!$('mfTitle').value.trim() || !$('mfOpen').value || !$('mfClose').value) { ms.textContent = 'Nom, ochilish va yopilish vaqtini kiriting.'; ms.className = 'tpMsg bad'; return; }
+      if (new Date($('mfClose').value) <= new Date($('mfOpen').value)) { ms.textContent = 'Yopilish vaqti ochilishdan keyin bo‘lishi kerak.'; ms.className = 'tpMsg bad'; return; }
+      var g = $('mfGo'); g.disabled = true; ms.textContent = '⏳ Saqlanmoqda…';
+      post('/api/mock/create', { title: $('mfTitle').value.trim(), opens_at: iso('mfOpen'), closes_at: iso('mfClose'), test_code: code, reg_until: iso('mfReg') }).then(function (r) {
+        if (!r || !r.ok) { g.disabled = false; ms.textContent = (r && r.error) || 'Mock joylanmadi.'; ms.className = 'tpMsg bad'; return; }
+        var pf = $('mfPdf').files && $('mfPdf').files[0], fin = function (extra) { ms.textContent = '✅ Mock joylandi' + (extra || '') + '. Talabgorlar «Mock imtihon» bo‘limida ko‘radi.'; try { loadMocks(); } catch (e) {} };
+        if (pf && r.id && typeof mockPdfUpload === 'function') { ms.textContent = '⏳ PDF yuklanmoqda…'; mockPdfUpload(r.id, pf, '').then(function (pr) { fin(pr && pr.ok ? ' • PDF yuklandi' : ' • ⚠️ PDF yuklanmadi'); }).catch(function () { fin(' • ⚠️ PDF yuklanmadi'); }); }
+        else fin('');
+      });
+    };
+  }
+  function addNewEntries() {
+    var nb = $('national'), cards = nb && nb.querySelector('#dMs .cards');
+    if (cards && !cards.querySelector('[data-tn]')) {
+      var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'needCreate hidden'; b1.setAttribute('data-tn', '1'); b1.onclick = function () { openSection('apkTestNew'); };
+      b1.innerHTML = '<b>➕</b><strong>Test kiritish</strong><small>Oddiy, diagnostik yoki mock — bir joydan</small>'; cards.appendChild(b1);
+      try { if (typeof ME !== 'undefined' && ME && ME.can_create) b1.classList.remove('hidden'); } catch (e) {}
+    }
+    var mk = document.querySelector('#mock .mkAdmin');
+    if (mk && !$('mkNewBtn')) {
+      var b2 = document.createElement('div'); b2.id = 'mkNewBtn'; b2.className = 'adminOnly hidden mkNew';
+      b2.innerHTML = '<button type="button" class="tpBtn" id="mkNewGo">➕ Yangi mock joylash</button><button type="button" class="mkOld" id="mkOldTg">Eski usul (qo‘lda)</button>';
+      mk.parentNode.insertBefore(b2, mk);
+      $('mkNewGo').onclick = function () { S.kind = 'mock'; S.qs = null; S.draft = null; openSection('apkTestImp'); };
+      $('mkOldTg').onclick = function () { mk.classList.toggle('show'); };
+      try { if (typeof ME !== 'undefined' && ME && ME.is_admin) b2.classList.remove('hidden'); } catch (e) {}
+    }
+  }
+  U.mockForm = mockForm;
+  setInterval(function () { try { addNewEntries(); } catch (e) {} }, 1200);
+
   ensurePage();
   // admin panelga kirish tugmasi
   function addEntry() {
     var b = U.body && $('apkAdmin') && U.body('apkAdmin'); if (!b || b.querySelector('[data-go="apkTestImp"]')) return;
-    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'axBig'; btn.setAttribute('data-go', 'apkTestImp');
-    btn.innerHTML = '📥 Fayldan test yaratish<small>PDF yoki Word — savollar va javoblar o‘zi o‘qiladi</small>';
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'axBig'; btn.setAttribute('data-go', 'apkTestNew');
+    btn.innerHTML = '➕ Test kiritish<small>Oddiy, diagnostik yoki mock — PDF/Word fayldan</small>';
     b.insertBefore(btn, b.firstChild);
   }
   var _ap = U.pages.apkAdmin; if (_ap) U.pages.apkAdmin = function () { var r = _ap.apply(this, arguments); try { addEntry(); } catch (e) {} return r; };

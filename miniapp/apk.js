@@ -132,9 +132,9 @@
   // ---------- ilova ko'rinishi (v141): bosh sahifa, menyu, profil — apkui.js ----------
   function loadUI() {
     try { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#0a2a78'); } catch (e) {}
-    ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).concat(['blue.css']).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=160'; document.head.appendChild(l); });
-    var j = document.createElement('script'); j.src = 'apkui.js?v=160';
-    j.onload = function () { var x = document.createElement('script'); x.src = 'apkx.js?v=160'; x.onload = function () { var T = document.createElement('script'); T.src = 'testpro.js?v=160'; T.onload = T.onerror = function () { var L = document.createElement('script'); L.src = 'lang.js?v=160'; if (WEB) L.onload = function () { var w = document.createElement('script'); w.src = 'web.js?v=160'; document.body.appendChild(w); }; document.body.appendChild(L); }; document.body.appendChild(T); }; document.body.appendChild(x); };
+    ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).concat(['blue.css']).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=164'; document.head.appendChild(l); });
+    var j = document.createElement('script'); j.src = 'apkui.js?v=164';
+    j.onload = function () { var x = document.createElement('script'); x.src = 'apkx.js?v=164'; x.onload = function () { var T = document.createElement('script'); T.src = 'testpro.js?v=164'; T.onload = T.onerror = function () { var L = document.createElement('script'); L.src = 'lang.js?v=164'; if (WEB) L.onload = function () { var w = document.createElement('script'); w.src = 'web.js?v=164'; document.body.appendChild(w); }; document.body.appendChild(L); }; document.body.appendChild(T); }; document.body.appendChild(x); };
     document.body.appendChild(j);
   }
   var ADMIN_URL = 'https://t.me/Sardor_Sayfullayev777';
