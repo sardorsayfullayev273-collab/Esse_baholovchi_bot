@@ -366,7 +366,7 @@
   try { new MutationObserver(function (ms) { ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) fixText(n); }); }); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
 
   /* ---------- 8. Narxlarni yashirish (ilovada bitta umumiy to'lov — hamma bo'lim ochiq). Ekspert/AI esse va mock aksiyasi, admin ekranlari — istisno ---------- */
-  var KEEP = '#expert,#mock,#admin,#panel,#apkUsers,#teacher,#teacherStats,#testResults,#national,#nationalCreate,#apkAuth,.adminOnly';
+  var KEEP = '#expert,#mock,#admin,#panel,#apkUsers,#teacher,#teacherStats,#testResults,#national,#nationalCreate,#apkAuth,#apkPrem,#apkPay,#apkPayAdm,#apkPayCfg,#apkPremCard,#apkPremPf,#pmRibbon,.pmModal,.pmLb,.adminOnly';
   var PRICE_RE = /\s*(?:Narx(?:i)?\s*:?\s*)?[(•–—-]*\s*\d{1,3}(?:[\s\u00a0.,]\d{3})*\s*(?:so[‘'’ʻ`]?m|sum|UZS)\b\)?/gi;
   var BUY_RE = /Sotib olish|Xarid qilish|Obuna bo‘lish|To‘lov qilish|Obunani uzaytirish|Kartaga to‘lov/i;
   function stripPrices(root) {
@@ -376,7 +376,7 @@
     if (h0) Array.prototype.forEach.call(h0.children, function (c) { if (c.id === 'homeMock' || c.id === 'hero' || c.id === 'verBar' || c.id === 'akadHome' || c.classList.contains('grid') || c.classList.contains('hmCard') || c.id === 'apkPlan' || c.id === 'apkResume') return; if (/foydali|Kurslar:|prepq|openSection\('more'\)/.test(c.innerHTML || '')) c.style.display = 'none'; });
     var h = $('home');
     if (h && (root === document.body || h.contains(root) || root === h)) Array.prototype.forEach.call(h.children, function (c) {
-      if (c.id === 'homeMock' || c.id === 'hero' || c.id === 'verBar' || c.id === 'akadHome' || c.classList.contains('grid') || c.classList.contains('hmCard')) return;
+      if (c.id === 'homeMock' || c.id === 'hero' || c.id === 'apkPremCard' || c.id === 'verBar' || c.id === 'akadHome' || c.classList.contains('grid') || c.classList.contains('hmCard')) return;
       if (/\d[\d\s]*\s*so[‘'’ʻ`]?m/i.test(c.textContent || '')) c.style.display = 'none';
     });
     var w = document.createTreeWalker(root.nodeType === 1 ? root : el, NodeFilter.SHOW_TEXT, null), n, batch = [];

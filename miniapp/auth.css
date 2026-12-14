@@ -1,0 +1,36 @@
+/* v165 — premium kirish / ro'yxatdan o'tish ekrani (faqat ilova va veb-ilova; kirishdan oldin yuklanadi) */
+#apkAuth{position:fixed;inset:0;z-index:99999;overflow:auto;-webkit-overflow-scrolling:touch;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;
+  background:radial-gradient(520px 320px at 88% -4%,rgba(243,201,87,.28),transparent 62%),radial-gradient(460px 380px at -10% 18%,rgba(40,90,220,.55),transparent 60%),linear-gradient(168deg,#071441 0%,#0a2a78 52%,#06123a 100%)}
+#apkAuth *{box-sizing:border-box}
+.auW{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:calc(26px + env(safe-area-inset-top,0px)) 18px calc(22px + env(safe-area-inset-bottom,0px))}
+.auTop{width:100%;max-width:420px;display:flex;align-items:center;gap:14px;position:relative;margin-bottom:6px}
+.auLogo{width:58px;height:58px;border-radius:18px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:25px;letter-spacing:-1px;color:#4a3000;background:linear-gradient(145deg,#ffe9a8,#f3c957 55%,#e0a000);box-shadow:0 10px 26px rgba(224,160,0,.38),inset 0 1px 0 rgba(255,255,255,.7)}
+.auTop h1{margin:0;font-size:22px;line-height:1.15;font-weight:800;letter-spacing:-.2px}.auTop h1 span{background:linear-gradient(180deg,#fff3c4,#f3c957);-webkit-background-clip:text;background-clip:text;color:transparent}
+.auTop p{margin:3px 0 0;font-size:13px;color:#b9c6ea}
+.auMas{position:absolute;right:-6px;top:-14px;height:92px;opacity:.95;pointer-events:none;filter:drop-shadow(0 10px 16px rgba(0,0,0,.35))}
+.auCard{width:100%;max-width:420px;margin-top:16px;border-radius:26px;padding:16px 16px 14px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 24px 60px rgba(2,8,34,.55),inset 0 1px 0 rgba(255,255,255,.18)}
+.auTabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:rgba(3,10,40,.45)}
+.auTabs button{border:0;border-radius:12px;padding:11px 6px;font-size:15px;font-weight:700;color:#aebbe0;background:transparent;transition:.2s}
+.auTabs button.on{color:#3d2800;background:linear-gradient(135deg,#ffe9a8,#f3c957 60%,#e8ae10);box-shadow:0 6px 16px rgba(224,160,0,.35)}
+.auF{display:block;margin:12px 0 0}
+.auF>span{display:block;font-size:12px;font-weight:700;letter-spacing:.4px;color:#b9c6ea;margin:0 2px 5px;text-transform:uppercase}
+.auIn{display:flex;align-items:center;gap:8px;border-radius:15px;padding:0 13px;background:rgba(3,10,40,.5);border:1.5px solid rgba(255,255,255,.14);transition:.15s}
+.auIn:focus-within{border-color:#f3c957;box-shadow:0 0 0 4px rgba(243,201,87,.16)}
+.auIn i{font-style:normal;font-size:15px;font-weight:700;color:#f3c957;flex:none}
+.auIn svg{flex:none;opacity:.85}
+.auIn input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;font-size:17px;padding:14px 0;font-family:inherit}
+.auIn input::placeholder{color:#7f8fbd}
+.auIn button{border:0;background:none;color:#b9c6ea;font-size:13px;font-weight:700;padding:8px 2px}
+.auMsg{min-height:20px;margin:10px 2px 0;font-size:14px;line-height:1.35;color:#ffb4a8}
+.auMsg.ok{color:#9fe8c4}
+.auGo{width:100%;margin-top:8px;border:0;border-radius:16px;padding:16px;font-size:17px;font-weight:800;color:#3d2800;background:linear-gradient(135deg,#ffe9a8,#f3c957 55%,#e8ae10);box-shadow:0 12px 26px rgba(224,160,0,.38),inset 0 1px 0 rgba(255,255,255,.7);transition:transform .12s}
+.auGo:active{transform:scale(.98)}.auGo[disabled]{opacity:.6}
+.auHint{margin:10px 4px 0;text-align:center;font-size:12.5px;line-height:1.45;color:#a9b8e2}
+.auPerks{width:100%;max-width:420px;margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.auPerks div{padding:11px 6px;border-radius:16px;text-align:center;font-size:12px;line-height:1.25;font-weight:700;color:#dbe4ff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.auPerks b{display:block;font-size:20px;margin-bottom:3px}
+.auPerks small{display:block;margin-top:2px;font-weight:600;font-size:11px;color:#9fb0e0}
+.auFoot{margin-top:auto;padding-top:16px;width:100%;max-width:420px;display:flex;justify-content:space-between;gap:8px}
+.auFoot button{border:0;background:none;color:#a9b8e2;font-size:13px;font-weight:600;padding:8px 4px}
+.auAdm{margin-top:10px;display:none}.auAdm.show{display:block}
+@media (max-height:640px){.auMas{display:none}.auPerks{display:none}}

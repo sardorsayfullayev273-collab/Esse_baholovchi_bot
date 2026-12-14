@@ -78,8 +78,25 @@
     btn: { width: '100%', padding: '14px', margin: '10px 0 4px', border: '0', borderRadius: '14px', background: '#0c297d', color: '#fff', fontSize: '16px', fontWeight: '700' } };
   var overlay = null;
   function closeAuth() { if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay); overlay = null; }
-  function showAuth(msg) {
+  function showAuth(msg) {   // v165: premium kirish oynasi (auth.js); yuklanmasa — eski oddiy oyna
     if (overlay) { setMsg(msg); return; }
+    var ctx = { msg: msg || '', api: api, adminUrl: function () { return ADMIN_URL; }, openExt: openExt,
+      done: function (r, name) {
+        lsSet(K, r.token); lsSet(KP, JSON.stringify({ uid: r.uid, login: r.login, kind: r.kind }));
+        var fin = function () { closeAuth(); location.reload(); };
+        if (name) api('/api/ax/profile/set', { full_name: name }, true).then(fin, fin); else fin();
+      } };
+    if (window.__apkAuthUI) { overlay = window.__apkAuthUI(ctx); return; }
+    var go = function () {
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'auth.css?v=165'; document.head.appendChild(l);
+      var sc = document.createElement('script'); sc.src = 'auth.js?v=165';
+      sc.onload = function () { if (overlay) return; if (window.__apkAuthUI) overlay = window.__apkAuthUI(ctx); else legacyAuth(msg); };
+      sc.onerror = function () { if (!overlay) legacyAuth(msg); };
+      document.body.appendChild(sc);
+    };
+    if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+  }
+  function legacyAuth(msg) {
     var reg = false, onReady = function () {
       var title = el('h2', { style: { margin: '6px 0 2px', color: '#0b1843', textAlign: 'center' } }, ['Milliy sertifikat akademiyasi']);
       var sub = el('p', { style: { margin: '0 0 8px', color: '#5a6b61', textAlign: 'center', fontSize: '14px' } }, ['Admin bergan login va parol bilan kiring']);
@@ -132,9 +149,9 @@
   // ---------- ilova ko'rinishi (v141): bosh sahifa, menyu, profil — apkui.js ----------
   function loadUI() {
     try { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#0a2a78'); } catch (e) {}
-    ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).concat(['blue.css']).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=164'; document.head.appendChild(l); });
-    var j = document.createElement('script'); j.src = 'apkui.js?v=164';
-    j.onload = function () { var x = document.createElement('script'); x.src = 'apkx.js?v=164'; x.onload = function () { var T = document.createElement('script'); T.src = 'testpro.js?v=164'; T.onload = T.onerror = function () { var L = document.createElement('script'); L.src = 'lang.js?v=164'; if (WEB) L.onload = function () { var w = document.createElement('script'); w.src = 'web.js?v=164'; document.body.appendChild(w); }; document.body.appendChild(L); }; document.body.appendChild(T); }; document.body.appendChild(x); };
+    ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).concat(['blue.css', 'pay.css']).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=165'; document.head.appendChild(l); });
+    var j = document.createElement('script'); j.src = 'apkui.js?v=165';
+    j.onload = function () { var x = document.createElement('script'); x.src = 'apkx.js?v=165'; x.onload = function () { var T = document.createElement('script'); T.src = 'testpro.js?v=165'; T.onload = T.onerror = function () { var PY = document.createElement('script'); PY.src = 'pay.js?v=165'; PY.onload = PY.onerror = function () { var L = document.createElement('script'); L.src = 'lang.js?v=165'; if (WEB) L.onload = function () { var w = document.createElement('script'); w.src = 'web.js?v=165'; document.body.appendChild(w); }; document.body.appendChild(L); }; document.body.appendChild(PY); }; document.body.appendChild(T); }; document.body.appendChild(x); };
     document.body.appendChild(j);
   }
   var ADMIN_URL = 'https://t.me/Sardor_Sayfullayev777';
