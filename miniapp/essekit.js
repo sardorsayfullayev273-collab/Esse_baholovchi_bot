@@ -4,7 +4,7 @@
   'use strict';
   var U = window.APKU; if (!U || !document.documentElement.classList.contains('apkmode')) return;
   var $ = U.$, esc = U.esc, say = U.say, mkPage = U.mkPage, body = U.body;
-  var V = '168';
+  var V = '170';
   var LK = 'ms_ek';
   function st() { try { return Object.assign({ done: {}, last: null, bm: [], font: 1, bg: 'paper', serif: 1, stat: {}, wrong: [], days: {}, wd: {} }, JSON.parse(localStorage.getItem(LK) || '{}')); } catch (e) { return { done: {}, last: null, bm: [], font: 1, bg: 'paper', serif: 1, stat: {}, wrong: [], days: {}, wd: {} }; } }
   function save(s) { try { localStorage.setItem(LK, JSON.stringify(s)); } catch (e) {} }
@@ -53,21 +53,17 @@
   }
 
   /* ---------- kutubxona (javon) ---------- */
-  var IMG = { d1: 1, d2: 2, d3: 3, d4: 4, d5: 5, atlas: 6, kop: 7, dalil: 8, leks: 9, syn: 10, mavzu: 11, soha: 12 };
+  var KC = { d1: 1, d2: 2, d3: 3, d4: 4, d5: 5, atlas: 6, kop: 7, dalil: 8, leks: 9, syn: 10, mavzu: 11, soha: 12 };
   var RING = { d1: '?', d2: '≡', d3: '◎', d4: '✓', d5: '✦', atlas: 'A', kop: 'E', dalil: 'D', leks: 'P', syn: 'S', mavzu: 'M', soha: 'L' };
-  window._ekImgErr = function (im) {
-    var p = im.parentNode, f = im.getAttribute('data-f');
-    if (f !== '1' && im.getAttribute('data-n')) { im.setAttribute('data-f', '1'); im.src = im.getAttribute('data-n') + '?v=' + V; }
-    else { im.style.display = 'none'; p.className += ' nof'; }
-  };
   var SHORT = { kop: 'Eng ko‘p xatolar', syn: 'Sinonimlar', soha: 'Soha lug‘atlari' };
+  function fsz(t) { var L = Math.max.apply(null, t.split(/\s+/).map(function (w) { return w.length; })); return L > 10 ? ' style="font-size:' + Math.max(7.2, Math.min(11.2, 64 / (L * 0.62))).toFixed(1) + 'cqw"' : ''; }
   function cv3(b, cls, done) {
-    var k = IMG[b.id] || ((b.c - 1) % 12 + 1), nm = 'ekcv' + k + '.webp';
-    return '<div class="ekCv3 ' + (cls || '') + ' c' + b.c + '"><img alt="" decoding="async" src="esse/' + nm + '?v=' + V + '" data-n="' + nm + '" onerror="_ekImgErr(this)"><em>' + esc(b.n) + '</em><i class="ekRg">' + esc(RING[b.id] || '') + '</i>' + (done ? '<u>✓</u>' : '') + '</div>';
+    var k = KC[b.id] || ((b.c - 1) % 12 + 1);
+    return '<div class="ekCv3 ' + (cls || '') + '"><div class="b3"><div class="face k' + k + '"><i class="foil"></i><em>' + esc(b.n) + '</em><u class="gl">' + esc(RING[b.id] || '') + '</u><b' + fsz(SHORT[b.id] || b.t) + '>' + esc(SHORT[b.id] || b.t) + '</b><span>' + b.ch.length + ' bob</span>' + (done ? '<s class="rib"></s>' : '') + '</div><div class="pages"></div></div></div>';
   }
   function cover(b, s) {
     var n = b.ch.length, d = doneCount(b, s), pct = Math.round(d / n * 100);
-    return '<button type="button" class="ekBk" data-b="' + b.id + '">' + cv3(b, '', pct >= 100) + '<div class="ekBt">' + esc(SHORT[b.id] || b.t) + '</div><div class="ekPb"><i style="width:' + pct + '%"></i></div><small>' + (d ? d + '/' + n + ' o‘qildi' : n + ' bob') + '</small></button>';
+    return '<button type="button" class="ekBk" data-b="' + b.id + '">' + cv3(b, '', pct >= 100) + '<div class="ekBt">' + esc(b.sub || '') + '</div><div class="ekPb"><i style="width:' + pct + '%"></i></div><small>' + (d + '/' + n + ' o‘qildi') + '</small></button>';
   }
   function renderLib(el) {
     el.innerHTML = '<div class="axEmpty">⏳ Yuklanmoqda…</div>';
@@ -140,40 +136,129 @@
   function openRead(b, c) { CUR.b = b; CUR.c = c; openSection('apkRead'); }
   var FONTS = [16, 18, 20.5, 23];
   function applyRd(el) { var s = st(); el.setAttribute('data-bg', s.bg); el.style.setProperty('--ekfs', FONTS[s.font] + 'px'); el.classList.toggle('sans', !s.serif); }
+  /* ---- ovoz (tinglash) ---- */
+  var TT = { on: false, paused: false, gen: 0, el: null, sp: 1, queue: [], vo: null };
+  function pickVoice() { try { var vs = speechSynthesis.getVoices() || []; return vs.filter(function (v) { return /^uz/i.test(v.lang); })[0] || null; } catch (e) { return null; } }
+  function sentences(t) {
+    t = t.replace(/[→➜➔]/g, ', ').replace(/[✓✗✕✦★☆◎≡]/g, ' ').replace(/\s+/g, ' ').trim(); if (!t) return [];
+    var out = [], parts = t.match(/[^.!?…]+[.!?…]*/g) || [t];
+    parts.forEach(function (p) { p = p.trim(); while (p.length > 200) { var k = p.lastIndexOf(' ', 200); if (k < 60) k = 200; out.push(p.slice(0, k)); p = p.slice(k).trim(); } if (p) out.push(p); });
+    return out;
+  }
+  function ttsStop(keepBar) {
+    TT.gen++; TT.on = false; TT.paused = false; try { speechSynthesis.cancel(); } catch (e) {}
+    if (TT.el) { TT.el.classList.remove('ekSpk'); TT.el = null; }
+    var bar = $('ekLis'); if (bar && !keepBar) bar.remove();
+  }
+  function ttsBar() {
+    var bar = $('ekLis'); if (bar) return bar;
+    bar = document.createElement('div'); bar.id = 'ekLis'; bar.className = 'ekLis';
+    bar.innerHTML = '<button type="button" data-a="prev">⏮</button><button type="button" data-a="play" class="pl">⏸</button><button type="button" data-a="next">⏭</button><button type="button" data-a="sp" class="sp">1×</button><span id="ekLt">Tinglash</span><button type="button" data-a="x">✕</button>';
+    document.body.appendChild(bar); return bar;
+  }
+  function ttsRun(rd, grow, startEl) {
+    var vo = TT.vo = pickVoice();
+    if (!vo) { say('Bu qurilmada o‘zbekcha ovoz topilmadi. Telefon sozlamalari → Matndan nutqqa (Google) → O‘zbek tilini yuklang.'); return; }
+    var bar = ttsBar(), pl = bar.querySelector('.pl'); TT.on = true; TT.paused = false; pl.textContent = '⏸';
+    var gen = ++TT.gen;
+    function els() { return Array.prototype.slice.call(rd.querySelectorAll('.ekTitle,.ekBody>*')); }
+    var cur = startEl || null;
+    function nextEl() {
+      var L = els(), i = cur ? L.indexOf(cur) + 1 : 0;
+      if (i >= L.length) { if (grow()) { L = els(); } }
+      return L[i] || null;
+    }
+    function play(el) {
+      if (gen !== TT.gen) return;
+      if (!el) { ttsStop(); say('Tinglash tugadi ✓'); return; }
+      cur = el; if (TT.el) TT.el.classList.remove('ekSpk'); TT.el = el; el.classList.add('ekSpk');
+      try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      var q = sentences(el.innerText || el.textContent || ''), k = 0;
+      TT.queue = q;
+      function one() {
+        if (gen !== TT.gen) return;
+        if (k >= q.length) { play(nextEl()); return; }
+        var u = new SpeechSynthesisUtterance(q[k]); u.lang = vo.lang || 'uz-UZ'; u.voice = vo; u.rate = TT.sp; k++;
+        u.onend = function () { if (gen === TT.gen && !TT.paused) one(); }; u.onerror = function () { if (gen === TT.gen && !TT.paused) one(); };
+        TT.resume = function () { k = Math.max(0, k - 1); one(); };
+        try { speechSynthesis.speak(u); } catch (e) { ttsStop(); }
+      }
+      one();
+    }
+    TT.jump = function (d) { var L = els(), i = cur ? L.indexOf(cur) : -1; i = Math.max(0, i + d); try { speechSynthesis.cancel(); } catch (e) {} gen = ++TT.gen; TT.paused = false; pl.textContent = '⏸'; var t = L[i] || L[0]; if (d > 0 && !L[i] && grow()) t = els()[i]; play(t); };
+    bar.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; var a = b.getAttribute('data-a');
+      if (a === 'x') { ttsStop(); return; }
+      if (a === 'play') { if (TT.paused) { TT.paused = false; pl.textContent = '⏸'; TT.resume && TT.resume(); } else { TT.paused = true; pl.textContent = '▶'; try { speechSynthesis.cancel(); } catch (x) {} } return; }
+      if (a === 'sp') { var L = [0.8, 1, 1.25, 1.5], i = (L.indexOf(TT.sp) + 1) % L.length; TT.sp = L[i]; b.textContent = TT.sp + '×'; var st2 = st(); st2.tts = TT.sp; save(st2); return; }
+      if (a === 'prev') TT.jump(-1); if (a === 'next') TT.jump(1);
+    };
+    play(cur || els()[0]);
+  }
   function renderRead() {
     var o0 = $('ekRd'); if (o0 && o0.__off) { try { o0.__off(); } catch (e) {} }
     var el = body('apkRead'); el.innerHTML = '<div class="axEmpty">⏳ Yuklanmoqda…</div>';
     Promise.all([loadLib(), loadBook(CUR.b)]).then(function () {
-      var m = bookMeta(CUR.b), bk = BK[CUR.b]; var ci = Math.max(0, Math.min(CUR.c, bk.ch.length - 1)), ch = bk.ch[ci];
-      var s = st(); s.last = { b: CUR.b, c: ci }; save(s);
-      var isBm = (s.bm || []).some(function (x) { return x.b === CUR.b && x.c === ci; });
-      $('apkRead').querySelector('.axHeadR').innerHTML = '<button type="button" class="axPlus" id="ekBm">' + (isBm ? '★' : '☆') + '</button><button type="button" class="axPlus" id="ekAa">Aa</button>';
-      var n = bk.ch.length;
-      var h = '<div class="ekRd" id="ekRd"><div class="ekTop"><small>' + esc(m.t) + ' · ' + (ci + 1) + '/' + n + '</small><div class="ekPb"><i id="ekRp" style="width:' + Math.round(ci / n * 100) + '%"></i></div></div>' +
-        '<div class="ekKick">' + (ci + 1) + '-BOB · ~' + ch.m + ' DAQIQA</div><h2 class="ekTitle">' + esc(ch.t) + '</h2><div class="ekBody">' + ch.b.map(blk).join('') + '</div>';
-      var tags = ch.ex || [];
-      h += '<div class="ekEnd">' + (tags.length ? '<button type="button" class="ekGold" id="ekEx">🎯 Shu mavzuda mashq qilish</button>' : '') +
-        '<div class="ekNav"><button type="button" id="ekPrev"' + (ci === 0 ? ' disabled' : '') + '>‹ Oldingi bob</button><button type="button" id="ekNext" class="' + (ci === n - 1 ? 'fin' : '') + '">' + (ci === n - 1 ? 'Kitobni tugatish ✓' : 'Keyingi bob ›') + '</button></div></div></div>';
+      var m = bookMeta(CUR.b), bk = BK[CUR.b]; var n = bk.ch.length, c0 = Math.max(0, Math.min(CUR.c, n - 1));
+      var s = st(); s.last = { b: CUR.b, c: c0 }; save(s); if (s.tts) TT.sp = s.tts;
+      var cur = c0, nx = c0, sects = [];
+      var hr = $('apkRead').querySelector('.axHeadR');
+      function bmOn() { return (st().bm || []).some(function (x) { return x.b === CUR.b && x.c === cur; }); }
+      hr.innerHTML = '<button type="button" class="axPlus" id="ekLs">🔊</button><button type="button" class="axPlus" id="ekBm">☆</button><button type="button" class="axPlus" id="ekAa">Aa</button>';
+      var h = '<div class="ekRd" id="ekRd"><div class="ekTop"><small id="ekTs"></small><div class="ekPb"><i id="ekRp" style="width:0"></i></div></div>' +
+        (c0 > 0 ? '<button type="button" class="ekPrevTop" id="ekPrev">‹ Oldingi bob</button>' : '') + '<div id="ekCh"></div><div id="ekSent"></div></div>';
       el.innerHTML = h;
-      var rd = $('ekRd'); applyRd(rd);
-      var marked = false;
-      function mark() { if (marked) return; marked = true; var s2 = st(); var d = s2.done[CUR.b] || []; if (d.indexOf(ci) < 0) d.push(ci); s2.done[CUR.b] = d; save(s2); var p = $('ekRp'); if (p) p.style.width = Math.round((d.length / n) * 100) + '%'; }
-      function onScroll() {
-        var sc = document.querySelector('.app'), top = Math.max(sc ? sc.scrollTop : 0, window.pageYOffset || 0);
-        var box = rd.getBoundingClientRect(), vh = window.innerHeight || 700, total = rd.scrollHeight, seen = Math.min(1, Math.max(0, (vh - box.top) / total));
-        var p = $('ekRp'); if (p) p.style.width = Math.round(((ci + seen) / n) * 100) + '%';
-        if (seen > 0.8) mark();
+      var rd = $('ekRd'), box = $('ekCh'); applyRd(rd);
+      function secHTML(i) {
+        var ch = bk.ch[i];
+        return '<section class="ekSec" data-c="' + i + '"><div class="ekKick">' + (i + 1) + '-BOB · ~' + ch.m + ' DAQIQA</div><h2 class="ekTitle">' + esc(ch.t) + '</h2><div class="ekBody">' + ch.b.map(blk).join('') + '</div>' +
+          '<div class="ekEnd">' + ((ch.ex || []).length ? '<button type="button" class="ekMini" data-ex="' + i + '">🎯 Shu mavzuda mashq qilish</button>' : '') + (i < n - 1 ? '<div class="ekDiv"><span>' + (i + 2) + '-bob</span></div>' : '') + '</div></section>';
       }
+      function grow() {
+        if (nx >= n) return false;
+        var d = document.createElement('div'); d.innerHTML = secHTML(nx); var sec = d.firstChild; box.appendChild(sec); sects.push(sec); nx++;
+        if (nx >= n) { var f = document.createElement('div'); f.className = 'ekFin'; f.innerHTML = '<b>🎉 Kitob tugadi</b><button type="button" class="ekGold" id="ekFin">🎯 Mashq qilish</button><button type="button" class="ekGhost" id="ekAgain">Boshidan o‘qish</button>'; box.appendChild(f); }
+        return true;
+      }
+      grow();
+      function mark(i) { var s2 = st(), d = s2.done[CUR.b] || []; if (d.indexOf(i) < 0) { d.push(i); s2.done[CUR.b] = d; save(s2); } }
+      var raf = 0;
+      function onScroll() {
+        if (raf) return; raf = requestAnimationFrame(function () {
+          raf = 0; var vh = window.innerHeight || 700, sn = $('ekSent');
+          var guard = 0; while (sn && nx < n && sn.getBoundingClientRect().top < vh + 900 && guard++ < 3) grow();
+          var c = cur;
+          sects.forEach(function (sec) {
+            var r = sec.getBoundingClientRect(), i = +sec.getAttribute('data-c');
+            if (r.top <= vh * 0.35 && r.bottom > vh * 0.35) c = i;
+            if (r.bottom < vh * 0.95 && r.top < 0) mark(i);
+            if (r.bottom < vh * 1.0 && sec.querySelectorAll('.ekBody>*').length < 4) mark(i);
+          });
+          if (i_last(sects) === n - 1 && $('ekFin') && $('ekFin').getBoundingClientRect().top < vh) mark(n - 1);
+          if (c !== cur) { cur = c; var s3 = st(); s3.last = { b: CUR.b, c: cur }; save(s3); var bm = $('ekBm'); if (bm) bm.textContent = bmOn() ? '★' : '☆'; }
+          var d = (st().done[CUR.b] || []).length;
+          var ts = $('ekTs'); if (ts) ts.textContent = m.t + ' · ' + (cur + 1) + '/' + n; var p = $('ekRp'); if (p) p.style.width = Math.round(Math.max(d, cur) / n * 100) + '%';
+        });
+      }
+      function i_last(a) { return a.length ? +a[a.length - 1].getAttribute('data-c') : -1; }
       var sc2 = document.querySelector('.app'); if (sc2) sc2.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('scroll', onScroll, { passive: true });
-      rd.__off = function () { if (sc2) sc2.removeEventListener('scroll', onScroll); window.removeEventListener('scroll', onScroll); };
-      setTimeout(onScroll, 250); if (ch.b.length < 5) setTimeout(mark, 4000);
-      $('ekBm').onclick = function () { var s3 = st(); var i = -1; (s3.bm || []).forEach(function (x, k) { if (x.b === CUR.b && x.c === ci) i = k; }); if (i >= 0) { s3.bm.splice(i, 1); say('Xatcho‘p olib tashlandi'); this.textContent = '☆'; } else { s3.bm = [{ b: CUR.b, c: ci }].concat(s3.bm || []).slice(0, 30); say('Xatcho‘pga qo‘shildi'); this.textContent = '★'; } save(s3); };
+      rd.__off = function () { if (sc2) sc2.removeEventListener('scroll', onScroll); window.removeEventListener('scroll', onScroll); ttsStop(); };
+      setTimeout(onScroll, 200); setTimeout(onScroll, 900);
+      $('ekBm').textContent = bmOn() ? '★' : '☆';
+      $('ekBm').onclick = function () { var s3 = st(), i = -1; (s3.bm || []).forEach(function (x, k) { if (x.b === CUR.b && x.c === cur) i = k; }); if (i >= 0) { s3.bm.splice(i, 1); say('Xatcho‘p olib tashlandi'); this.textContent = '☆'; } else { s3.bm = [{ b: CUR.b, c: cur }].concat(s3.bm || []).slice(0, 30); say('Xatcho‘pga qo‘shildi ★'); this.textContent = '★'; } save(s3); };
       $('ekAa').onclick = function () { openAa(rd); };
+      $('ekLs').onclick = function () {
+        if (TT.on) { ttsStop(); return; }
+        if (!('speechSynthesis' in window)) { say('Bu qurilmada ovozli o‘qish yo‘q.'); return; }
+        var go = function () { var cs = rd.querySelector('.ekSec[data-c="' + cur + '"]'); ttsRun(rd, grow, cs ? cs.querySelector('.ekTitle') : null); };
+        if (!(speechSynthesis.getVoices() || []).length) { speechSynthesis.onvoiceschanged = function () { speechSynthesis.onvoiceschanged = null; go(); }; setTimeout(function () { if (!TT.on) go(); }, 700); } else go();
+      };
       rd.onclick = function (e) {
         var t = e.target.closest('[data-topic]'); if (t) { try { U.essayWithTopic(t.getAttribute('data-topic')); } catch (x) { openSection('apkEssay'); } return; }
-        if (e.target.closest('#ekEx')) { startQuiz({ tags: tags, title: ch.t }); return; }
-        if (e.target.closest('#ekPrev')) { if (ci > 0) { openRead(CUR.b, ci - 1); } return; }
-        if (e.target.closest('#ekNext')) { mark(); if (ci < n - 1) openRead(CUR.b, ci + 1); else { say('Kitob tugadi! Endi mashq qiling 🎯'); startQuiz({ tags: tags.length ? tags : null, title: m.t }); } return; }
+        var ex = e.target.closest('[data-ex]'); if (ex) { var i = +ex.getAttribute('data-ex'); startQuiz({ tags: bk.ch[i].ex, title: bk.ch[i].t }); return; }
+        if (e.target.closest('#ekPrev')) { openRead(CUR.b, c0 - 1); return; }
+        if (e.target.closest('#ekFin')) { var tg = []; bk.ch.forEach(function (c) { (c.ex || []).forEach(function (x) { if (tg.indexOf(x) < 0) tg.push(x); }); }); startQuiz({ tags: tg.length ? tg : null, title: m.t }); return; }
+        if (e.target.closest('#ekAgain')) { openRead(CUR.b, 0); return; }
       };
     }).catch(function () { fail(el); });
   }
@@ -257,6 +342,48 @@
       openSection('apkQuiz');
     });
   }
+  /* ---- tovush effektlari va musiqa (Web Audio, fayl shart emas) ---- */
+  var SND = (function () {
+    var ctx = null, mi = 0, mg = null;
+    function C() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} } return ctx; }
+    function note(f, t0, dur, type, vol, dest) {
+      var c = C(); if (!c) return; var o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.value = f;
+      var t = c.currentTime + (t0 || 0); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(dest || c.destination); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function on(k) { var x = st(); return x[k] !== false; }
+    var FX = {
+      ok: function () { note(660, 0, .16, 'sine', .22); note(880, .09, .2, 'sine', .22); note(1320, .19, .3, 'sine', .16); },
+      no: function () { note(220, 0, .22, 'triangle', .22); note(165, .13, .3, 'triangle', .22); },
+      done: function () { [523, 659, 784, 1046].forEach(function (f, i) { note(f, i * .12, .34, 'sine', .2); }); note(1318, .52, .6, 'sine', .14); },
+      sad: function () { [392, 330, 262].forEach(function (f, i) { note(f, i * .16, .3, 'triangle', .18); }); },
+      tick: function () { note(1200, 0, .05, 'square', .06); },
+      end: function () { note(880, 0, .12, 'sine', .2); note(1175, .13, .4, 'sine', .2); }
+    };
+    var SC = [261.6, 293.7, 329.6, 392, 440, 523.3, 392, 329.6];
+    function startMusic() {
+      var c = C(); if (!c || mg) return; mg = c.createGain(); mg.gain.value = 0.0001; mg.connect(c.destination); mg.gain.exponentialRampToValueAtTime(0.5, c.currentTime + 2);
+      var step = function () {
+        if (!mg) return; var f = SC[mi++ % SC.length] * (mi % 11 === 0 ? 0.5 : 1);
+        note(f, 0, 3.2, 'sine', .07, mg); if (mi % 4 === 1) { note(f / 2, 0, 5, 'triangle', .05, mg); note(f * 1.5, .05, 4, 'sine', .035, mg); }
+        mg.__t = setTimeout(step, 1700 + (mi % 3) * 350);
+      }; step();
+    }
+    function stopMusic() { if (!mg) return; var g = mg; mg = null; clearTimeout(g.__t); try { g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + .5); } catch (e) {} setTimeout(function () { try { g.disconnect(); } catch (e) {} }, 700); }
+    return {
+      fx: function (n) { if (on('fx') && FX[n]) { C(); FX[n](); } },
+      music: function (yes) { if (yes && st().mus === true) startMusic(); else stopMusic(); },
+      stop: stopMusic, unlock: C
+    };
+  })();
+  document.addEventListener('visibilitychange', function () { if (document.hidden) SND.stop(); else if ($('ekQ2') || $('apkQuiz') && $('apkQuiz').offsetParent) SND.music(true); });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.ekSnd'); if (!b) return; var s2 = st(), k = b.getAttribute('data-k');
+    s2[k] = k === 'mus' ? !(s2.mus === true) : (s2.fx === false); save(s2);
+    b.classList.toggle('on', k === 'mus' ? s2.mus === true : s2.fx !== false); b.textContent = k === 'mus' ? (s2.mus ? '🎵' : '🎵') : (s2.fx !== false ? '🔔' : '🔕');
+    if (k === 'mus') { SND.unlock(); SND.music(true); say(s2.mus ? 'Musiqa yoqildi 🎵' : 'Musiqa o‘chirildi'); } else { SND.unlock(); SND.fx('ok'); if (s2.fx === false) say('Tovushlar o‘chirildi'); }
+  });
+  function sndBtns() { var s = st(); return '<div class="ekSndW"><button type="button" class="ekSnd' + (s.fx !== false ? ' on' : '') + '" data-k="fx" title="Tovush effektlari">' + (s.fx !== false ? '🔔' : '🔕') + '</button><button type="button" class="ekSnd' + (s.mus === true ? ' on' : '') + '" data-k="mus" title="Musiqa">🎵</button></div>'; }
   function rec(tag, good, id) {
     var s = st(); var a = s.stat[tag] || [0, 0]; a[good ? 0 : 1]++; s.stat[tag] = a; s.days[today()] = (s.days[today()] || 0) + 1;
     var w = s.wrong || []; var k = w.indexOf(id);
@@ -268,7 +395,7 @@
     var el = body('apkQuiz'); if (!Q) { el.innerHTML = '<div class="axEmpty">Mashq tanlanmagan.</div><button type="button" class="ekGold" onclick="openSection(\'apkEsse\')">Esse bo‘limiga</button>'; return; }
     var n = Q.items.length;
     if (Q.i >= n) {
-      var pct = Math.round(Q.ok / n * 100);
+      var pct = Math.round(Q.ok / n * 100); SND.stop(); setTimeout(function () { SND.fx(pct >= 50 ? 'done' : 'sad'); }, 150);
       el.innerHTML = '<div class="ekRes"><div class="ekRing" style="--p:' + pct + '"><b>' + Q.ok + '/' + n + '</b></div><h2>' + (pct >= 80 ? 'Ajoyib! 🎉' : pct >= 50 ? 'Yaxshi, davom eting 💪' : 'Mavzuni yana bir o‘qib chiqing 📖') + '</h2><p>' + esc(Q.title) + ' · ' + pct + '% to‘g‘ri</p>' +
         '<button type="button" class="ekGold" id="qAg">Yana mashq qilish</button>' + (Q.no ? '<button type="button" class="ekGhost" id="qWr">📓 Xatolarim ustida ishlash</button>' : '') + '<button type="button" class="ekGhost" id="qBk">Esse bo‘limiga</button></div>';
       $('qAg').onclick = function () { startQuiz({ tags: Q.tags, title: Q.title, wrong: Q.wrongRun }); };
@@ -276,8 +403,8 @@
       $('qBk').onclick = function () { openSection('apkEsse'); };
       return;
     }
-    var m = Q.items[Q.i]; Q.ans = false;
-    var h = '<div class="ekQh"><div class="ekPb"><i style="width:' + Math.round(Q.i / n * 100) + '%"></i></div><b>' + (Q.i + 1) + '/' + n + '</b></div><div class="ekQc">';
+    var m = Q.items[Q.i]; Q.ans = false; SND.music(true);
+    var h = '<div class="ekQh"><div class="ekPb"><i style="width:' + Math.round(Q.i / n * 100) + '%"></i></div><b>' + (Q.i + 1) + '/' + n + '</b>' + sndBtns() + '</div><div class="ekQc">';
     if (m.ty === 'mcq') {
       h += '<div class="ekQt">' + esc(m.q) + '</div>' + (m.ctx ? '<div class="ekQuote">' + fmt(m.ctx) + '</div>' : '') +
         '<div class="ekOpts">' + m.o.map(function (x, i) { return '<button type="button" class="ekOpt" data-i="' + i + '"><i></i><span>' + fmt(x) + '</span></button>'; }).join('') + '</div>';
@@ -292,7 +419,7 @@
     h += '<div class="ekFb" id="ekFb"></div><button type="button" class="ekGold hid" id="ekNx">' + (Q.i === n - 1 ? 'Natijani ko‘rish' : 'Keyingi →') + '</button></div>';
     el.innerHTML = h;
     function finish(good, expl) {
-      if (Q.ans) return; Q.ans = true; if (good) Q.ok++; else Q.no++; rec(m.tag, good, m.id);
+      if (Q.ans) return; Q.ans = true; if (good) Q.ok++; else Q.no++; rec(m.tag, good, m.id); SND.fx(good ? 'ok' : 'no');
       var fb = $('ekFb'); fb.className = 'ekFb ' + (good ? 'g' : 'b'); fb.innerHTML = '<b>' + (good ? 'To‘g‘ri! ✓' : 'Xato ✗') + '</b>' + (expl ? '<span>' + fmt(expl) + '</span>' : '') + (m.src && m.src !== 'Sinonimlar' ? '<small>Manba: ' + esc(m.src) + '</small>' : '');
       var nx = $('ekNx'); nx.classList.remove('hid'); nx.onclick = function () { Q.i++; renderQuiz(); try { window.scrollTo(0, 0); document.querySelector('.app').scrollTop = 0; } catch (e) {} };
       nx.scrollIntoView && setTimeout(function () { nx.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60);
@@ -382,11 +509,11 @@
         if (e.target.closest('#pGo')) {
           if (PT.run) return; PT.run = true; PT.t = 0; var go = $('pGo'); go.textContent = 'Ketmoqda…'; go.disabled = true;
           PT.iv = setInterval(function () {
-            PT.t++; var left = 60 - PT.t; if (!$('pCl')) { clearInterval(PT.iv); return; }
+            PT.t++; var left = 60 - PT.t; if (left <= 5 && left > 0) SND.fx('tick'); if (!$('pCl')) { clearInterval(PT.iv); return; }
             $('pCl').textContent = '00:' + ('0' + Math.max(0, left)).slice(-2); var acc = 0, cur = PSTEPS.length;
             for (var i = 0; i < PSTEPS.length; i++) { acc += PSTEPS[i][0]; if (PT.t <= acc) { cur = i; break; } }
             [].forEach.call($('pSt').children, function (d, i) { d.className = i < cur ? 'done' : i === cur ? 'cur' : ''; });
-            if (PT.t >= 60) { clearInterval(PT.iv); PT.run = false; $('pCl').textContent = 'Tayyor ✓'; go.disabled = false; go.textContent = '↻ Qayta'; var s = st(); s.days[today()] = (s.days[today()] || 0) + 1; save(s); }
+            if (PT.t >= 60) { SND.fx('end'); clearInterval(PT.iv); PT.run = false; $('pCl').textContent = 'Tayyor ✓'; go.disabled = false; go.textContent = '↻ Qayta'; var s = st(); s.days[today()] = (s.days[today()] || 0) + 1; save(s); }
           }, 1000);
         }
       };
@@ -397,5 +524,5 @@
   [['apkLib', '📚 Esse kutubxonasi', function () { renderLib(body('apkLib')); }], ['apkBook', 'Kitob', renderBook], ['apkRead', 'O‘qish', renderRead], ['apkPrac', '🎯 Esse mashqlari', renderPracPage], ['apkQuiz', 'Mashq', renderQuiz], ['apkWork', 'Amaliy ish', renderWork], ['apkPre', 'Imtihon oldi', renderPre]].forEach(function (p) { mkPage(p[0], p[1]); U.pages[p[0]] = p[2]; });
   /* sahifa yopilganda o'qish tinglovchilarini tozalash */
   var _os = window.openSection;
-  window.openSection = function (id) { var r = $('ekRd'); if (r && r.__off && id !== 'apkRead') { try { r.__off(); } catch (e) {} } if (PT && PT.iv && id !== 'apkPre') { clearInterval(PT.iv); PT.run = false; } return _os.apply(this, arguments); };
+  window.openSection = function (id) { if (id !== 'apkQuiz') SND.stop(); var r = $('ekRd'); if (r && r.__off && id !== 'apkRead') { try { r.__off(); } catch (e) {} } if (PT && PT.iv && id !== 'apkPre') { clearInterval(PT.iv); PT.run = false; } return _os.apply(this, arguments); };
 })();
