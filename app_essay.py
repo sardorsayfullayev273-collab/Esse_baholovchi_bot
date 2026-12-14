@@ -113,6 +113,9 @@ def handle(path, body, uid, is_admin):
         if r: return 200, {"ok": True, "id": r[0], "resumed": True}
         msg = _C["precheck"](text)
         if msg: return 400, {"ok": False, "error": msg.replace("⚠️", "").strip()}
+        if not is_admin and _C.get("gate"):   # v165: bepul darajada esse tekshirish soni cheklangan
+            gm = _C["gate"](uid)
+            if gm: return 200, {"ok": False, "paywall": True, "error": gm}
         src = None
         if not _C["local_special"](topic, text):   # AI kerak: limit yechiladi (maxsus holatlarda — yechilmaydi)
             if not is_admin:

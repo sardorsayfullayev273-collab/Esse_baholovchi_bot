@@ -1,0 +1,345 @@
+# -*- coding: utf-8 -*-
+"""v165 — A+ ilovasi: bepul daraja + Premium obuna (qo'lda to'lov: chek rasmi → admin tasdiqlaydi).
+• Bepul daraja: hamma o'zi ro'yxatdan o'tadi (telefon + parol). Bepul: 1 ta AI esse, kuniga ~15 ta mashq savoli, har pullik bo'limning namunasi (1 marta), ball ko'rinadi.
+• Premium: A+ yo'li, Mock, Mumtoz tahlil, cheksiz mashq va esse. Muddat paketga qarab (admin paketlarni o'zgartiradi).
+• To'lov: foydalanuvchi paket tanlaydi → kartaga to'laydi → «To'lov qildim» + chek rasmi → adminga Telegramda xabar → admin bir bosishda tasdiqlaydi → muddat o'zi qo'yiladi.
+• Himoya: bitta chek rasmi ikki marta o'tmaydi (SHA-256), bitta foydalanuvchida bir vaqtda bitta tekshiruvdagi ariza, kuniga 5 ta ariza.
+Yo'llar: /api/ax/pay/* (ilova a'zosi), /api/ax/pay/admin/* (faqat admin). Server tomonida majburiy tekshiruv: AI esse. Qolgan bo'limlarni mijoz (pay.js) yopadi."""
+import base64, hashlib, json, re
+from datetime import datetime, timedelta, timezone
+
+_C = {"db": None, "notify": None, "admin_id": None}
+APP_ID_BASE = 7_000_000_000_000
+TZ_H = 5   # Toshkent UTC+5
+MAX_IMG = 900_000
+DEFAULT_PLANS = [
+    {"id": "m1", "title": "1 oy", "days": 30, "price": 49000, "note": "Barcha pullik bo‘limlar 30 kun", "hot": False, "on": True},
+    {"id": "till", "title": "Imtihongacha", "days": 14, "price": 30000, "note": "Imtihon kunigacha — eng qulay", "hot": True, "on": True, "till": True},
+]
+DEFAULT_CFG = {"locked": ["apkRoad", "mock", "akad"], "free_essay": 1, "free_practice": 15}
+LOCKABLE = ("apkRoad", "mock", "akad", "apkVideos", "apkMist", "national", "books", "gazal")
+SEC_NAMES = {"apkRoad": "A+ yo‘li", "mock": "Mock imtihon", "akad": "Mumtoz tahlil maktabi", "apkVideos": "Videodarslar", "apkMist": "Xatolar daftari", "national": "Diagnostik test", "books": "Kitoblar", "gazal": "G‘azal tahlili"}
+
+
+class PayErr(Exception):
+    def __init__(self, status, msg): super().__init__(msg); self.status = status; self.msg = msg
+
+
+def configure(get_db, notify=None, admin_id=None):
+    _C["db"] = get_db; _C["notify"] = notify
+    try: _C["admin_id"] = int(admin_id) if admin_id else None
+    except Exception: _C["admin_id"] = None
+
+
+def _now(): return datetime.now(timezone.utc)
+def _iso(d=None): return (d or _now()).isoformat(timespec="seconds")
+
+
+def _day_start_iso():
+    """Toshkent bo'yicha bugungi kun boshlanishi (UTC ISO) — «bugungi bepul mashq» hisobi uchun."""
+    loc = _now() + timedelta(hours=TZ_H)
+    return _iso(loc.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(hours=TZ_H))
+
+
+def init():
+    with _C["db"]() as c:
+        c.execute("CREATE TABLE IF NOT EXISTS app_paycfg(k TEXT PRIMARY KEY, v TEXT NOT NULL DEFAULT '')")
+        c.execute("CREATE TABLE IF NOT EXISTS app_payreq(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, login TEXT NOT NULL DEFAULT '', plan_id TEXT NOT NULL, plan_title TEXT NOT NULL DEFAULT '', days INTEGER NOT NULL DEFAULT 30, amount INTEGER NOT NULL DEFAULT 0, method TEXT NOT NULL DEFAULT 'karta', note TEXT NOT NULL DEFAULT '', img BLOB, img_hash TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new', reason TEXT NOT NULL DEFAULT '', created TEXT NOT NULL, decided TEXT NOT NULL DEFAULT '')")
+        c.execute("CREATE INDEX IF NOT EXISTS ix_payreq_u ON app_payreq(user_id, id)")
+        c.execute("CREATE INDEX IF NOT EXISTS ix_payreq_s ON app_payreq(status, id)")
+        c.execute("CREATE INDEX IF NOT EXISTS ix_payreq_h ON app_payreq(img_hash)")
+        c.execute("CREATE TABLE IF NOT EXISTS app_preview(user_id INTEGER NOT NULL, sec TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(user_id, sec))")
+        for col, typ in (("plan_until", "TEXT"), ("plan", "TEXT")):   # app_auth.init ham qo'shadi; bu yerda ham xavfsiz
+            try: c.execute("ALTER TABLE app_account ADD COLUMN %s %s" % (col, typ))
+            except Exception: pass
+        # eski, qaror qilingan arizalarning rasmi 90 kundan keyin tozalanadi (baza hajmi)
+        try: c.execute("UPDATE app_payreq SET img=NULL WHERE status!='new' AND img IS NOT NULL AND decided<?", (_iso(_now() - timedelta(days=90)),))
+        except Exception: pass
+        c.commit()
+
+
+# ---------------------------------------------------------------- sozlama
+def _cfg_all(c):
+    out = {"plans": [dict(p) for p in DEFAULT_PLANS], **{k: (list(v) if isinstance(v, list) else v) for k, v in DEFAULT_CFG.items()}}
+    for k, v in c.execute("SELECT k, v FROM app_paycfg").fetchall():
+        try: val = json.loads(v)
+        except Exception: continue
+        if k == "plans" and isinstance(val, list) and val: out["plans"] = val
+        elif k == "locked" and isinstance(val, list): out["locked"] = [s for s in val if s in LOCKABLE]
+        elif k in ("free_essay", "free_practice") and isinstance(val, int): out[k] = val
+    return out
+
+
+def _kv(c, key):
+    try:
+        r = c.execute("SELECT v FROM app_kv WHERE k=?", (key,)).fetchone()
+        return r[0] if r else ""
+    except Exception: return ""
+
+
+def _int(v, d, lo, hi):
+    try: x = int(float(v))
+    except Exception: x = d
+    return max(lo, min(hi, x))
+
+
+def _exam_days(c):
+    """Imtihon sanasigacha (shu kun ham kiradi) qolgan kunlar. Sana yo'q -> None; o'tib ketgan -> -1."""
+    v = _kv(c, "exam_date")
+    try: d = datetime.strptime(v, "%Y-%m-%d").date()
+    except Exception: return None
+    t = (_now() + timedelta(hours=TZ_H)).date()
+    n = (d - t).days + 1
+    return n if n >= 1 else -1
+
+
+def _plans_eff(c, cfg):
+    out = []
+    for p in cfg["plans"]:
+        if not p.get("on"): continue
+        p = dict(p)
+        if p.get("till"):
+            n = _exam_days(c)
+            if n == -1: continue
+            if n: p["days"] = n
+        out.append(p)
+    return out
+
+
+def cfg_set(b):
+    with _C["db"]() as c:
+        cur = _cfg_all(c)
+        if "plans" in b:
+            pl = b["plans"]
+            if not isinstance(pl, list) or not (1 <= len(pl) <= 6): raise PayErr(400, "Paketlar soni 1–6 bo‘lsin.")
+            out, ids = [], set()
+            for i, p in enumerate(pl):
+                p = p if isinstance(p, dict) else {}
+                pid = re.sub(r"[^a-z0-9_]", "", str(p.get("id") or "").lower())[:12] or ("p%d" % (i + 1))
+                while pid in ids: pid += "x"
+                ids.add(pid)
+                title = str(p.get("title") or "").strip()[:30]
+                if not title: raise PayErr(400, "Paket nomi bo‘sh bo‘lmasin.")
+                out.append({"id": pid, "title": title, "days": _int(p.get("days"), 30, 1, 3650), "price": _int(p.get("price"), 0, 1000, 20_000_000),
+                            "note": str(p.get("note") or "").strip()[:90], "hot": bool(p.get("hot")), "on": bool(p.get("on", True)), "till": bool(p.get("till"))})
+            if not any(x["on"] for x in out): raise PayErr(400, "Kamida bitta paket yoqilgan bo‘lsin.")
+            c.execute("INSERT INTO app_paycfg(k,v) VALUES('plans',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (json.dumps(out, ensure_ascii=False),))
+        if "locked" in b:
+            lk = [s for s in (b["locked"] or []) if s in LOCKABLE] if isinstance(b["locked"], list) else cur["locked"]
+            c.execute("INSERT INTO app_paycfg(k,v) VALUES('locked',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (json.dumps(lk),))
+        for k, hi in (("free_essay", 20), ("free_practice", 500)):
+            if k in b:
+                c.execute("INSERT INTO app_paycfg(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (k, json.dumps(_int(b[k], DEFAULT_CFG[k], 0, hi))))
+        c.commit()
+    return cfg_get()
+
+
+def cfg_get():
+    with _C["db"]() as c: cur = _cfg_all(c)
+    return {"ok": True, "plans": cur["plans"], "locked": cur["locked"], "free_essay": cur["free_essay"], "free_practice": cur["free_practice"],
+            "lockable": [{"id": s, "name": SEC_NAMES.get(s, s)} for s in LOCKABLE]}
+
+
+# ---------------------------------------------------------------- Premium holati
+def _until(row):
+    """row = (kind, expires_at, plan_until) -> (premium: bool, until: datetime|None, forever: bool)"""
+    kind, exp, pu = row
+    now = _now(); best = None; forever = False
+    if kind == "tg": forever = True
+    if kind == "paid":
+        if not exp: forever = True
+        else:
+            try: best = datetime.fromisoformat(exp)
+            except Exception: pass
+    if pu:
+        try:
+            d = datetime.fromisoformat(pu)
+            if best is None or d > best: best = d
+        except Exception: pass
+    if forever: return True, None, True
+    return bool(best and best > now), best, False
+
+
+def premium_of(uid, c=None):
+    uid = int(uid)
+    if _C["admin_id"] and uid == _C["admin_id"]: return True, None, True
+    own = c is None
+    if own:
+        with _C["db"]() as cc: return premium_of(uid, cc)
+    r = c.execute("SELECT kind, expires_at, plan_until FROM app_account WHERE user_id=?", (uid,)).fetchone()
+    if not r: return (uid < APP_ID_BASE), None, (uid < APP_ID_BASE)   # Telegram foydalanuvchisi: bu tizim unga tegmaydi
+    return _until(r)
+
+
+def is_premium(uid):
+    try: return bool(premium_of(uid)[0])
+    except Exception: return True   # xatoda foydalanuvchini jazolamaymiz
+
+
+def essay_gate(uid):
+    """AI esse tekshirish: bepul darajada faqat free_essay marta. -> xato matni yoki None."""
+    if is_premium(uid): return None
+    with _C["db"]() as c:
+        lim = _cfg_all(c)["free_essay"]
+        n = c.execute("SELECT COUNT(*) FROM app_essay WHERE user_id=? AND status IN ('ok','run')", (int(uid),)).fetchone()[0]
+    if n >= lim: return "Bepul esse tekshirish ishlatildi. Cheksiz tekshirish uchun Premium oling."
+    return None
+
+
+def _practice_today(c, uid):
+    n = 0; t0 = _day_start_iso()
+    for tb in ("game_plays", "simple_attempts"):
+        try: n += int(c.execute("SELECT COALESCE(SUM(total),0) FROM %s WHERE user_id=? AND created_at>=?" % tb, (int(uid), t0)).fetchone()[0] or 0)
+        except Exception: pass
+    return n
+
+
+def _req_pub(r):
+    return {"id": r[0], "plan_title": r[1], "amount": r[2], "status": r[3], "reason": r[4], "created": r[5], "decided": r[6], "days": r[7]}
+
+
+def state(uid):
+    uid = int(uid)
+    with _C["db"]() as c:
+        cfg = _cfg_all(c); prem, until, forever = premium_of(uid, c)
+        card, owner = _kv(c, "pay_card"), _kv(c, "pay_owner")
+        cu, cp = _kv(c, "contact_user"), _kv(c, "contact_phone")
+        used_p = _practice_today(c, uid)
+        ess = c.execute("SELECT COUNT(*) FROM app_essay WHERE user_id=? AND status IN ('ok','run')", (uid,)).fetchone()[0]
+        prev = [r[0] for r in c.execute("SELECT sec FROM app_preview WHERE user_id=?", (uid,)).fetchall()]
+        last = c.execute("SELECT id, plan_title, amount, status, reason, created, decided, days FROM app_payreq WHERE user_id=? ORDER BY id DESC LIMIT 1", (uid,)).fetchone()
+    left = None
+    if until: left = max(0, (until - _now()).days + 1)
+    pend = None
+    if last:
+        pr = _req_pub(last)
+        if pr["status"] == "new": pend = pr
+        elif pr["status"] == "no" or (pr["status"] == "ok" and pr["decided"] >= _iso(_now() - timedelta(days=2))): pend = pr
+    return {"ok": True, "premium": bool(prem), "forever": bool(forever), "until": _iso(until) if until else None, "days_left": left,
+            "plans": _plans_eff(c, cfg),
+            "pay": {"card": card, "owner": owner, "contact_user": cu, "contact_phone": cp},
+            "locked": [] if prem else cfg["locked"], "locked_names": {s: SEC_NAMES.get(s, s) for s in cfg["locked"]}, "preview_used": prev,
+            "quota": {"essay_used": int(ess), "essay_cap": cfg["free_essay"], "practice_used": used_p, "practice_cap": cfg["free_practice"]},
+            "req": pend}
+
+
+def preview(uid, sec):
+    sec = str(sec or "")
+    if sec not in LOCKABLE: raise PayErr(400, "Noma’lum bo‘lim.")
+    with _C["db"]() as c:
+        if sec not in _cfg_all(c)["locked"]: return {"ok": True, "first": True}
+        if premium_of(uid, c)[0]: return {"ok": True, "first": True}
+        cur = c.execute("INSERT OR IGNORE INTO app_preview(user_id, sec, at) VALUES(?,?,?)", (int(uid), sec, _iso())); c.commit()
+        first = cur.rowcount > 0
+    return {"ok": True, "first": first}
+
+
+# ---------------------------------------------------------------- to'lov arizasi
+def _decode_img(s):
+    s = str(s or "")
+    if "," in s[:80]: s = s.split(",", 1)[1]
+    try: raw = base64.b64decode(s, validate=False)
+    except Exception: raise PayErr(400, "Rasm o‘qilmadi. Qaytadan tanlang.")
+    if len(raw) < 3000: raise PayErr(400, "Chek rasmi juda kichik yoki bo‘sh.")
+    if len(raw) > MAX_IMG: raise PayErr(413, "Rasm juda katta. Boshqa rasm tanlang.")
+    if not (raw[:2] == b"\xff\xd8" or raw[:8] == b"\x89PNG\r\n\x1a\n" or (raw[:4] == b"RIFF" and raw[8:12] == b"WEBP")):
+        raise PayErr(400, "Faqat rasm (JPG, PNG yoki WEBP) yuboring.")
+    return raw
+
+
+def _fmt(n): return "{:,}".format(int(n)).replace(",", " ")
+
+
+def submit(uid, b):
+    uid = int(uid)
+    raw = _decode_img(b.get("img"))
+    h = hashlib.sha256(raw).hexdigest()
+    method = "click" if str(b.get("method") or "") == "click" else "karta"
+    note = str(b.get("note") or "").strip()[:200]
+    with _C["db"]() as c:
+        cfg = _cfg_all(c)
+        plan = next((p for p in _plans_eff(c, cfg) if p["id"] == str(b.get("plan") or "")), None)
+        if not plan: raise PayErr(400, "Paket topilmadi. Qaytadan tanlang.")
+        if c.execute("SELECT 1 FROM app_payreq WHERE user_id=? AND status='new'", (uid,)).fetchone():
+            raise PayErr(409, "Sizda tekshiruvdagi ariza bor. Admin tasdiqlashini kuting.")
+        if c.execute("SELECT COUNT(*) FROM app_payreq WHERE user_id=? AND created>=?", (uid, _day_start_iso())).fetchone()[0] >= 5:
+            raise PayErr(429, "Bugun juda ko‘p ariza yubordingiz. Ertaga urinib ko‘ring.")
+        if c.execute("SELECT 1 FROM app_payreq WHERE img_hash=? AND status IN ('new','ok')", (h,)).fetchone():
+            raise PayErr(409, "Bu chek rasmi avval yuborilgan. Yangi chek rasmini yuboring.")
+        lg = (c.execute("SELECT login FROM app_account WHERE user_id=?", (uid,)).fetchone() or [""])[0]
+        cur = c.execute("INSERT INTO app_payreq(user_id, login, plan_id, plan_title, days, amount, method, note, img, img_hash, created) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                        (uid, lg, plan["id"], plan["title"], int(plan["days"]), int(plan["price"]), method, note, raw, h, _iso()))
+        rid = cur.lastrowid; c.commit()
+    try:
+        if _C["notify"]: _C["notify"]("💳 Yangi to‘lov arizasi #%d\n👤 %s\n📦 %s — %s so‘m (%d kun)\n🏦 %s%s\n\nIlova → Boshqaruv → To‘lov arizalari bo‘limida tasdiqlang." % (rid, lg or uid, plan["title"], _fmt(plan["price"]), plan["days"], "Click" if method == "click" else "Karta", ("\n📝 " + note) if note else ""))
+    except Exception: pass
+    return {"ok": True, "id": rid}
+
+
+def _grant(c, uid, days, title):
+    uid = int(uid); now = _now()
+    r = c.execute("SELECT kind, expires_at, plan_until FROM app_account WHERE user_id=?", (uid,)).fetchone()
+    if not r: raise PayErr(404, "Foydalanuvchi hisobi topilmadi.")
+    base = now
+    if r[2]:
+        try: base = max(base, datetime.fromisoformat(r[2]))
+        except Exception: pass
+    new = _iso(base + timedelta(days=int(days)))
+    c.execute("UPDATE app_account SET plan_until=?, plan=? WHERE user_id=?", (new, title, uid))
+    return new
+
+
+def admin_list(status="new"):
+    st = str(status or "new")
+    with _C["db"]() as c:
+        q = "SELECT id, user_id, login, plan_title, days, amount, method, note, status, reason, created, decided, (img IS NOT NULL) FROM app_payreq"
+        rows = c.execute(q + (" WHERE status='new' ORDER BY id" if st == "new" else " ORDER BY id DESC LIMIT 60")).fetchall()
+        cnt = c.execute("SELECT COUNT(*) FROM app_payreq WHERE status='new'").fetchone()[0]
+    return {"ok": True, "new_count": int(cnt), "items": [{"id": r[0], "uid": r[1], "login": r[2], "plan_title": r[3], "days": r[4], "amount": r[5], "method": r[6], "note": r[7],
+                                                      "status": r[8], "reason": r[9], "created": r[10], "decided": r[11], "has_img": bool(r[12])} for r in rows]}
+
+
+def admin_img(rid):
+    with _C["db"]() as c: r = c.execute("SELECT img FROM app_payreq WHERE id=?", (int(rid),)).fetchone()
+    if not r or not r[0]: raise PayErr(404, "Rasm topilmadi.")
+    raw = bytes(r[0]); mime = "image/jpeg" if raw[:2] == b"\xff\xd8" else ("image/png" if raw[:4] == b"\x89PNG" else "image/webp")
+    return {"ok": True, "img": "data:%s;base64,%s" % (mime, base64.b64encode(raw).decode())}
+
+
+def admin_decide(rid, ok, reason="", days=None):
+    rid = int(rid)
+    with _C["db"]() as c:
+        r = c.execute("SELECT user_id, plan_title, days, status FROM app_payreq WHERE id=?", (rid,)).fetchone()
+        if not r: raise PayErr(404, "Ariza topilmadi.")
+        if ok:
+            if r[3] == "ok": raise PayErr(409, "Bu ariza allaqachon tasdiqlangan.")
+            d = _int(days, r[2], 1, 3650) if days not in (None, "") else int(r[2])
+            until = _grant(c, r[0], d, r[1])
+            c.execute("UPDATE app_payreq SET status='ok', decided=?, reason='' WHERE id=?", (_iso(), rid)); c.commit()
+            return {"ok": True, "until": until}
+        if r[3] == "ok": raise PayErr(409, "Tasdiqlangan arizani rad etib bo‘lmaydi.")
+        c.execute("UPDATE app_payreq SET status='no', decided=?, reason=? WHERE id=?", (_iso(), str(reason or "").strip()[:160] or "Chek tasdiqlanmadi", rid)); c.commit()
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- marshrutlash
+def handle(path, body, uid, admin):
+    """/api/ax/pay/* -> (status, dict). (Ilova a'zosi yoki admin tekshiruvi app_extra.handle da bajarilgan.)"""
+    body = body if isinstance(body, dict) else {}
+    try:
+        a = path.split("?")[0][len("/api/ax/pay/"):]
+        if a.startswith("admin/"):
+            if not admin: return 403, {"ok": False, "error": "Faqat admin."}
+            a = a[6:]
+            if a == "list": return 200, admin_list(body.get("status"))
+            if a == "img": return 200, admin_img(body.get("id"))
+            if a == "approve": return 200, admin_decide(body.get("id"), True, days=body.get("days"))
+            if a == "reject": return 200, admin_decide(body.get("id"), False, reason=body.get("reason"))
+            if a == "cfg/get": return 200, cfg_get()
+            if a == "cfg/set": return 200, cfg_set(body)
+            return 404, {"ok": False, "error": "Topilmadi."}
+        if a == "state": return 200, state(uid)
+        if a == "submit": return 200, submit(uid, body)
+        if a == "preview": return 200, preview(uid, body.get("sec"))
+    except PayErr as e: return e.status, {"ok": False, "error": e.msg}
+    return 404, {"ok": False, "error": "Topilmadi."}

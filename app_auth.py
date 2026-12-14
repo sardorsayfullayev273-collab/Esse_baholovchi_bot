@@ -13,7 +13,7 @@ APP_ID_BASE = 7_000_000_000_000          # Telegram ID lardan ancha yuqori; JS N
 TOKEN_DAYS = int(os.getenv("APP_TOKEN_DAYS", "90") or 90)
 MAX_DEVICES = int(os.getenv("APP_MAX_DEVICES", "2") or 2)   # v141: bitta login — ko'pi bilan 2 ta qurilma
 CODE_TTL = 600
-OPEN_SIGNUP = os.getenv("APP_OPEN_SIGNUP", "0") != "0"   # v141: ochiq ro'yxatdan o'tish standart YOPIQ — hisobni faqat admin beradi
+OPEN_SIGNUP = os.getenv("APP_OPEN_SIGNUP", "1") != "0"   # v165: ochiq ro'yxatdan o'tish standart OCHIQ (bepul daraja). Yopish: APP_OPEN_SIGNUP=0 yoki admin sozlamasi
 PBKDF_ITERS = 120_000
 FAIL_MAX, FAIL_LOCK = 8, 900
 LOGIN_RE = re.compile(r"^[a-z0-9_.]{4,24}$")
@@ -39,7 +39,7 @@ def init():
         c.execute("CREATE INDEX IF NOT EXISTS app_token_u ON app_token(user_id)")
         c.execute("CREATE TABLE IF NOT EXISTS app_code(code TEXT PRIMARY KEY, user_id INTEGER NOT NULL, exp REAL NOT NULL)")
         c.execute("CREATE TABLE IF NOT EXISTS app_fail(k TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0, until REAL NOT NULL DEFAULT 0)")
-        for col, typ in (("expires_at", "TEXT"), ("blocked", "INTEGER NOT NULL DEFAULT 0"), ("note", "TEXT")):   # v141: admin beradigan hisob: muddat, blok, izoh
+        for col, typ in (("expires_at", "TEXT"), ("blocked", "INTEGER NOT NULL DEFAULT 0"), ("note", "TEXT"), ("plan_until", "TEXT"), ("plan", "TEXT")):   # v141: admin beradigan hisob: muddat, blok, izoh
             try: c.execute("ALTER TABLE app_account ADD COLUMN %s %s" % (col, typ))
             except Exception: pass
         c.commit()
@@ -53,7 +53,18 @@ def _hash(pw, salt): return hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), by
 def _th(tok): return hashlib.sha256(tok.encode()).hexdigest()
 
 
+def phone_norm(x):
+    """+998 90 123 45 67 / 90 123 45 67 / 998901234567 -> '998901234567' (aks holda None)."""
+    raw = str(x or "").strip()
+    if not raw or not re.fullmatch(r"[\d\s()+-]+", raw): return None
+    d = re.sub(r"\D", "", raw)
+    if len(d) == 9: d = "998" + d
+    return d if re.fullmatch(r"998\d{9}", d) else None
+
+
 def _norm_login(x):
+    ph = phone_norm(x)
+    if ph: return ph
     x = str(x or "").strip().lower()
     if not LOGIN_RE.match(x): raise AuthErr(400, "Login 4–24 belgi: lotin harflari, raqam, nuqta yoki pastki chiziq.")
     return x
@@ -103,6 +114,7 @@ def register(login, password, code="", device=""):
         else:
             if not OPEN_SIGNUP or (_C["signup_ok"] and not _C["signup_ok"]()): raise AuthErr(403, "Ro‘yxatdan o‘tish yopiq. Login va parolni admin beradi.")
             uid = None; kind = "solo"
+            if not re.fullmatch(r"998\d{9}", login): raise AuthErr(400, "Telefon raqamingizni kiriting: +998 90 123 45 67")
         own = c.execute("SELECT login FROM app_account WHERE user_id=?", (uid,)).fetchone() if uid else None
         taken = c.execute("SELECT user_id FROM app_account WHERE login=?", (login,)).fetchone()
         if taken and (uid is None or int(taken[0]) != uid): raise AuthErr(409, "Bu login band. Boshqasini tanlang.")
@@ -126,11 +138,7 @@ def register(login, password, code="", device=""):
 def _status_err(expires_at, blocked):
     """Hisob faolmi? Xato matni yoki None."""
     if blocked: return "Hisobingiz bloklangan. Admin bilan bog‘laning."
-    if expires_at:
-        try:
-            if datetime.fromisoformat(expires_at) < _now(): return "Obuna muddati tugagan. Admin bilan bog‘laning."
-        except Exception: pass
-    return None
+    return None   # v165: muddati tugagan hisob bloklanmaydi — bepul darajaga tushadi (to'lov ilova ichida)
 
 
 def _locked(c, key):
@@ -232,18 +240,20 @@ def _gen_pw(n=8):
 
 def _row(r, ndev=0, last=None):
     exp = r[4]; left = None
+    pu = r[7] if len(r) > 7 else None
+    if pu and (not exp or pu > exp) and r[2] != "paid": exp = pu   # v165: o'zi ro'yxatdan o'tgan hisobda Premium muddati
     if exp:
         try: left = (datetime.fromisoformat(exp) - _now()).days + 1
         except Exception: left = None
     return {"uid": int(r[0]), "login": r[1], "kind": r[2], "created": r[3], "expires_at": exp, "days_left": left,
             "blocked": bool(r[5]), "note": r[6] or "", "devices": ndev, "last": last,
-            "active": _status_err(exp, r[5]) is None}
+            "active": (not r[5]) and (not exp or exp > _iso()), "premium": bool(exp and exp > _iso()) or (r[2] == "paid" and not r[4])}
 
 
 def admin_list(q=""):
     q = str(q or "").strip().lower()
     with _C["db"]() as c:
-        rows = c.execute("SELECT user_id, login, kind, created_at, expires_at, blocked, note FROM app_account WHERE kind IN ('paid','solo') ORDER BY created_at DESC LIMIT 2000").fetchall()
+        rows = c.execute("SELECT user_id, login, kind, created_at, expires_at, blocked, note, plan_until FROM app_account WHERE kind IN ('paid','solo') ORDER BY created_at DESC LIMIT 2000").fetchall()
         tk = {int(u): (n, l) for u, n, l in c.execute("SELECT user_id, COUNT(*), MAX(last_at) FROM app_token GROUP BY user_id").fetchall()}
     out = []
     for r in rows:

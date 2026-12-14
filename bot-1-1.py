@@ -106,6 +106,10 @@ try:
 except Exception as _e:
     appx_ = None
 try:
+    import app_pay as apay_   # v165: bepul daraja + Premium obuna (chek bilan to'lov)
+except Exception as _e:
+    apay_ = None
+try:
     import app_essay as aes_   # v151: ilova ichida AI esse tekshirish
 except Exception as _e:
     aes_ = None
@@ -6424,7 +6428,7 @@ class HealthHandler(BaseHTTPRequestHandler):
             except ValueError: n=-1
             if n<0: self._json({'ok':False,'error':'Noto‘g‘ri so‘rov.'},400); return
             if self.path not in ('/api/pay/sms','/api/app/register','/api/app/login') and self._user() is None: self._json({'ok':False,'error':'Telegram orqali oching: foydalanuvchi tasdiqlanmadi.'},401); return   # v107: katta body o‘qishdan OLDIN tasdiq
-            if n>(20000000 if self.path in ('/api/books/admin/pdfup','/api/mock/pdf/up') else 9000000 if self.path=='/api/ax/testimport/parse' else 6500000 if self.path in ('/api/books/admin/docx','/api/simple/docx','/api/game/qx/upload') else (3300000 if self.path in ('/api/simple/create','/api/qimg/upload') else 8500000 if self.path in ('/api/books/admin/create','/api/books/admin/upload','/api/results/admin/cert_add','/api/results/admin/cert_edit') else 300000)): self._json({'ok':False,'error':'So‘rov juda katta.'},413); return
+            if n>(20000000 if self.path in ('/api/books/admin/pdfup','/api/mock/pdf/up') else 9000000 if self.path=='/api/ax/testimport/parse' else 6500000 if self.path in ('/api/books/admin/docx','/api/simple/docx','/api/game/qx/upload') else (3300000 if self.path in ('/api/simple/create','/api/qimg/upload') else 8500000 if self.path in ('/api/books/admin/create','/api/books/admin/upload','/api/results/admin/cert_add','/api/results/admin/cert_edit') else 1500000 if self.path=='/api/ax/pay/submit' else 300000)): self._json({'ok':False,'error':'So‘rov juda katta.'},413); return
             body=json.loads(self.rfile.read(n).decode('utf-8'))
             if self.path=='/api/pay/sms':   # v58: admin telefonidagi SMS-yo'naltiruvchi ilova shu manzilga bank SMS'ini yuboradi (Telegram emas, SIR bilan himoyalangan)
                 self._card_sms_webhook(body); return
@@ -9905,8 +9909,11 @@ def main():
                     refund=lambda u,s_: quota_refund(u,'essay',s_), total24=authoritative_total24, to75=to_75, names=CRITERION_NAMES, precheck=precheck_essay_text,
                     topics_fn=lambda: list(DAILY_ESSAY_TOPICS), status=lambda u: mx.quota_status(u,'essay',FREE_ESSAY_DAILY), cap=getattr(mx,'PASS_DAILY_CAP',5),
                     local_special=local_special_result, sem=_AI_SEM, set_uid=lambda u: ac_.UID.set(u), log=logger, min_words=MIN_ESSAY_WORDS, max_words=MAX_ESSAY_WORDS,
-                    on_ok=lambda u,t,tx,d: save_check(u,"text",t,authoritative_total24(d),word_count(tx),(d or {}).get("status","normal"),d))   # v163: ilova esse natijasi mockka ulanadi
+                    on_ok=lambda u,t,tx,d: save_check(u,"text",t,authoritative_total24(d),word_count(tx),(d or {}).get("status","normal"),d),   # v163: ilova esse natijasi mockka ulanadi
+                    gate=(apay_.essay_gate if apay_ is not None else None))   # v165: bepul darajada esse soni cheklangan
                 aes_.init()
+            if apay_ is not None:
+                apay_.configure(mx.db, notify=_vd_notify, admin_id=ADMIN_ID); apay_.init()   # v165
     except Exception: logger.exception('apk auth init')
     try:   # v140: ilova sozlamasi (admin boshqaradi)
         if cfg_ is not None: cfg_.configure(mx.db); cfg_.init()
