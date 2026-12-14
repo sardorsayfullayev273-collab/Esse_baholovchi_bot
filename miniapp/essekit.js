@@ -4,7 +4,7 @@
   'use strict';
   var U = window.APKU; if (!U || !document.documentElement.classList.contains('apkmode')) return;
   var $ = U.$, esc = U.esc, say = U.say, mkPage = U.mkPage, body = U.body;
-  var V = '167';
+  var V = '168';
   var LK = 'ms_ek';
   function st() { try { return Object.assign({ done: {}, last: null, bm: [], font: 1, bg: 'paper', serif: 1, stat: {}, wrong: [], days: {}, wd: {} }, JSON.parse(localStorage.getItem(LK) || '{}')); } catch (e) { return { done: {}, last: null, bm: [], font: 1, bg: 'paper', serif: 1, stat: {}, wrong: [], days: {}, wd: {} }; } }
   function save(s) { try { localStorage.setItem(LK, JSON.stringify(s)); } catch (e) {} }
@@ -53,9 +53,21 @@
   }
 
   /* ---------- kutubxona (javon) ---------- */
+  var IMG = { d1: 1, d2: 2, d3: 3, d4: 4, d5: 5, atlas: 6, kop: 7, dalil: 8, leks: 9, syn: 10, mavzu: 11, soha: 12 };
+  var RING = { d1: '?', d2: '≡', d3: '◎', d4: '✓', d5: '✦', atlas: 'A', kop: 'E', dalil: 'D', leks: 'P', syn: 'S', mavzu: 'M', soha: 'L' };
+  window._ekImgErr = function (im) {
+    var p = im.parentNode, f = im.getAttribute('data-f');
+    if (f !== '1' && im.getAttribute('data-n')) { im.setAttribute('data-f', '1'); im.src = im.getAttribute('data-n') + '?v=' + V; }
+    else { im.style.display = 'none'; p.className += ' nof'; }
+  };
+  var SHORT = { kop: 'Eng ko‘p xatolar', syn: 'Sinonimlar', soha: 'Soha lug‘atlari' };
+  function cv3(b, cls, done) {
+    var k = IMG[b.id] || ((b.c - 1) % 12 + 1), nm = 'ekcv' + k + '.webp';
+    return '<div class="ekCv3 ' + (cls || '') + ' c' + b.c + '"><img alt="" decoding="async" src="esse/' + nm + '?v=' + V + '" data-n="' + nm + '" onerror="_ekImgErr(this)"><em>' + esc(b.n) + '</em><i class="ekRg">' + esc(RING[b.id] || '') + '</i>' + (done ? '<u>✓</u>' : '') + '</div>';
+  }
   function cover(b, s) {
     var n = b.ch.length, d = doneCount(b, s), pct = Math.round(d / n * 100);
-    return '<button type="button" class="ekBk" data-b="' + b.id + '"><div class="ekCv c' + b.c + '"><em>' + esc(b.n) + '</em><b>' + esc(b.t) + '</b><span>' + n + ' bob</span>' + (pct >= 100 ? '<u>✓</u>' : '') + '</div><div class="ekPb"><i style="width:' + pct + '%"></i></div><small>' + (d ? d + '/' + n + ' o‘qildi' : b.sub) + '</small></button>';
+    return '<button type="button" class="ekBk" data-b="' + b.id + '">' + cv3(b, '', pct >= 100) + '<div class="ekBt">' + esc(SHORT[b.id] || b.t) + '</div><div class="ekPb"><i style="width:' + pct + '%"></i></div><small>' + (d ? d + '/' + n + ' o‘qildi' : n + ' bob') + '</small></button>';
   }
   function renderLib(el) {
     el.innerHTML = '<div class="axEmpty">⏳ Yuklanmoqda…</div>';
@@ -66,7 +78,7 @@
       h += '<div class="ekSearch"><input id="ekQ" type="search" placeholder="Bob yoki mavzu qidirish…" autocomplete="off"></div><div id="ekRes"></div><div id="ekMain">';
       if (last && last.ch[s.last.c]) {
         var pct = Math.round(doneCount(last, s) / last.ch.length * 100);
-        h += '<div class="ekHero"><div class="ekHc c' + last.c + '"><em>' + esc(last.n) + '</em></div><div class="ekHt"><small>O‘QIYAPMAN</small><b>' + esc(last.t) + '</b><span>' + (s.last.c + 1) + '-bob · ' + esc(last.ch[s.last.c][0]) + '</span><div class="ekPb w"><i style="width:' + pct + '%"></i></div></div></div><button type="button" class="ekGold" id="ekCont">Davom etish →</button>';
+        h += '<div class="ekHero"><div class="ekHc">' + cv3(last, 'sm') + '</div><div class="ekHt"><small>O‘QIYAPMAN</small><b>' + esc(last.t) + '</b><span>' + (s.last.c + 1) + '-bob · ' + esc(last.ch[s.last.c][0]) + '</span><div class="ekPb w"><i style="width:' + pct + '%"></i></div></div></div><button type="button" class="ekGold" id="ekCont">Davom etish →</button>';
       } else {
         h += '<div class="ekHero intro"><div class="ekHt"><small>ESSE KUTUBXONASI</small><b>Nazariya + qo‘llanmalar</b><span>Har bir dars bob-bobga bo‘lingan. O‘qing, so‘ng darrov mashq qiling.</span></div></div>';
       }
@@ -108,7 +120,7 @@
       var s = st(), done = s.done[b.id] || [], mins = b.ch.reduce(function (a, c) { return a + (c[1] || 1); }, 0);
       var next = 0; for (var i = 0; i < b.ch.length; i++) { if (done.indexOf(i) < 0) { next = i; break; } if (i === b.ch.length - 1) next = 0; }
       if (s.last && s.last.b === b.id) next = s.last.c;
-      var h = '<div class="ekBh c' + b.c + '"><em>' + esc(b.n) + '</em><b>' + esc(b.t) + '</b><span>' + esc(b.sub) + '</span></div>' +
+      var h = '<div class="ekBh">' + cv3(b, 'lg') + '<div class="ekBi"><small>' + (b.g === 'dars' ? b.n + '-DARS' : 'QO‘LLANMA') + '</small><b>' + esc(b.t) + '</b><span>' + esc(b.sub) + '</span></div></div>' +
         '<div class="ekMeta"><span>⏱ ~' + mins + ' daqiqa</span><span>📘 ' + b.ch.length + ' bob</span><span class="ok">✓ ' + done.length + ' o‘qilgan</span></div>' +
         '<div class="ekList">' + b.ch.map(function (c, i) {
           var isD = done.indexOf(i) >= 0, cur = s.last && s.last.b === b.id && s.last.c === i;
@@ -221,6 +233,12 @@
 
   /* ---------- test (quiz) yurgizuvchisi ---------- */
   var Q = null;
+  function mix(items, n) {
+    var g = {}; shuffle(items).forEach(function (m) { (g[m.tag] = g[m.tag] || []).push(m); });
+    var ks = shuffle(Object.keys(g)), out = [];
+    while (out.length < n && ks.length) { ks = ks.filter(function (k) { return g[k].length; }); ks.forEach(function (k) { if (out.length < n && g[k].length) out.push(g[k].shift()); }); }
+    return shuffle(out);
+  }
   function startQuiz(o) {
     loadEx().then(function (ex) {
       var s = st(), items = [];
@@ -235,7 +253,7 @@
       }
       items.forEach(function (m) { if (!m.ty) m.ty = m.o ? 'mcq' : (m.items ? 'order' : 'swipe'); });
       if (!items.length) { say('Bu mavzu bo‘yicha mashq hali yo‘q.'); return; }
-      Q = { items: shuffle(items).slice(0, 8), i: 0, ok: 0, no: 0, title: o.title || 'Mashq', tags: o.tags, wrongRun: !!o.wrong, done: false, ans: false };
+      Q = { items: mix(items, 8), i: 0, ok: 0, no: 0, title: o.title || 'Mashq', tags: o.tags, wrongRun: !!o.wrong, done: false, ans: false };
       openSection('apkQuiz');
     });
   }
