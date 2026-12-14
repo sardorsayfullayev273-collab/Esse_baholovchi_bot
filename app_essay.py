@@ -53,6 +53,11 @@ def _run(jid, uid, topic, text, src):
         res = _pack(data)
         with _C["db"]() as c:
             c.execute("UPDATE app_essay SET status='ok', result=?, done=? WHERE id=?", (json.dumps(res, ensure_ascii=False), _now(), jid)); c.commit()
+        try:   # v163: natija «checks» jadvaliga ham yoziladi — shunda mock testiga esse bali avtomatik ulanadi (mavzu mock mavzusi bilan bir xil bo'lsa)
+            if _C.get("on_ok"): _C["on_ok"](uid, topic, text, data)
+        except Exception:
+            try: _C["log"].exception("app essay on_ok")
+            except Exception: pass
     except Exception as e:
         try: _C["log"].exception("app essay failed")
         except Exception: pass

@@ -9904,7 +9904,8 @@ def main():
                 aes_.configure(db=mx.db, run_eval=lambda t,e: asyncio.run(evaluate_text(t,e)), consume=lambda u: mx.quota_consume(u,'essay',FREE_ESSAY_DAILY),
                     refund=lambda u,s_: quota_refund(u,'essay',s_), total24=authoritative_total24, to75=to_75, names=CRITERION_NAMES, precheck=precheck_essay_text,
                     topics_fn=lambda: list(DAILY_ESSAY_TOPICS), status=lambda u: mx.quota_status(u,'essay',FREE_ESSAY_DAILY), cap=getattr(mx,'PASS_DAILY_CAP',5),
-                    local_special=local_special_result, sem=_AI_SEM, set_uid=lambda u: ac_.UID.set(u), log=logger, min_words=MIN_ESSAY_WORDS, max_words=MAX_ESSAY_WORDS)
+                    local_special=local_special_result, sem=_AI_SEM, set_uid=lambda u: ac_.UID.set(u), log=logger, min_words=MIN_ESSAY_WORDS, max_words=MAX_ESSAY_WORDS,
+                    on_ok=lambda u,t,tx,d: save_check(u,"text",t,authoritative_total24(d),word_count(tx),(d or {}).get("status","normal"),d))   # v163: ilova esse natijasi mockka ulanadi
                 aes_.init()
     except Exception: logger.exception('apk auth init')
     try:   # v140: ilova sozlamasi (admin boshqaradi)

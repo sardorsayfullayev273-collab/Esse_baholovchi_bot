@@ -38,6 +38,8 @@ def init():
         c.execute("CREATE TABLE IF NOT EXISTS app_notice(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', pinned INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL)")
         c.execute("CREATE TABLE IF NOT EXISTS app_act(user_id INTEGER NOT NULL, day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id, day, k))")
         c.execute("CREATE INDEX IF NOT EXISTS ix_app_act_day ON app_act(day)")
+        c.execute("CREATE TABLE IF NOT EXISTS app_score(user_id INTEGER NOT NULL, day TEXT NOT NULL, score REAL NOT NULL, PRIMARY KEY(user_id, day))")
+        c.execute("CREATE TABLE IF NOT EXISTS app_profile(user_id INTEGER PRIMARY KEY, full_name TEXT NOT NULL DEFAULT '', job TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '', district TEXT NOT NULL DEFAULT '', subj TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT '', upd TEXT NOT NULL DEFAULT '')")
         c.execute("CREATE TABLE IF NOT EXISTS app_road(user_id INTEGER NOT NULL, sid TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(user_id, sid))")
         c.execute("CREATE TABLE IF NOT EXISTS app_mistake(user_id INTEGER NOT NULL, k TEXT NOT NULL, test TEXT NOT NULL DEFAULT '', qnum INTEGER NOT NULL DEFAULT 0, q TEXT NOT NULL DEFAULT '', user_ans TEXT NOT NULL DEFAULT '', correct TEXT NOT NULL DEFAULT '', correct_text TEXT NOT NULL DEFAULT '', expl TEXT NOT NULL DEFAULT '', wrong_n INTEGER NOT NULL DEFAULT 1, box INTEGER NOT NULL DEFAULT 0, due TEXT NOT NULL, mastered INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, PRIMARY KEY(user_id, k))")
         c.commit()
@@ -306,6 +308,117 @@ def stats_admin():
             "read_min_7d": round(mins[0] / 60), "video_min_7d": round(mins[1] / 60), "inactive": inactive[:40]}
 
 
+# ---------------------------------------------------------------- v161: profil (ixtiyoriy)
+REGIONS = ("Toshkent shahri", "Toshkent viloyati", "Andijon", "Buxoro", "Farg‘ona", "Jizzax", "Xorazm", "Namangan", "Navoiy", "Qashqadaryo", "Qoraqalpog‘iston", "Samarqand", "Sirdaryo", "Surxondaryo")
+SUBJ = ("majburiy", "asosiy")                       # majburiy fan (ona tili) yoki asosiy fan uchun kirgan
+ROLES = ("oquvchi", "oqituvchi", "talaba", "boshqa")
+_PF_FIELDS = ("full_name", "job", "region", "district", "subj", "role")
+
+
+def _pf_row(c, uid):
+    r = c.execute("SELECT full_name, job, region, district, subj, role FROM app_profile WHERE user_id=?", (int(uid),)).fetchone()
+    return dict(zip(_PF_FIELDS, r)) if r else {k: "" for k in _PF_FIELDS}
+
+
+def profile_get(uid):
+    with _C["db"]() as c: p = _pf_row(c, uid)
+    done = sum(1 for k in _PF_FIELDS if p[k])
+    return {"ok": True, "profile": p, "done": done, "total": len(_PF_FIELDS), "regions": list(REGIONS), "subj": list(SUBJ), "roles": list(ROLES)}
+
+
+def profile_set(uid, d):
+    d = d if isinstance(d, dict) else {}
+    with _C["db"]() as c:
+        p = _pf_row(c, uid)
+        def txt(k, n):
+            if k in d: p[k] = re.sub(r"\s+", " ", str(d.get(k) or "")).strip()[:n]
+        txt("full_name", 80); txt("job", 60); txt("district", 60)
+        if "region" in d: p["region"] = d["region"] if d["region"] in REGIONS else ""
+        if "subj" in d: p["subj"] = d["subj"] if d["subj"] in SUBJ else ""
+        if "role" in d: p["role"] = d["role"] if d["role"] in ROLES else ""
+        c.execute("INSERT INTO app_profile(user_id, full_name, job, region, district, subj, role, upd) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET full_name=excluded.full_name, job=excluded.job, region=excluded.region, district=excluded.district, subj=excluded.subj, role=excluded.role, upd=excluded.upd",
+                  (int(uid), p["full_name"], p["job"], p["region"], p["district"], p["subj"], p["role"], _iso()))
+    return profile_get(uid)
+
+
+# ---------------------------------------------------------------- v164: yagona tayyorgarlik balli (0–75)
+LEVELS = (("C", 46), ("C+", 50), ("B", 55), ("B+", 60), ("A", 65), ("A+", 70))   # rasmiy chegaralar (national_certificate.level_for bilan bir xil)
+PRIOR_K = 20            # kam savol yechgan foydalanuvchi bahosi 50% ga qarab «tortiladi»
+MIN_N = 40              # shuncha savoldan keyin amaliyot bahosi ishonchli deb hisoblanadi
+NO_OFFICIAL_CAP = 65.0  # rasmiy (diagnostik/mock) natija bo'lmasa — A+ ga chiqib bo'lmaydi
+
+
+def _t_from_acc(p):
+    """To'g'ri javoblar ulushi -> 75 ballik test T-bali (national_certificate.fallback_t bilan bir xil: 0%->15, 60%->55, 100%->75)."""
+    p = max(0.0, min(1.0, float(p)))
+    return round(15 + 40 * (p / 0.6), 1) if p <= 0.6 else round(55 + 20 * ((p - 0.6) / 0.4), 1)
+
+
+def _essay_t(total24):
+    """24 ballik esse -> 75 ballik (UZBMB jadvali: T = 27 + 2*ball)."""
+    return round(max(0.0, min(75.0, 27 + 2 * max(0.0, min(24.0, float(total24 or 0))))), 1)
+
+
+def level_of(score):
+    lv = None
+    for name, at in LEVELS:
+        if score >= at: lv = name
+    return lv
+
+
+def _q(c, sql, a=()):
+    try: return c.execute(sql, a).fetchall()
+    except Exception: return []
+
+
+def score_get(uid):
+    uid = int(uid); today = _now(); d45 = (today - timedelta(days=45)).isoformat(timespec="seconds")
+    with _C["db"]() as c:
+        cor = tot = 0
+        for r in _q(c, "SELECT COALESCE(SUM(correct),0), COALESCE(SUM(total),0) FROM game_plays WHERE user_id=? AND created_at>=?", (uid, d45)): cor += r[0] or 0; tot += r[1] or 0
+        for r in _q(c, "SELECT COALESCE(SUM(correct),0), COALESCE(SUM(total),0) FROM simple_attempts WHERE user_id=? AND created_at>=?", (uid, d45)): cor += r[0] or 0; tot += r[1] or 0
+        for r in _q(c, "SELECT COALESCE(SUM(correct),0), COALESCE(SUM(total),0) FROM lh_topic WHERE user_id=?", (uid,)): cor += r[0] or 0; tot += r[1] or 0
+        es = _q(c, "SELECT result FROM app_essay WHERE user_id=? AND status='ok' ORDER BY id DESC LIMIT 2", (uid,))
+        off = _q(c, "SELECT diagnostic_score, level, created_at FROM national_attempts WHERE user_id=? AND diagnostic_score IS NOT NULL ORDER BY id DESC LIMIT 1", (uid,))
+    acc = (cor + 0.5 * PRIOR_K) / (tot + PRIOR_K)
+    t_val = _t_from_acc(acc)
+    e24 = []
+    for r in es:
+        try: e24.append(float(json.loads(r[0]).get("total24")))
+        except Exception: pass
+    e_avg = round(sum(e24) / len(e24), 1) if e24 else None
+    e_val = _essay_t(e_avg) if e_avg is not None else 0.0
+    practice = round((t_val + e_val) / 2, 1)
+    official = None
+    if off and off[0][0] is not None:
+        official = {"value": round(float(off[0][0]), 1), "level": off[0][1] or "", "date": str(off[0][2] or "")[:10]}
+    if official: score = round(0.7 * official["value"] + 0.3 * practice, 1) if tot >= MIN_N else official["value"]
+    else: score = practice
+    capped = False
+    empty = (not official) and tot < 10 and e_avg is None
+    if empty: score = 0.0
+    if not official and score > NO_OFFICIAL_CAP: score = NO_OFFICIAL_CAP; capped = True
+    score = round(max(0.0, min(75.0, score)), 1)
+    lv = level_of(score); idx = [n for n, _ in LEVELS].index(lv) if lv else -1
+    nxt = None
+    if idx < len(LEVELS) - 1:
+        n2, at = LEVELS[idx + 1]; nxt = {"level": n2, "at": at, "need": round(at - score, 1)}
+    tips = []
+    if not official: tips.append("Diagnostik testni topshiring — A+ yo‘li rasmiy natija orqali ochiladi.")
+    if e_avg is None: tips.append("Esse tekshirtiring. Esse bo‘lmasa ball %d dan oshmaydi." % int(round(t_val / 2)))
+    if tot < MIN_N: tips.append("Yana %d ta savol yeching — shunda ball aniqroq bo‘ladi." % (MIN_N - tot))
+    elif acc < 0.6: tips.append("To‘g‘ri javoblar ulushi %d%%. Xatolar daftarini takrorlang." % round(acc * 100))
+    day = _day()
+    with _C["db"]() as c:
+        c.execute("INSERT INTO app_score(user_id, day, score) VALUES(?,?,?) ON CONFLICT(user_id, day) DO UPDATE SET score=excluded.score", (uid, day, score))
+        old = c.execute("SELECT score FROM app_score WHERE user_id=? AND day<=? ORDER BY day DESC LIMIT 1", (uid, _day(today - timedelta(days=7)))).fetchone()
+    a_open = score >= LEVELS[-1][1]
+    return {"ok": True, "score": score, "level": lv, "level_idx": idx, "levels": [{"n": n, "at": at} for n, at in LEVELS], "next": nxt,
+            "parts": {"test": {"value": t_val, "n": int(tot), "acc": round(acc * 100)}, "essay": {"value": e_val, "avg24": e_avg, "count": len(e24)}, "official": official, "practice": practice},
+            "empty": empty, "confident": tot >= MIN_N, "capped": capped, "a_plus_open": a_open, "a_plus_need": None if a_open else round(LEVELS[-1][1] - score, 1),
+            "delta7": round(score - float(old[0]), 1) if old else None, "tips": tips[:3]}
+
+
 # ---------------------------------------------------------------- marshrutlash
 # ---------------------------------------------------------------- esse namunalari (v152)
 def _samples_get(c):
@@ -420,6 +533,9 @@ def handle(path, body, uid, admin):
         if p == "/api/ax/mistake/review": return 200, mistake_review(uid, body.get("k"), bool(body.get("ok")))
         if p == "/api/ax/mistake/del": return 200, mistake_del(uid, body.get("k"))
         if p == "/api/ax/search": return 200, search(body.get("q"))
+        if p == "/api/ax/score": return 200, score_get(uid)
+        if p == "/api/ax/profile/get": return 200, profile_get(uid)
+        if p == "/api/ax/profile/set": return 200, profile_set(uid, body)
     except AxErr as e: return e.status, {"ok": False, "error": e.msg}
     except (TypeError, ValueError): return 400, {"ok": False, "error": "So‘rov noto‘g‘ri."}
     return 404, {"ok": False, "error": "Topilmadi."}
