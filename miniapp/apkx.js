@@ -519,6 +519,7 @@
   var ES = { topic: '', text: '', job: 0, timer: 0, view: 'write', topics: null, limit: null, mock: null, _pend: false };
   var _osE = window.openSection;
   window.openSection = function (id) { if (id === 'apkEssay') { if (!ES._pend) ES.mock = null; ES._pend = false; } return _osE.call(this, id); };
+  U.essayWithTopic = function (t) { ES.mock = null; ES.topic = String(t || '').slice(0, 400); ES.text = ''; ES.res = null; ES.view = 'write'; ES.job = 0; ES._pend = true; openSection('apkEssay'); };
   U.essayForMock = function (m) { ES.mock = { code: m.test_code, topic: m.essay_topic || '' }; ES.topic = m.essay_topic || ''; ES.text = ''; ES.res = null; ES.view = 'write'; ES.job = 0; ES._pend = true; openSection('apkEssay'); };
   function wc(t) { return (String(t || '').trim().match(/\S+/g) || []).length; }
   function renderEssay() {
@@ -646,9 +647,9 @@
   function lessonMark(i) { var d = lessonsDone(); if (d.indexOf(i) < 0) d.push(i); try { localStorage.setItem('ms_esse_done', JSON.stringify(d)); } catch (e) {} }
   function renderEsse() {
     var b = body('apkEsse'); setHeadR('apkEsse', '');
-    b.innerHTML = '<div class="eTabs">' + [['check', 'Tekshirish'], ['learn', 'Darslar'], ['guide', 'Qo‘llanma'], ['sample', 'Namunalar']].map(function (t) { return '<button type="button" data-t="' + t[0] + '"' + (EH.tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div><div id="eBody"></div>';
+    b.innerHTML = '<div class="eTabs">' + [['check', 'Tekshirish'], ['lib', 'Kutubxona'], ['prac', 'Mashq'], ['sample', 'Namunalar']].map(function (t) { return '<button type="button" data-t="' + t[0] + '"' + (EH.tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div><div id="eBody"></div>';
     b.querySelector('.eTabs').onclick = function (e) { var x = e.target.closest('button'); if (!x) return; EH.tab = x.getAttribute('data-t'); renderEsse(); };
-    ({ check: esseCheck, learn: esseLearn, guide: esseGuide, sample: esseSamples })[EH.tab]($('eBody'));
+    ({ check: esseCheck, learn: esseLearn, guide: esseGuide, sample: esseSamples, lib: function (el) { (U.eLib || esseLearn)(el); }, prac: function (el) { (U.ePrac || esseGuide)(el); } })[EH.tab || 'check']($('eBody'));
   }
   function esseCheck(el) {
     loading(el);
@@ -854,7 +855,7 @@
     books: ['Badiiy asarlar', 'O‘zbek adabiyotining durdonalari: mazmun, obrazlar, testlar', 'book', ['#d9760b', '#f5a940']],
     gazal: ['Mumtoz adabiyot', 'G‘azal tahlili, she’riy san’atlar, tabdil', 'feather', ['#8a3fb5', '#c07be0']],
     essewin: ['Esse', 'Tekshirish, darslar, qo‘llanma va namunalar', 'pen', ['#0b0e92', '#3239c3']],
-    apkEsse: ['Esse', 'Tekshirish, darslar, qo‘llanma va namunalar', 'pen', ['#0b0e92', '#3239c3']],
+    apkEsse: ['Esse', 'Tekshirish, kutubxona, mashq va namunalar', 'pen', ['#0b0e92', '#3239c3']],
     attestwin: ['Attestatsiya tayyorlov', 'Darslar, testlar va manbalar', 'award', ['#2a6fd1', '#63a3f5']],
     dicts: ['Lug‘atlar', 'Paronim, sinonim, omonim — kartochkalar bilan', 'layers', ['#0f2e8d', '#2c53b6']],
     mashq: ['Mashq', 'Har kuni oz-ozdan — natija sezilarli', 'target', ['#5b4bd6', '#8f7cf0']],
@@ -1091,7 +1092,7 @@
   U.homeHooks.push(function () { try { updHi(); renderPlan(); renderHomeX(); loadNotices(false); renderMascot(); U.scoreRefresh(); } catch (e) {} });
   setInterval(function () { if ($('apkPlayer') && $('apkPlayer').classList.contains('hidden') && V.timer) stopPlayer(true); }, 3000);
 
-  var BUILD = 'v165';
+  var BUILD = 'v166';
   function stampVer() {
     var vb = $('verBar'); if (!vb) return;
     function put() { if (!vb.querySelector('.axBuild')) vb.insertAdjacentHTML('beforeend', '<br><span class="axBuild">Ilova qatlami: ' + BUILD + '</span>'); }

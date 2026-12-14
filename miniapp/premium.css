@@ -340,3 +340,5 @@ html.apkmode #national .cards button[onclick*="openNationalCreate"]{display:none
 .ldN.lock i{background:#eef1f8;border-style:dashed}.ldN b{font-size:13px;margin-top:4px}.ldN small{font-size:10px;opacity:.6}
 .ldMsg{margin:10px 0 0;font-size:13px;line-height:1.4}.ldMsg.open{color:#0e6e4a;font-weight:700}
 html.apkmode #mashq .pgHead{display:none}
+/* v166: ichki guruhlar bo‘limi ilovadan olib tashlandi */
+html.apkmode #home .grid [data-sec="vdq"],html.apkmode #home .grid button[data-sec="vdq"],html.apkmode [data-go="vdq"]{display:none!important}
