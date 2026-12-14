@@ -4,7 +4,7 @@
   'use strict';
   var U = window.APKU; if (!U || !document.documentElement.classList.contains('apkmode')) return;
   var $ = U.$, esc = U.esc, say = U.say, mkPage = U.mkPage, body = U.body;
-  var V = '166';
+  var V = '167';
   var LK = 'ms_ek';
   function st() { try { return Object.assign({ done: {}, last: null, bm: [], font: 1, bg: 'paper', serif: 1, stat: {}, wrong: [], days: {}, wd: {} }, JSON.parse(localStorage.getItem(LK) || '{}')); } catch (e) { return { done: {}, last: null, bm: [], font: 1, bg: 'paper', serif: 1, stat: {}, wrong: [], days: {}, wd: {} }; } }
   function save(s) { try { localStorage.setItem(LK, JSON.stringify(s)); } catch (e) {} }
@@ -14,7 +14,10 @@
 
   /* ---------- ma'lumot ---------- */
   var LIB = null, BK = {}, EXB = null;
-  function jget(url) { return fetch(url + '?v=' + V).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+  function jget(url) {
+    function one(u) { return fetch(u + '?v=' + V).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+    return one(url).catch(function () { return one(url.replace(/^esse\//, '')); });   // esse/ papkasi bo'lmasa, miniapp/ ildizidan o'qiydi
+  }
   function loadLib() { return LIB ? Promise.resolve(LIB) : jget('esse/lib.json').then(function (d) { LIB = d.books; return LIB; }); }
   function loadBook(id) { return BK[id] ? Promise.resolve(BK[id]) : jget('esse/' + id + '.json').then(function (d) { BK[id] = d; return d; }); }
   function loadEx() { return EXB ? Promise.resolve(EXB) : jget('esse/ex.json').then(function (d) { EXB = d; return d; }); }
