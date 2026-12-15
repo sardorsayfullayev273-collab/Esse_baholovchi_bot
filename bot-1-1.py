@@ -5840,6 +5840,14 @@ def _qz_loop():
         _t.sleep(300)
 
 
+def _static_cc(ext):
+    """v173: tez ochilish — .js/.css 10 daqiqa, rasm 1 soat, .json 1 kun keshlanadi (har ishga tushirishda 47 ta qayta tekshiruv bo'lmasin). index.html doim yangi."""
+    if ext == '.json': return 'public, max-age=86400'
+    if ext in ('.webp', '.png', '.jpg', '.jpeg', '.svg', '.ico', '.woff2'): return 'public, max-age=3600'
+    if ext in ('.js', '.css'): return 'public, max-age=600'
+    return 'no-cache'
+
+
 class HealthHandler(BaseHTTPRequestHandler):
     def _json(self, data, status=200):
         raw=json.dumps(data,ensure_ascii=False).encode('utf-8')
@@ -5961,7 +5969,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 os.replace(tmp, gp)
             path, length = gp, os.path.getsize(gp)
         _etag = '"%x-%x%s"' % (int(_mt), size, '-gz' if use_gz else '')
-        _cc = 'public, max-age=86400' if ext == '.json' else 'no-cache'
+        _cc = _static_cc(ext)
         if self.headers.get('If-None-Match','') == _etag:
             self.send_response(304); self.send_header('ETag',_etag); self.send_header('Cache-Control',_cc); self.send_header('Vary','Accept-Encoding')
             self.send_header('Access-Control-Allow-Origin','*'); self.end_headers(); return True
@@ -5993,7 +6001,7 @@ class HealthHandler(BaseHTTPRequestHandler):
         _use_gz = _c[1] is not None and 'gzip' in self.headers.get('Accept-Encoding','')
         # ETag: fayl o'zgarmagan bo'lsa brauzerga 304 (tana yuborilmaydi) -> Render trafigi keskin kamayadi
         _etag='"%x-%x%s"' % (int(_mt), len(_c[0]), '-gz' if _use_gz else '')
-        _cc='public, max-age=86400' if ext=='.json' else 'no-cache'
+        _cc=_static_cc(ext)
         if self.headers.get('If-None-Match','')==_etag:
             self.send_response(304); self.send_header('ETag',_etag); self.send_header('Cache-Control',_cc); self.send_header('Vary','Accept-Encoding')
             self.send_header('Access-Control-Allow-Origin','*'); self.end_headers(); return True
@@ -6197,6 +6205,26 @@ class HealthHandler(BaseHTTPRequestHandler):
                 _gid=bk_.general_id(create=bool(adm))
                 _gen=({'n':_gid,'qn':bk_.question_count(_gid),'open':bool(adm or mem or (self._general_open() and has)),'public':bool(self._general_open() or mem)} if (_gid and (ready or adm)) else None)
                 self._json({'ok':True,'sec':'asar','title':cfg['title'],'item_name':cfg['item'],'ready':ready,'is_admin':adm,'has_access':has,'extra':bool(has),'price':mp.BOOKS_UZS,'items':items,'general':_gen}); return
+            if self.path in ('/api/books/mix','/api/books/heroes'):   # v173: hamma asarlardan aralash mashq
+                _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
+                if _u is None: self._json({'ok':False,'error':'Kirish kerak.'},401); return
+                _mix=self.path.endswith('/mix'); pool=[]
+                for _it in bk_.list_books('asar'):
+                    _bid=_it['n']
+                    try:
+                        if not (self._coll_full_access(_u,'asar',_bid) and self._books_extra_access(_u,'asar',_bid)): continue
+                    except Exception: continue
+                    if _mix:
+                        for _q in bk_.questions(_bid,kind='closed'): pool.append({'n':_bid,'title':_it['title'],'number':_q['number'],'text':_q['text'],'options':_q['options']})
+                    else:
+                        _h=(bk_.get_sections(_bid) or {}).get('heroes') or ''
+                        if _h: pool.append({'n':_bid,'title':_it['title'],'heroes':_h})
+                if _mix:
+                    import random as _rnd
+                    try: _cnt=max(5,min(30,int(((getattr(self,'query',{}) or {}).get('n') or ['15'])[0])))
+                    except Exception: _cnt=15
+                    pool=_rnd.sample(pool,min(_cnt,len(pool)))
+                self._json({'ok':True,'items':pool}); return
             if self.path.startswith('/api/books/detail/') or self.path.startswith('/api/books/quiz/') or self.path.startswith('/api/books/admin/'):
                 _u=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 _p=self.path; _qs=getattr(self,'query',{}) or {}
