@@ -893,6 +893,7 @@
     if (!bn) bn = { img: 'img/banner.webp', title: '', link: '' };
     if (!el) { el = document.createElement('section'); el.id = 'apkBanner'; g.parentNode.insertBefore(el, g); }
     el.innerHTML = '<img alt="" src="' + esc(bn.img) + '">' + (bn.title ? '<span>' + esc(bn.title) + '</span>' : '');
+    try { g.style.setProperty('--bnimg', 'url("' + String(bn.img).replace(/["\\)]/g, '') + '")'); g.classList.add('hasBn'); } catch (e) {}   // v172: banner — bo‘limlar orqasidagi fon
     el.onclick = function () { if (bn.link) openSection(bn.link); };
     el.querySelector('img').onerror = function () { el.remove(); };
     try { renderMascot(); } catch (e) {}
@@ -1094,7 +1095,7 @@
   U.homeHooks.push(function () { try { updHi(); renderPlan(); renderHomeX(); loadNotices(false); renderMascot(); U.scoreRefresh(); } catch (e) {} });
   setInterval(function () { if ($('apkPlayer') && $('apkPlayer').classList.contains('hidden') && V.timer) stopPlayer(true); }, 3000);
 
-  var BUILD = 'v172';
+  var BUILD = 'v173';
   function stampVer() {
     var vb = $('verBar'); if (!vb) return;
     function put() { if (!vb.querySelector('.axBuild')) vb.insertAdjacentHTML('beforeend', '<br><span class="axBuild">Ilova qatlami: ' + BUILD + '</span>'); }

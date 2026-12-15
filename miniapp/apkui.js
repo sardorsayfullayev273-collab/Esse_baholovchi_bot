@@ -366,7 +366,7 @@
   try { new MutationObserver(function (ms) { ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) fixText(n); }); }); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
 
   /* ---------- 8. Narxlarni yashirish (ilovada bitta umumiy to'lov — hamma bo'lim ochiq). Ekspert/AI esse va mock aksiyasi, admin ekranlari — istisno ---------- */
-  var KEEP = '#expert,#mock,#admin,#panel,#apkUsers,#teacher,#teacherStats,#testResults,#national,#nationalCreate,#apkAuth,#apkPrem,#apkPay,#apkPayAdm,#apkPayCfg,#apkPremCard,#apkPremPf,#pmRibbon,.pmModal,.pmLb,.adminOnly';
+  var KEEP = '#expert,#mock,#admin,#panel,#apkUsers,#teacher,#teacherStats,#testResults,#national,#nationalCreate,#apkAuth,#apkPrem,#apkPay,#apkPayAdm,#apkPayCfg,#apkPromo,#apkPremCard,#apkPremPf,#pmRibbon,.pmModal,.pmLb,.adminOnly';
   var PRICE_RE = /\s*(?:Narx(?:i)?\s*:?\s*)?[(•–—-]*\s*\d{1,3}(?:[\s\u00a0.,]\d{3})*\s*(?:so[‘'’ʻ`]?m|sum|UZS)\b\)?/gi;
   var BUY_RE = /Sotib olish|Xarid qilish|Obuna bo‘lish|To‘lov qilish|Obunani uzaytirish|Kartaga to‘lov/i;
   function stripPrices(root) {

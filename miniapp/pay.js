@@ -4,7 +4,8 @@
   'use strict';
   var U = window.APKU; if (!U || !document.documentElement.classList.contains('apkmode')) return;
   var $ = U.$, esc = U.esc, say = U.say, post = U.post, ic = U.ic;
-  var P = { st: null, plan: '', ctx: null, img: '', busy: false, last: '' };
+  var P = { st: null, plan: '', ctx: null, img: '', busy: false, last: '', promo: null };
+  function dp(price) { var q = P.promo; if (!q || q.kind === 'days') return price; var d = q.kind === 'pct' ? Math.floor(price * q.value / 100) : q.value; return Math.max(1000, price - d); }
   function isAdmin() { try { return !!(typeof ME !== 'undefined' && ME && ME.is_admin); } catch (e) { return false; } }
   function money(n) { return String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
   function dateS(s) { try { var d = new Date(s); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear(); } catch (e) { return ''; } }
@@ -146,6 +147,34 @@
     if (c.kind === 'practice') return ['Bugungi bepul mashq tugadi', 'Premium bilan cheklovsiz mashq qiling.'];
     return ['Imtihonga to‘liq tayyorlaning', 'Premium bilan barcha bo‘limlar va cheksiz mashq.'];
   }
+  /* ---------- Promokod (v172) ---------- */
+  function promoBox() {
+    if (P.promo && P.promo.kind !== 'days') return '<div class="pmPrOn"><span>🎟 <b>' + esc(P.promo.code) + '</b> · ' + esc(P.promo.label) + '</span><button type="button" id="pmPrX">✕ Olib tashlash</button></div>';
+    return '<div class="pmPr"><input id="pmPrIn" maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="🎟 Promokod bormi?"><button type="button" id="pmPrBt">Qo‘llash</button></div><div class="pmPrMsg" id="pmPrMsg"></div>';
+  }
+  function bindPromo() {
+    var x = $('pmPrX'); if (x) x.onclick = function () { P.promo = null; renderPrem(); };
+    var bt = $('pmPrBt'); if (!bt) return;
+    function go() {
+      var code = (($('pmPrIn') || {}).value || '').trim(); if (!code) return;
+      bt.disabled = true; $('pmPrMsg').textContent = 'Tekshirilmoqda…'; $('pmPrMsg').className = 'pmPrMsg';
+      post('/api/ax/pay/promo/check', { code: code, plan: P.plan }).then(function (r) {
+        bt.disabled = false;
+        if (!r || !r.ok) { $('pmPrMsg').textContent = (r && r.error) || 'Xatolik. Qayta urinib ko‘ring.'; $('pmPrMsg').className = 'pmPrMsg bad'; return; }
+        if (r.kind === 'days') {
+          modal('🎁', r.label, 'Promokod to‘g‘ri. Premium to‘lovsiz yoqiladi (hozirgi muddatga qo‘shiladi). Faollashtiramizmi?', 'Faollashtirish', function () {
+            post('/api/ax/pay/promo/redeem', { code: code }).then(function (x) {
+              if (x && x.ok) { say('✅ ' + x.days + ' kun Premium yoqildi!'); load(function () { renderPrem(); celebrate(); }); }
+              else say((x && x.error) || 'Xatolik');
+            });
+          });
+          return;
+        }
+        P.promo = { code: r.code, kind: r.kind, value: r.value, label: r.label }; renderPrem();
+      });
+    }
+    bt.onclick = go; $('pmPrIn').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+  }
   function renderPrem() {
     var b = body('apkPrem'), st = P.st;
     if (!st) { b.innerHTML = '<div class="axEmpty">⏳ Yuklanmoqda…</div>'; load(); return; }
@@ -159,11 +188,12 @@
       h += '<h3 class="pmH">' + (st.premium ? 'Muddatni uzaytirish' : 'Paketni tanlang') + '</h3><div class="pmPlans">';
       st.plans.forEach(function (p) {
         var pm = Math.round(p.price / Math.max(1, p.days / 30));
-        h += '<button type="button" class="pmPlan' + (P.plan === p.id ? ' on' : '') + (p.hot ? ' hot' : '') + '" data-id="' + esc(p.id) + '">' + (p.hot ? '<em>ENG FOYDALI</em>' : '') + '<span class="pmRd"></span><div><b>' + esc(p.title) + '</b><small>' + esc(p.note || (p.days + ' kun')) + '</small></div><strong>' + money(p.price) + '<i> so‘m</i>' + (p.days >= 30 ? '<small>~' + money(pm) + ' / oy</small>' : '<small>' + p.days + ' kun</small>') + '</strong></button>';
+        h += '<button type="button" class="pmPlan' + (P.plan === p.id ? ' on' : '') + (p.hot ? ' hot' : '') + '" data-id="' + esc(p.id) + '">' + (p.hot ? '<em>ENG FOYDALI</em>' : '') + '<span class="pmRd"></span><div><b>' + esc(p.title) + '</b><small>' + esc(p.note || (p.days + ' kun')) + '</small></div><strong>' + (dp(p.price) !== p.price ? '<s class="pmOld">' + money(p.price) + '</s>' : '') + money(dp(p.price)) + '<i> so‘m</i>' + (p.days >= 30 ? '<small>~' + money(pm) + ' / oy</small>' : '<small>' + p.days + ' kun</small>') + '</strong></button>';
       });
       h += '</div>';
       var pl = st.plans.filter(function (p) { return p.id === P.plan; })[0];
-      h += '<button type="button" class="pmGold big" id="pmGo"' + (pl ? '' : ' disabled') + '>' + (pl ? 'Davom etish · ' + money(pl.price) + ' so‘m' : 'Paket yo‘q') + '</button>';
+      h += promoBox();
+      h += '<button type="button" class="pmGold big" id="pmGo"' + (pl ? '' : ' disabled') + '>' + (pl ? 'Davom etish · ' + money(dp(pl.price)) + ' so‘m' : 'Paket yo‘q') + '</button>';
     }
     h += '<h3 class="pmH">Nimalar ochiladi</h3><div class="pmCmp"><div class="pmCh"><span></span><b>Bepul</b><b class="g">Premium</b></div>';
     var q = st.quota;
@@ -173,6 +203,7 @@
     b.innerHTML = h;
     var pls = b.querySelector('.pmPlans'); if (pls) pls.onclick = function (e) { var x = e.target.closest('.pmPlan'); if (!x) return; P.plan = x.getAttribute('data-id'); renderPrem(); };
     var g = $('pmGo'); if (g) g.onclick = function () { openSection('apkPay'); };
+    bindPromo();
     var t1 = $('pmTg'), t2 = $('pmTg2'); if (t1) t1.onclick = function () { ext(tgUrl()); }; if (t2) t2.onclick = function () { ext(tgUrl()); };
   }
 
@@ -198,7 +229,7 @@
     if (!pl) { b.innerHTML = '<div class="axEmpty">Paket tanlanmagan.</div><button type="button" class="pmGold big" id="pmBk">Paketlarga qaytish</button>'; $('pmBk').onclick = function () { openSection('apkPrem'); }; return; }
     if (st.req && st.req.status === 'new' && !P.sent) { openSection('apkPrem'); return; }
     var card = st.pay.card, own = st.pay.owner;
-    var h = '<div class="pmSum"><div><small>TO‘LOV SUMMASI</small><b>' + money(pl.price) + ' <i>so‘m</i></b><span>' + esc(pl.title) + ' · ' + pl.days + ' kun</span></div><button type="button" id="pmCa">Nusxalash</button></div>';
+    var h = '<div class="pmSum"><div><small>TO‘LOV SUMMASI</small><b>' + money(dp(pl.price)) + ' <i>so‘m</i></b><span>' + esc(pl.title) + ' · ' + pl.days + ' kun' + (P.promo && P.promo.kind !== 'days' ? ' · 🎟 ' + esc(P.promo.code) + ' (' + money(pl.price) + ' o‘rniga)' : '') + '</span></div><button type="button" id="pmCa">Nusxalash</button></div>';
     h += '<div class="pmStep"><i>1</i><b>Kartaga o‘tkazing</b></div>';
     if (card) h += '<div class="pmCard"><small>KARTA RAQAMI</small><b id="pmCn">' + esc(cardS(card)) + '</b><span>' + esc(own || '') + '</span><button type="button" id="pmCc">📋 Nusxalash</button></div>';
     else h += '<div class="pmNote no"><b>Karta ma’lumoti kiritilmagan</b><span>Admin bilan bog‘laning — karta raqamini yuboradi.</span><button type="button" id="pmTg">Telegramda yozish</button></div>';
@@ -208,7 +239,7 @@
     h += '<div class="pmStep"><i>3</i><b>Yuboring — admin tasdiqlaydi</b></div><button type="button" class="pmGold big" id="pmSend"' + (P.img ? '' : ' disabled') + '>To‘lov qildim — yuborish</button><div class="pmMsg" id="pmMsg"></div>';
     h += '<p class="pmFine">Odatda 1–2 soat ichida tasdiqlanadi. Tasdiqlangach Premium o‘zi yoqiladi — hech narsa kiritish shart emas.</p>';
     b.innerHTML = h;
-    $('pmCa').onclick = function () { copy(String(pl.price), 'Summa nusxalandi.'); };
+    $('pmCa').onclick = function () { copy(String(dp(pl.price)), 'Summa nusxalandi.'); };
     if ($('pmCc')) $('pmCc').onclick = function () { copy(String(card).replace(/\s+/g, ''), 'Karta raqami nusxalandi.'); };
     if ($('pmTg')) $('pmTg').onclick = function () { ext(tgUrl()); };
     $('pmFile').onchange = function () {
@@ -217,9 +248,9 @@
     };
     $('pmSend').onclick = function () {
       if (P.busy || !P.img) return; P.busy = true; this.disabled = true; $('pmMsg').textContent = 'Yuborilmoqda…';
-      post('/api/ax/pay/submit', { plan: pl.id, img: P.img, note: ($('pmNote') || {}).value || '', method: 'karta' }).then(function (r) {
+      post('/api/ax/pay/submit', { plan: pl.id, promo: (P.promo && P.promo.kind !== 'days') ? P.promo.code : '', img: P.img, note: ($('pmNote') || {}).value || '', method: 'karta' }).then(function (r) {
         P.busy = false;
-        if (r && r.ok) { P.img = ''; P.sent = r.id; load(function () { renderSent(r.id); }); }
+        if (r && r.ok) { P.img = ''; P.promo = null; P.sent = r.id; load(function () { renderSent(r.id); }); }
         else { $('pmMsg').textContent = (r && r.error) || 'Xatolik. Qayta urinib ko‘ring.'; $('pmSend').disabled = false; }
       });
     };
@@ -243,7 +274,7 @@
       L.innerHTML = r.items.map(function (x) {
         var chip = x.status === 'ok' ? '<em class="ok">Tasdiqlandi</em>' : x.status === 'no' ? '<em class="no">Rad etildi</em>' : '<em class="nw">Yangi</em>';
         return '<div class="pmAd" data-id="' + x.id + '"><div class="pmAh"><span class="pmAv">' + esc(String(x.login || '?').slice(-2)) + '</span><div><b>' + esc(phoneS(x.login || x.uid)) + '</b><small>' + ago(x.created) + ' · ' + (x.method === 'click' ? 'Click' : 'Karta') + '</small></div>' + chip + '</div>' +
-          '<div class="pmAp"><b>' + esc(x.plan_title) + '</b><span>' + x.days + ' kun</span><strong>' + money(x.amount) + ' so‘m</strong></div>' + (x.note ? '<div class="pmAn">📝 ' + esc(x.note) + '</div>' : '') + (x.reason ? '<div class="pmAn">⚠️ ' + esc(x.reason) + '</div>' : '') +
+          '<div class="pmAp"><b>' + esc(x.plan_title) + '</b><span>' + x.days + ' kun</span><strong>' + money(x.amount) + ' so‘m</strong></div>' + (x.promo ? '<div class="pmAn">🎟 ' + esc(x.promo) + ' · asl narx ' + money(x.orig) + ' so‘m</div>' : '') + (x.note ? '<div class="pmAn">📝 ' + esc(x.note) + '</div>' : '') + (x.reason ? '<div class="pmAn">⚠️ ' + esc(x.reason) + '</div>' : '') +
           '<div class="pmAb">' + (x.has_img ? '<button type="button" data-a="img">🧾 Chek</button>' : '') + (x.status !== 'ok' ? '<button type="button" data-a="ok" class="ok">✓ Tasdiqlash</button>' : '') + (x.status === 'new' ? '<button type="button" data-a="no" class="no">✖</button>' : '') + '</div></div>';
       }).join('');
       L.onclick = function (e) {
@@ -255,6 +286,51 @@
     });
   }
   function lightbox(src) { var o = document.createElement('div'); o.className = 'pmLb'; o.innerHTML = '<img src="' + src + '" alt=""><button type="button">✕</button>'; o.onclick = function () { o.remove(); }; document.body.appendChild(o); }
+
+  /* ---------- ADMIN: promokodlar (v172) ---------- */
+  mkPage('apkPromo', 'Promokodlar'); U.pages.apkPromo = renderPromo;
+  var PA = { kind: 'days' };
+  function pDate(s) { return s ? dateS(s) : 'muddatsiz'; }
+  function renderPromo() {
+    var b = body('apkPromo'), kinds = [['days', '🎁 Tekin kunlar'], ['pct', '％ Foiz chegirma'], ['sum', '💵 Summa chegirma']];
+    var vl = PA.kind === 'days' ? ['Necha kun Premium?', '30'] : PA.kind === 'pct' ? ['Necha foiz? (1–95)', '30'] : ['Necha so‘m arzon?', '20000'];
+    var h = '<div class="pmKinds">' + kinds.map(function (k) { return '<button type="button" data-k="' + k[0] + '" class="' + (PA.kind === k[0] ? 'on' : '') + '">' + k[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="pmCf"><div class="pmCr"><label>' + vl[0] + '<input id="ppV" inputmode="numeric" value="' + vl[1] + '"></label><label>Necha kishi ishlata oladi?<input id="ppM" inputmode="numeric" value="1"></label></div>' +
+      '<div class="pmCr"><label>Necha kun amal qiladi? (0 = cheksiz)<input id="ppD" inputmode="numeric" value="30"></label><label>Nechta kod yaratilsin?<input id="ppN" inputmode="numeric" value="1"></label></div>' +
+      '<input id="ppC" maxlength="20" autocapitalize="characters" placeholder="Kodning o‘zi (bo‘sh qolsa — avtomatik, masalan K7M2QX9A)"><input id="ppT" maxlength="60" placeholder="Izoh (faqat sizga: kimga / qaysi aksiya)">' +
+      '<p class="axDesc">Umumiy aksiya kodi uchun «necha kishi» ga 0 yozing (cheksiz). Har foydalanuvchi bitta koddan faqat 1 marta foydalana oladi. Bir nechta kod yaratsangiz, har biri alohida bitta kishiga mo‘ljallanadi.</p><button type="button" class="axGo" id="ppGo">Kod yaratish</button></div><div id="ppNew"></div><h3 class="axCat">Barcha kodlar</h3><div id="ppList"><div class="axEmpty">⏳ Yuklanmoqda…</div></div>';
+    b.innerHTML = h;
+    b.querySelector('.pmKinds').onclick = function (e) { var x = e.target.closest('button'); if (!x) return; PA.kind = x.getAttribute('data-k'); renderPromo(); };
+    $('ppGo').onclick = function () {
+      var g = this; g.disabled = true;
+      post('/api/ax/pay/admin/promo/create', { kind: PA.kind, value: $('ppV').value, max_uses: $('ppM').value, valid_days: $('ppD').value, count: $('ppN').value, code: $('ppC').value, note: $('ppT').value }).then(function (r) {
+        g.disabled = false; if (!r || !r.ok) return say((r && r.error) || 'Xatolik');
+        $('ppNew').innerHTML = '<div class="pmNew"><b>✅ Yaratildi — nusxalab yuboring:</b>' + r.codes.map(function (c) { return '<button type="button" data-c="' + esc(c) + '">' + esc(c) + ' 📋</button>'; }).join('') + (r.codes.length > 1 ? '<button type="button" data-all="1" class="all">Hammasini nusxalash</button>' : '') + '</div>';
+        $('ppNew').onclick = function (e) { var x = e.target.closest('button'); if (!x) return; copy(x.getAttribute('data-all') ? r.codes.join('\n') : x.getAttribute('data-c'), 'Nusxalandi.'); };
+        loadPL();
+      });
+    };
+    loadPL();
+  }
+  function loadPL() {
+    post('/api/ax/pay/admin/promo/list', {}).then(function (r) {
+      var L = $('ppList'); if (!L) return; if (!r || !r.ok) { L.innerHTML = '<div class="axEmpty">' + esc((r && r.error) || 'Xatolik') + '</div>'; return; }
+      if (!r.items.length) { L.innerHTML = '<div class="axEmpty">Hali kod yo‘q.</div>'; return; }
+      L.innerHTML = r.items.map(function (x) {
+        var st = !x.active ? '<em class="no">O‘chiq</em>' : x.expired ? '<em class="no">Muddati tugagan</em>' : (x.max && x.used >= x.max) ? '<em class="no">Limit tugadi</em>' : '<em class="ok">Faol</em>';
+        return '<div class="pmAd" data-c="' + esc(x.code) + '"><div class="pmAh"><div><b class="pmCode" data-a="cp">' + esc(x.code) + ' 📋</b><small>' + esc(x.label) + (x.note ? ' · ' + esc(x.note) : '') + '</small></div>' + st + '</div>' +
+          '<div class="pmAn">Ishlatildi: <b>' + x.used + (x.max ? ' / ' + x.max : ' (cheksiz)') + '</b> · amal qiladi: ' + esc(pDate(x.expires)) + '</div>' +
+          '<div class="pmAb"><button type="button" data-a="us">👥 Kimlar</button><button type="button" data-a="tg">' + (x.active ? '⏸ O‘chirish' : '▶ Yoqish') + '</button><button type="button" data-a="del" class="no">🗑</button></div><div class="pmUs"></div></div>';
+      }).join('');
+      L.onclick = function (e) {
+        var bt = e.target.closest('[data-a]'); if (!bt) return; var card = bt.closest('.pmAd'), code = card.getAttribute('data-c'), a = bt.getAttribute('data-a'), it = r.items.filter(function (q) { return q.code === code; })[0];
+        if (a === 'cp') copy(code, 'Kod nusxalandi.');
+        else if (a === 'tg') post('/api/ax/pay/admin/promo/toggle', { code: code, on: !it.active }).then(function () { loadPL(); });
+        else if (a === 'del') { if (!confirm(code + ' kodi o‘chirilsinmi? (Berilgan Premium qoladi)')) return; post('/api/ax/pay/admin/promo/del', { code: code }).then(function () { loadPL(); }); }
+        else if (a === 'us') post('/api/ax/pay/admin/promo/uses', { code: code }).then(function (u) { var box = card.querySelector('.pmUs'); box.innerHTML = (u && u.ok && u.items.length) ? u.items.map(function (z) { return '<div>' + esc(phoneS(z.login || z.uid)) + ' · ' + ago(z.at) + '</div>'; }).join('') : '<div>Hali ishlatilmagan.</div>'; });
+      };
+    });
+  }
 
   /* ---------- ADMIN: paketlar va bepul daraja ---------- */
   mkPage('apkPayCfg', 'Paketlar va bepul daraja'); U.pages.apkPayCfg = renderCfg;
@@ -293,7 +369,7 @@
     var r = _ap.apply(this, arguments);
     try {
       var b = body('apkAdmin'); if (!b || b.querySelector('[data-go="apkPayAdm"]')) return r;
-      var d = document.createElement('div'); d.innerHTML = '<button type="button" class="axBig pmAdmBig" data-go="apkPayAdm">💳 To‘lov arizalari<small>Chekni ko‘rib, bir bosishda tasdiqlash <b id="pmBadge"></b></small></button><button type="button" class="axBig" data-go="apkPayCfg">💎 Paketlar va bepul daraja<small>Narx, muddat, qaysi bo‘lim pullik</small></button>';
+      var d = document.createElement('div'); d.innerHTML = '<button type="button" class="axBig pmAdmBig" data-go="apkPayAdm">💳 To‘lov arizalari<small>Chekni ko‘rib, bir bosishda tasdiqlash <b id="pmBadge"></b></small></button><button type="button" class="axBig" data-go="apkPayCfg">💎 Paketlar va bepul daraja<small>Narx, muddat, qaysi bo‘lim pullik</small></button><button type="button" class="axBig" data-go="apkPromo">🎟 Promokodlar<small>Tekin Premium yoki chegirma kodlari yaratish</small></button>';
       while (d.lastChild) b.insertBefore(d.lastChild, b.firstChild);
       post('/api/ax/pay/admin/list', { status: 'new' }).then(function (x) { var bd = $('pmBadge'); if (bd && x && x.ok && x.new_count) { bd.textContent = x.new_count + ' ta yangi'; bd.className = 'pmBd'; } });
     } catch (e) {}

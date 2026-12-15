@@ -97,3 +97,12 @@ html.apkdark .pmPlan,html.apkdark .pmCmp,html.apkdark .pmPerks div,html.apkdark 
 html.apkdark .pmPlan.on{background:linear-gradient(180deg,#1d2447,#121c3d)}html.apkdark .pmH,html.apkdark .pmPlan b,html.apkdark .pmPerks b,html.apkdark .pmStep b,html.apkdark .pmDone h2,html.apkdark .pmAh b{color:#f1f4ff}
 html.apkdark .pmDrop{background:#121c3d;border-color:#3a4a8a;color:#cdd8ff}html.apkdark .pmAp,html.apkdark .pmTabs{background:#0d1633}html.apkdark .pmTabs button.on{background:#1b2a5e;color:#fff}html.apkdark .pmMB{background:#121c3d;color:#f1f4ff}
 html.apkdark .pmCmp>div{border-color:#27346a}html.apkdark .pmFine,html.apkdark .pmPlan>div small,html.apkdark .pmPerks small,html.apkdark .pmAn,html.apkdark .pmDone p,html.apkdark .pmMB p{color:#a9b8e2}
+/* v172 — promokod */
+.pmPr{display:flex;gap:8px;margin:12px 0 4px}.pmPr input{flex:1;min-width:0;border:2px dashed #c9a24a;border-radius:14px;padding:13px;font:800 15px system-ui;letter-spacing:1px;text-transform:uppercase;background:#fffaf0;color:#3a2a00}
+.pmPr button{border:0;border-radius:14px;padding:0 16px;background:#0f2e8d;color:#fff;font:800 14px system-ui;cursor:pointer}.pmPr button:disabled{opacity:.5}
+.pmPrMsg{min-height:18px;font:600 12.5px system-ui;color:#6a7390;margin:0 2px 8px}.pmPrMsg.bad{color:#c0301f}
+.pmPrOn{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 10px;padding:11px 13px;border-radius:14px;background:#e3f6ea;color:#10361f;font:700 14px system-ui}.pmPrOn button{border:0;background:none;color:#14693b;font:800 12.5px system-ui;cursor:pointer}
+.pmOld{display:block;font:600 12px system-ui;opacity:.6;text-decoration:line-through}
+.pmKinds{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.pmKinds button{flex:1;min-width:30%;border:0;border-radius:13px;padding:11px 6px;font:800 13px system-ui;background:#e2e8f6;color:#0f2e8d;cursor:pointer}.pmKinds button.on{background:#0f2e8d;color:#fff}
+.pmNew{margin:12px 0;padding:12px;border-radius:16px;background:#e3f6ea;display:flex;flex-direction:column;gap:8px}.pmNew b{font:800 14px system-ui;color:#10361f}.pmNew button{border:0;border-radius:12px;padding:12px;background:#fff;font:800 17px system-ui;letter-spacing:2px;color:#0f2e8d;cursor:pointer}.pmNew button.all{font-size:14px;letter-spacing:0;background:#14693b;color:#fff}
+.pmCode{font:800 18px system-ui;letter-spacing:1.5px;color:#0f2e8d;cursor:pointer}.pmUs{font:600 12.5px system-ui;color:#4a5370}.pmUs div{padding:3px 0}

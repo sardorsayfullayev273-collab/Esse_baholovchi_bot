@@ -375,18 +375,19 @@
     function stopMusic() { if (!mg) return; var g = mg; mg = null; clearTimeout(g.__t); try { g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + .5); } catch (e) {} setTimeout(function () { try { g.disconnect(); } catch (e) {} }, 700); }
     return {
       fx: function (n) { if (on('fx') && FX[n]) { C(); FX[n](); } },
-      music: function (yes) { if (yes && st().mus === true) startMusic(); else stopMusic(); },
+      music: function (yes) { if (yes && st().mus !== false) startMusic(); else stopMusic(); },
       stop: stopMusic, unlock: C
     };
   })();
+  window.EKSND = { fx: SND.fx, music: SND.music, stop: SND.stop, unlock: SND.unlock, btns: function () { return sndBtns(); } };
   document.addEventListener('visibilitychange', function () { if (document.hidden) SND.stop(); else if ($('ekQ2') || $('apkQuiz') && $('apkQuiz').offsetParent) SND.music(true); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('.ekSnd'); if (!b) return; var s2 = st(), k = b.getAttribute('data-k');
-    s2[k] = k === 'mus' ? !(s2.mus === true) : (s2.fx === false); save(s2);
-    b.classList.toggle('on', k === 'mus' ? s2.mus === true : s2.fx !== false); b.textContent = k === 'mus' ? (s2.mus ? '🎵' : '🎵') : (s2.fx !== false ? '🔔' : '🔕');
+    s2[k] = k === 'mus' ? (s2.mus === false) : (s2.fx === false); save(s2);
+    b.classList.toggle('on', k === 'mus' ? s2.mus !== false : s2.fx !== false); b.textContent = k === 'mus' ? (s2.mus ? '🎵' : '🎵') : (s2.fx !== false ? '🔔' : '🔕');
     if (k === 'mus') { SND.unlock(); SND.music(true); say(s2.mus ? 'Musiqa yoqildi 🎵' : 'Musiqa o‘chirildi'); } else { SND.unlock(); SND.fx('ok'); if (s2.fx === false) say('Tovushlar o‘chirildi'); }
   });
-  function sndBtns() { var s = st(); return '<div class="ekSndW"><button type="button" class="ekSnd' + (s.fx !== false ? ' on' : '') + '" data-k="fx" title="Tovush effektlari">' + (s.fx !== false ? '🔔' : '🔕') + '</button><button type="button" class="ekSnd' + (s.mus === true ? ' on' : '') + '" data-k="mus" title="Musiqa">🎵</button></div>'; }
+  function sndBtns() { var s = st(); return '<div class="ekSndW"><button type="button" class="ekSnd' + (s.fx !== false ? ' on' : '') + '" data-k="fx" title="Tovush effektlari">' + (s.fx !== false ? '🔔' : '🔕') + '</button><button type="button" class="ekSnd' + (s.mus !== false ? ' on' : '') + '" data-k="mus" title="Musiqa">🎵</button></div>'; }
   function rec(tag, good, id) {
     var s = st(); var a = s.stat[tag] || [0, 0]; a[good ? 0 : 1]++; s.stat[tag] = a; s.days[today()] = (s.days[today()] || 0) + 1;
     var w = s.wrong || []; var k = w.indexOf(id);
