@@ -4,7 +4,7 @@
   'use strict';
   var U = window.APKU; if (!U || !document.documentElement.classList.contains('apkmode')) return;
   var $ = U.$, esc = U.esc, say = U.say, mkPage = U.mkPage, body = U.body;
-  var V = '170';
+  var V = '171';
   var LK = 'ms_ek';
   function st() { try { return Object.assign({ done: {}, last: null, bm: [], font: 1, bg: 'paper', serif: 1, stat: {}, wrong: [], days: {}, wd: {} }, JSON.parse(localStorage.getItem(LK) || '{}')); } catch (e) { return { done: {}, last: null, bm: [], font: 1, bg: 'paper', serif: 1, stat: {}, wrong: [], days: {}, wd: {} }; } }
   function save(s) { try { localStorage.setItem(LK, JSON.stringify(s)); } catch (e) {} }
@@ -65,13 +65,14 @@
     var n = b.ch.length, d = doneCount(b, s), pct = Math.round(d / n * 100);
     return '<button type="button" class="ekBk" data-b="' + b.id + '">' + cv3(b, '', pct >= 100) + '<div class="ekBt">' + esc(b.sub || '') + '</div><div class="ekPb"><i style="width:' + pct + '%"></i></div><small>' + (d + '/' + n + ' o‘qildi') + '</small></button>';
   }
+  var LF = 'all';
   function renderLib(el) {
     el.innerHTML = '<div class="axEmpty">⏳ Yuklanmoqda…</div>';
     loadLib().then(function () {
       var s = st(), tot = 0, dn = 0;
       LIB.forEach(function (b) { tot += b.ch.length; dn += doneCount(b, s); });
       var last = s.last && bookMeta(s.last.b), h = '';
-      h += '<div class="ekSearch"><input id="ekQ" type="search" placeholder="Bob yoki mavzu qidirish…" autocomplete="off"></div><div id="ekRes"></div><div id="ekMain">';
+      h += '<div class="ekSearch"><input id="ekQ" type="search" placeholder="Bob yoki mavzu qidirish…" autocomplete="off"></div><div class="ekChips" id="ekChips">' + [['all', 'Hammasi'], ['dars', 'Darslar'], ['qol', 'Qo‘llanmalar'], ['new', 'O‘qilmagan'], ['bm', '★ Xatcho‘p']].map(function (c) { return '<button type="button" data-f="' + c[0] + '"' + (LF === c[0] ? ' class="on"' : '') + '>' + c[1] + '</button>'; }).join('') + '</div><div id="ekRes"></div><div id="ekMain">';
       if (last && last.ch[s.last.c]) {
         var pct = Math.round(doneCount(last, s) / last.ch.length * 100);
         h += '<div class="ekHero"><div class="ekHc">' + cv3(last, 'sm') + '</div><div class="ekHt"><small>O‘QIYAPMAN</small><b>' + esc(last.t) + '</b><span>' + (s.last.c + 1) + '-bob · ' + esc(last.ch[s.last.c][0]) + '</span><div class="ekPb w"><i style="width:' + pct + '%"></i></div></div></div><button type="button" class="ekGold" id="ekCont">Davom etish →</button>';
@@ -80,14 +81,16 @@
       }
       h += '<div class="ekStat"><div><b>' + dn + '/' + tot + '</b><small>bob o‘qildi</small></div><div><b>' + (s.days[today()] || 0) + '</b><small>bugungi mashq</small></div><div><b>' + (s.bm || []).length + '</b><small>xatcho‘p</small></div></div>';
       var gr = [['dars', 'Darslar'], ['qol', 'Qo‘llanmalar']];
-      gr.forEach(function (g) { var bs = LIB.filter(function (b) { return b.g === g[0]; }); if (!bs.length) return; h += '<h3 class="ekSh">' + g[1] + '</h3><div class="ekShelf">' + bs.map(function (b) { return cover(b, s); }).join('') + '</div>'; });
-      if ((s.bm || []).length) {
+      gr.forEach(function (g) { if (LF === 'bm' || (LF === 'dars' && g[0] !== 'dars') || (LF === 'qol' && g[0] !== 'qol')) return; var bs = LIB.filter(function (b) { return b.g === g[0] && (LF !== 'new' || !doneCount(b, s)); }); if (!bs.length) return; h += '<h3 class="ekSh">' + g[1] + '</h3><div class="ekShelf">' + bs.map(function (b) { return cover(b, s); }).join('') + '</div>'; });
+      if (LF === 'bm' && !(s.bm || []).length) h += '<div class="axEmpty">Hozircha xatcho‘p yo‘q. O‘qish paytida ☆ ni bosing.</div>';
+      if ((s.bm || []).length && (LF === 'all' || LF === 'bm')) {
         h += '<h3 class="ekSh">🔖 Xatcho‘plar</h3><div class="ekBm">' + s.bm.slice(0, 8).map(function (m) { var b = bookMeta(m.b); if (!b || !b.ch[m.c]) return ''; return '<button type="button" data-b="' + m.b + '" data-c="' + m.c + '"><b>' + esc(b.ch[m.c][0]) + '</b><small>' + esc(b.t) + '</small></button>'; }).join('') + '</div>';
       }
       h += '<div class="ekExtra"><button type="button" id="ekPdf"><i>📄</i><span><b>Ekspert esse qo‘llanmasi</b><small>PDF — ilova ichida o‘qiladi</small></span></button><button type="button" id="ekVid"><i>🎬</i><span><b>Videodarslar</b><small>Esse darslarining videolari</small></span></button></div></div>';
       el.innerHTML = h;
       var main = $('ekMain'), res = $('ekRes');
       el.onclick = function (e) {
+        var fb = e.target.closest('#ekChips button'); if (fb) { LF = fb.getAttribute('data-f'); renderLib(el); return; }
         var c = e.target.closest('[data-b]');
         if (c && c.hasAttribute('data-c')) { openRead(c.getAttribute('data-b'), +c.getAttribute('data-c')); return; }
         if (c) { openBook(c.getAttribute('data-b')); return; }
@@ -221,7 +224,7 @@
         return true;
       }
       grow();
-      function mark(i) { var s2 = st(), d = s2.done[CUR.b] || []; if (d.indexOf(i) < 0) { d.push(i); s2.done[CUR.b] = d; save(s2); } }
+      function mark(i) { var s2 = st(), d = s2.done[CUR.b] || []; if (d.indexOf(i) < 0) { d.push(i); s2.done[CUR.b] = d; s2.rdd = s2.rdd || {}; s2.rdd[today()] = (s2.rdd[today()] || 0) + 1; save(s2); } }
       var raf = 0;
       function onScroll() {
         if (raf) return; raf = requestAnimationFrame(function () {
@@ -484,7 +487,7 @@
       el.onclick = function (e) {
         if (e.target.closest('#wkM')) { $('wkMb').classList.toggle('hid'); return; }
         if (e.target.closest('#wkR')) { openRead(T.ref[0], T.ref[1]); return; }
-        if (e.target.closest('#wkD')) { if ((ta.value.trim().match(/\S+/g) || []).length < 5) { say('Avval javobingizni yozing.'); return; } var s2 = st(); s2.wd = s2.wd || {}; s2.wd[w.id] = 1; s2.days[today()] = (s2.days[today()] || 0) + 1; save(s2); say('Bajarildi! 👏'); if (WS.i < WS.list.length - 1) { WS.i++; renderWork(); try { window.scrollTo(0, 0); document.querySelector('.app').scrollTop = 0; } catch (x) {} } else { openSection('apkEsse'); } return; }
+        if (e.target.closest('#wkD')) { if ((ta.value.trim().match(/\S+/g) || []).length < 5) { say('Avval javobingizni yozing.'); return; } var s2 = st(); s2.wd = s2.wd || {}; s2.wd[w.id] = 1; s2.wdd = s2.wdd || {}; s2.wdd[today()] = (s2.wdd[today()] || 0) + 1; s2.days[today()] = (s2.days[today()] || 0) + 1; save(s2); say('Bajarildi! 👏'); if (WS.i < WS.list.length - 1) { WS.i++; renderWork(); try { window.scrollTo(0, 0); document.querySelector('.app').scrollTop = 0; } catch (x) {} } else { openSection('apkEsse'); } return; }
         if (e.target.closest('#wkP')) { WS.i--; renderWork(); return; }
         if (e.target.closest('#wkN')) { WS.i++; renderWork(); return; }
         if (e.target.closest('#wkE')) { try { U.essayWithTopic(w.topic); } catch (x) { openSection('apkEssay'); } }
@@ -524,5 +527,77 @@
   [['apkLib', '📚 Esse kutubxonasi', function () { renderLib(body('apkLib')); }], ['apkBook', 'Kitob', renderBook], ['apkRead', 'O‘qish', renderRead], ['apkPrac', '🎯 Esse mashqlari', renderPracPage], ['apkQuiz', 'Mashq', renderQuiz], ['apkWork', 'Amaliy ish', renderWork], ['apkPre', 'Imtihon oldi', renderPre]].forEach(function (p) { mkPage(p[0], p[1]); U.pages[p[0]] = p[2]; });
   /* sahifa yopilganda o'qish tinglovchilarini tozalash */
   var _os = window.openSection;
+
+  /* ---- v171: Bugun / O'rganish / Yozish ---- */
+  function dkey(off) { return new Date(Date.now() + 5 * 3600 * 1000 - off * 86400000).toISOString().slice(0, 10); }
+  function actv(s, k) { return (s.days[k] || 0) > 0 || ((s.rdd || {})[k] || 0) > 0 || ((s.wdd || {})[k] || 0) > 0; }
+  function streakOf(s) { var n = 0, i = actv(s, dkey(0)) ? 0 : 1; while (i < 400 && actv(s, dkey(i))) { n++; i++; } return n; }
+  function nextChap(s) {
+    var find = function (b, from) { var d = s.done[b.id] || []; for (var i = from; i < b.ch.length; i++) if (d.indexOf(i) < 0) return i; return -1; };
+    var b = (s.last && bookMeta(s.last.b)) || LIB[0], c = find(b, s.last ? s.last.c : 0);
+    if (c < 0) c = find(b, 0);
+    if (c >= 0) return { b: b.id, c: c };
+    for (var k = 0; k < LIB.length; k++) { c = find(LIB[k], 0); if (c >= 0) return { b: LIB[k].id, c: c }; }
+    return null;
+  }
+  function weakOf(s) {
+    var names = {}; TYPES.forEach(function (t) { names[t[0]] = t[1]; });
+    return Object.keys(s.stat || {}).map(function (k) { var a = s.stat[k], n = a[0] + a[1]; return { k: k, n: n, p: n ? Math.round(a[0] / n * 100) : 0 }; })
+      .filter(function (x) { return x.n >= 5 && names[x.k]; }).sort(function (a, b) { return a.p - b.p; }).slice(0, 2).map(function (x) { x.t = names[x.k]; return x; });
+  }
+  function renderToday(el) {
+    el.innerHTML = '<div class="axEmpty">⏳ Yuklanmoqda…</div>';
+    loadLib().then(function () {
+      var s = st(), T = today(), nc = nextChap(s), nb = nc && bookMeta(nc.b), q = Math.min(8, s.days[T] || 0);
+      var st1 = !nc || ((s.rdd || {})[T] || 0) >= 1, st2 = (s.days[T] || 0) >= 8, st3 = ((s.wdd || {})[T] || 0) >= 1, dn = (st1 ? 1 : 0) + (st2 ? 1 : 0) + (st3 ? 1 : 0);
+      var sk = streakOf(s), dow = (new Date(Date.now() + 5 * 3600 * 1000).getUTCDay() + 6) % 7, WD = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
+      var go = !st1 ? '1' : !st2 ? '2' : !st3 ? '3' : '0';
+      var cta = { '1': 'Bobni o‘qish →', '2': 'Mashqni boshlash →', '3': 'Topshiriqni boshlash →', '0': '🎉 Qo‘shimcha mashq →' }[go];
+      var h = '<div class="tdTop"><div><b>' + (dn === 3 ? 'Bugungi reja bajarildi' : 'Bugungi reja') + '</b><span>' + (dn === 3 ? 'Ajoyib! Xohlasangiz yana mashq qiling' : 'Bugun esse uchun ~12 daqiqa yetadi') + '</span></div><i class="tdSk"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M7 0C8 4 12 5 12 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3C6 7 5 4 7 0z" fill="#f08a00"/></svg>' + sk + ' kun</i></div>' +
+        '<div class="tdGoal"><div class="tdG"><div class="tdRing" style="--p:' + Math.round(dn / 3 * 360) + 'deg"><i>' + dn + '/3</i></div><div><b>Kunlik maqsad</b><span>' + (dn === 3 ? 'Maqsad bajarildi' : 'Yana ' + (3 - dn) + ' qadam qoldi') + '</span></div></div>' +
+        '<div class="tdSt' + (st1 ? ' d' : '') + '"><u>' + (st1 ? '✓' : '') + '</u><span>' + (nc ? '1 bob o‘qing: ' + esc(nb.t) + ' · ' + (nc.c + 1) + '-bob' : 'Hamma bob o‘qilgan, takrorlang') + '</span><small>~3 daq</small></div>' +
+        '<div class="tdSt' + (st2 ? ' d' : '') + '"><u>' + (st2 ? '✓' : '') + '</u><span>8 ta mashq savoli</span><small>' + q + '/8</small></div>' +
+        '<div class="tdSt' + (st3 ? ' d' : '') + '"><u>' + (st3 ? '✓' : '') + '</u><span>1 ta amaliy topshiriq</span><small>~5 daq</small></div>' +
+        '<button type="button" class="tdBtn" data-go="' + go + '">' + cta + '</button></div>';
+      h += '<div class="tdCard"><b>Hafta</b><div class="tdWk">' + WD.map(function (d, i) { var k = dkey(dow - i); return '<div class="' + (actv(s, k) ? 'f' : '') + (i === dow ? ' t' : '') + '">' + d + '<i></i></div>'; }).join('') + '</div></div>';
+      var wk = weakOf(s);
+      h += '<div class="tdCard"><div class="tdH"><b>Zaif joylarim</b><button type="button" class="tdMini" data-pr="1">Mashq markazi →</button></div>' + (wk.length ? wk.map(function (x) { return '<button type="button" class="tdWr" data-weak="' + x.k + '"><span>' + esc(x.t) + '</span><div class="tdBar' + (x.p < 60 ? ' r' : '') + '"><i style="width:' + x.p + '%"></i></div><em>' + x.p + '%</em></button>'; }).join('') : '<div class="tdHint">Mashq qilganingizdan keyin zaif mavzularingiz shu yerda chiqadi.</div>') + '</div>';
+      el.innerHTML = h;
+      el.onclick = function (e) {
+        var g = e.target.closest('[data-go]');
+        if (g) { var v = g.getAttribute('data-go'); if (v === '1' && nc) openRead(nc.b, nc.c); else if (v === '3') { WS = { kind: 'intro', list: null, i: 0 }; openSection('apkWork'); } else startQuiz({}); return; }
+        var w = e.target.closest('[data-weak]'); if (w) { startQuiz({ tags: [w.getAttribute('data-weak')], title: 'Zaif joylarim' }); return; }
+        if (e.target.closest('[data-pr]')) openSection('apkPrac');
+      };
+    }).catch(function () { fail(el); });
+  }
+  U.eToday = renderToday;
+  function renderLearn(el) {
+    var tl = [['Kirishni yoza olmayman', '1-dars · Kirish qismi', '#dbe6ff', 'r:d1:3'], ['Dalil topolmayman', 'Dalil topish usullari', '#d5f3e8', 'b:dalil'], ['Imlo xatolarim ko‘p', '4-dars · Imlo xatolari', '#ffe1dc', 'r:d4:5'], ['So‘z boyligim kam', 'Sinonimlar · 8 soha', '#ece3ff', 'b:syn']];
+    el.innerHTML = '<h3 class="ekSh" style="margin-top:2px">Menga nima kerak?</h3><div class="ndGrid">' + tl.map(function (t) { return '<button type="button" data-nd="' + t[3] + '"><i style="background:' + t[2] + '"></i><b>' + t[0] + '</b><small>' + t[1] + '</small></button>'; }).join('') + '</div>' +
+      '<button type="button" class="ekPre" id="ndPr"><i>🎯</i><span><b>Mashq markazi</b><small>7 tur mashq, xatolarim, imtihon oldi</small></span><u>›</u></button><div id="ekLibW"></div><h3 class="ekSh">Namunalar</h3><div id="ekSmW"></div>';
+    el.querySelector('.ndGrid').onclick = function (e) { var b = e.target.closest('[data-nd]'); if (!b) return; var p = b.getAttribute('data-nd').split(':'); if (p[0] === 'r') openRead(p[1], +p[2]); else openBook(p[1]); };
+    $('ndPr').onclick = function () { openSection('apkPrac'); };
+    renderLib($('ekLibW')); if (U.eSamples) U.eSamples($('ekSmW'));
+  }
+  U.eLearn = renderLearn;
+  var TOFF = 0;
+  function renderWrite(el) {
+    el.innerHTML = '<div class="axEmpty">⏳ Yuklanmoqda…</div>';
+    loadEx().then(function (ex) {
+      var tops = []; ex.write.forEach(function (w) { if (tops.indexOf(w.topic) < 0) tops.push(w.topic); });
+      var h0 = 0, T = today(); for (var i = 0; i < T.length; i++) h0 = (h0 * 31 + T.charCodeAt(i)) % 100003;
+      var s = st(), WKK = ['intro', 'reason', 'proof', 'para', 'concl'];
+      var tp = tops[(h0 + TOFF) % tops.length];
+      el.innerHTML = '<div class="wrTopic"><small>BUGUNGI MAVZU</small><p id="wrT">' + esc(tp) + '</p><div class="wrRow"><button type="button" class="a" id="wrGo">Shu mavzuda yozish</button><button type="button" id="wrNx">Boshqa mavzu ↻</button></div></div>' +
+        '<div id="ewChk"></div><h3 class="ekSh">Amaliy topshiriqlar</h3><div class="wrList">' + WKK.map(function (k) { var w = WK[k], n = ex.write.filter(function (x) { return x.kind === k; }).length, d = ex.write.filter(function (x) { return x.kind === k && (s.wd || {})[x.id]; }).length; return '<button type="button" data-k="' + k + '"><i>' + w[2] + '</i><span><b>' + w[0] + '</b><small>' + esc(w[1]) + '</small></span><em>' + d + '/' + n + '</em></button>'; }).join('') + '</div>';
+      $('wrGo').onclick = function () { try { U.essayWithTopic(tp); } catch (e) { openSection('apkEssay'); } };
+      $('wrNx').onclick = function () { TOFF++; renderWrite(el); };
+      el.querySelector('.wrList').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; WS = { kind: b.getAttribute('data-k'), list: null, i: 0 }; openSection('apkWork'); };
+      if (U.eCheck) U.eCheck($('ewChk'));
+    }).catch(function () { fail(el); });
+  }
+  U.eWrite = renderWrite;
+
   window.openSection = function (id) { if (id !== 'apkQuiz') SND.stop(); var r = $('ekRd'); if (r && r.__off && id !== 'apkRead') { try { r.__off(); } catch (e) {} } if (PT && PT.iv && id !== 'apkPre') { clearInterval(PT.iv); PT.run = false; } return _os.apply(this, arguments); };
 })();
