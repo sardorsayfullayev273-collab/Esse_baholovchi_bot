@@ -729,6 +729,16 @@ def questions(n, with_answers=False, kind=None):
     return out
 
 
+def check_one(n, number, letter):
+    """v172: bitta yopiq savolni tekshirish (urinish yozilmaydi) — ilovada darhol natija ko'rsatish uchun."""
+    qs = questions(n, with_answers=True, kind='closed')
+    q = next((x for x in qs if x['number'] == int(number)), None)
+    if not q: return None
+    u = str(letter or '').strip().upper()[:1]
+    ctext = q['options'][LETTERS.index(q['answer'])] if q['answer'] in LETTERS and LETTERS.index(q['answer']) < len(q['options']) else ''
+    return {'is_ok': u == q['answer'], 'correct': q['answer'], 'correct_text': ctext, 'explanation': q['explanation']}
+
+
 def grade(uid, n, answers, kind='closed'):
     """answers: {'1':'B'} (yopiq) yoki {'1':'matn'} (ochiq). Javoblar serverda tekshiriladi; urinish bazaga yoziladi."""
     if kind not in KINDS: kind = 'closed'

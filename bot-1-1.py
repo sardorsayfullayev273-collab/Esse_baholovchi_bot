@@ -6691,6 +6691,14 @@ class HealthHandler(BaseHTTPRequestHandler):
                 try: ok=mx.record_view(uid,str(body.get('section','')))
                 except Exception: logger.exception('record_view')
                 self._json({'ok':ok}); return
+            if self.path=='/api/books/qcheck':   # v172: bitta savolni tekshirish
+                try: n=int(body.get('n')); qn=int(body.get('number'))
+                except Exception: n=0; qn=0
+                _qd=bk_.get_detail(n) if uid else None
+                if not uid or not _qd or not (self._coll_full_access(uid,_qd['sec'],n) and self._books_extra_access(uid,_qd['sec'],n)): self._json({'ok':False,'error':'Bu qism yopiq yoki to‘lov qilinmagan.'},403); return
+                res=bk_.check_one(n,qn,body.get('answer'))
+                if not res: self._json({'ok':False,'error':'Savol topilmadi.'},404); return
+                self._json({'ok':True,**res}); return
             if self.path=='/api/books/quiz':
                 try: n=int(body.get('n'))
                 except Exception: n=0
