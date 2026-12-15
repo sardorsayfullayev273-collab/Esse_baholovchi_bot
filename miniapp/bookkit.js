@@ -158,8 +158,7 @@
       });
       var c = d.counts || {}, nq = (c.closed || 0) + (c.open || 0), fl = d.files || [];
       h += '<div class="bkEnd"><b>Asar tahlili tugadi 🎉</b><p>Endi bilimingizni sinab ko‘ring.</p>'
-        + '<button type="button" class="bkGo" onclick="bkTab(\'ex\')">🎯 Mashqlarga o‘tish</button>'
-        + '<button type="button" class="bkGh" onclick="bkTab(\'info\')">🖼 Infografikaga qaytish</button></div>';
+        + '<button type="button" class="bkGo" onclick="bkGoEx()">🎯 Aralash mashqlarga o‘tish</button></div>';
     }
     h += '</div>' + (d.is_admin ? '<button class="bpGhost" type="button" onclick="editBookInfo()">✏️ Ma‘lumotlarni kiritish / tahrirlash</button>' : '') + (typeof window.pdfBlock === 'function' ? window.pdfBlock() : '');
     box.innerHTML = h; bindTabs();
@@ -196,6 +195,7 @@
   }
   window.openBookInfo = function (key) {
     var d = gBP();
+    if (key === '__edit') { return window.editBookInfo(); }
     if (!d || d.sec === 'esse' || !(d.section_names || []).length) return origInfo.apply(this, arguments);
     infoKit(key);
   };
@@ -259,42 +259,36 @@
     show(i);
   }
 
-  /* ---------------- sarlavha va bo‘limlar (Infografika / Ma‘lumotlar / Mashqlar) ---------------- */
+  /* ---------------- bitta asar sahifasi: faqat Infografika YOKI faqat Ma‘lumotlar ---------------- */
+  var MODE = 'info';
   function stopMus() { try { if (window.EKSND) window.EKSND.stop(); } catch (e) {} }
   function heroHtml(d) {
     return '<div class="bkHero"><div class="bkCv" id="bkCv"><span>📖</span></div><div class="bkHi"><h2>' + E(d.title) + '</h2>' + (d.author ? '<p class="bkAu">✍️ ' + E(d.author) + '</p>' : '') + '</div></div>';
   }
-  function nSec(d) { return Object.keys(d.sections || {}).filter(function (k) { return d.sections[k]; }).length; }
-  function tabBar(a, d) {
-    var pics = 1 + (d.pics || []).length, nq = (d.counts || {}).closed || 0, lock = !d.extra;
-    var T = [['info', '🖼', 'Infografika', pics + ' sahifa'], ['data', '📖', 'Ma‘lumotlar', lock ? '🔒' : (nSec(d) ? nSec(d) + ' bo‘lim' : 'tez orada')], ['ex', '🎯', 'Mashqlar', lock ? '🔒' : (nq ? nq + ' savol +' : 'topshiriqlar')]];
-    return '<div class="bkTabs" id="bkTabs">' + T.map(function (t) { return '<button type="button" data-t="' + t[0] + '" class="' + (a === t[0] ? 'on' : '') + '"><b>' + t[1] + '</b><span>' + t[2] + '</span><small>' + t[3] + '</small></button>'; }).join('') + '</div>';
-  }
+  function tabBar() { return ''; }
   function bindTabs() {
-    var tb = $('bkTabs'); if (tb) tb.onclick = function (e) { var b = e.target.closest('button'); if (b) window.bkTab(b.getAttribute('data-t')); };
     var d = gBP(), cv = $('bkCv'); if (!d || !cv) return;
     window.bookBlob('img', gN()).then(function (u) { var c = $('bkCv'); if (c) c.innerHTML = '<img alt="" src="' + u + '">'; }).catch(function () {});
   }
-  window.bkTab = function (t) {
+  window.bkTab = function (t) {   // t: 'info' | 'data'
     var d = gBP(); if (!d) return;
     ttsStop(); stopMus(); var v = $('bkV'); if (v) { v.remove(); document.body.style.overflow = ''; }
-    if (!d.extra && t !== 'info') { say('🔒 Ma‘lumotlar va mashqlar obunachilar uchun. «Barcha asarlarni ochish» tugmasi pastda.'); t = 'info'; }
-    AT = t;
-    if (t === 'data') infoKit(); else if (t === 'ex') exKit(); else infoTab();
+    if (!d.extra && t === 'data') { say('🔒 Ma‘lumotlar obunachilar uchun. «Barcha asarlarni ochish» tugmasi infografika sahifasida.'); t = 'info'; }
+    AT = t; if (t === 'data') infoKit(); else infoTab();
     window.scrollTo(0, 0);
   };
+  window.bkGoEx = function () { ST.tab = 'ex'; window.openSection('books'); };
 
-  /* ---------------- Infografika (konspekt) ---------------- */
   function infoTab() {
     var d = gBP(), box = $('bpBody'); if (!d || !box) return; AT = 'info'; var nn = gN();
     var pics = [{ kind: 'img', id: nn }].concat((d.pics || []).map(function (id) { return { kind: 'pic', id: id }; }));
     var fs = d.files || [], s = ld(), last = ((s.vp || {})[nn]) | 0;
     var sample = (d.sample && !d.is_admin) ? '<div class="gPrice bSample"><small>🆓 Bu — bepul namuna</small><b>' + window.fmtUzs((typeof BK !== 'undefined' && BK && BK.price) || 10000) + ' so‘m</b><em>Barcha asarlar: infografika, ma‘lumotlar, mashqlar va PDF</em><button class="primaryAction gJoin" type="button" style="margin-top:10px" onclick="payByCard(\'books\',\'all\')">🔓 Barcha asarlarni ochish</button></div>' : '';
-    var h = heroHtml(d) + tabBar('info', d) + sample
-      + (last > 0 && last < pics.length ? '<button type="button" class="bkRes" id="bkVr">↩ Infografika: ' + (last + 1) + '-sahifadan davom etish</button>' : '')
+    var h = heroHtml(d) + sample
+      + (last > 0 && last < pics.length ? '<button type="button" class="bkRes" id="bkVr">↩ ' + (last + 1) + '-sahifadan davom etish</button>' : '')
       + '<div class="bkGal" id="bkGal">' + pics.map(function (x, i) { return '<button type="button" class="bkTh" data-i="' + i + '"><span>⏳</span><em>' + (i + 1) + '</em></button>'; }).join('') + '</div><p class="bkTip">Sahifani bosing: suring, ikki marta bosib kattalashtiring.</p>'
       + (fs.length ? '<h3 class="bkH3">📄 Qo‘shimcha fayl</h3>' + fs.map(function (f) { return '<button type="button" class="bkFile" onclick="sendGazalFile(' + f.id + ')"><b>📄</b><span>' + E(f.title) + '</span><small>' + (window.gzType ? window.gzType(f) : 'PDF') + (window.gzSize && window.gzSize(f.size) ? ' • ' + window.gzSize(f.size) : '') + '</small></button>'; }).join('') : '')
-      + (d.is_admin ? (window.pdfUploadForm ? window.pdfUploadForm() : '') + (fs.length ? '<button class="bpGhost" type="button" onclick="manageGazalFiles()">✏️ PDF ni boshqarish (nom, tartib, o‘chirish)</button>' : '') + '<p class="muted bpAdminNote">👑 PDF yuklasangiz, u «Infografika» bo‘limida chiqadi. «Ma‘lumotlar» va «Mashqlar» ni quyidagi tugma orqali to‘ldirasiz.</p><button class="bpGhost" type="button" onclick="manageItem()">⚙️ Boshqarish: nom, muqova, rasmlar, savollar</button>' : '');
+      + (d.is_admin ? (window.pdfUploadForm ? window.pdfUploadForm() : '') + (fs.length ? '<button class="bpGhost" type="button" onclick="manageGazalFiles()">✏️ PDF ni boshqarish (nom, tartib, o‘chirish)</button>' : '') + '<button class="bpGhost" type="button" onclick="openBookInfo(\'__edit\')">✏️ Ma‘lumotlarni kiritish</button><button class="bpGhost" type="button" onclick="openBookEditor(\'closed\')">✏️ Test savollarini tahrirlash / qo‘shish</button><button class="bpGhost" type="button" onclick="manageItem()">⚙️ Boshqarish: nom, muqova, rasmlar, o‘chirish</button><p class="muted bpAdminNote">👑 Savol formati: «Savol / A) B) C) / Javob: B / Izoh: …». Ochiq test ilovada ko‘rsatilmaydi.</p>' : '');
     box.innerHTML = h; bindTabs();
     var gal = $('bkGal'); if (gal) gal.onclick = function (e) { var b = e.target.closest('.bkTh'); if (b) viewer(pics, +b.getAttribute('data-i')); };
     var vr = $('bkVr'); if (vr) vr.onclick = function () { viewer(pics, last); };
@@ -302,48 +296,89 @@
     Array.prototype.forEach.call(document.querySelectorAll('#bkGal .bkTh'), function (el) { if (io) io.observe(el); });
   }
 
-  /* ---------------- Mashqlar ---------------- */
-  function heroList(d) {
-    var out = [], txt = (d.sections || {}).heroes || '';
-    String(txt).split('\n').forEach(function (raw) {
+  /* ---------------- UMUMIY bo‘lim: Infografika / Ma‘lumotlar / Mashqlar (aralash) ---------------- */
+  var ST = { tab: 'info' }, CTX = { back: null }, HER = null, HERt = 0;
+  function secHost() { return $('bkSec'); }
+  function canOpen(it) { var B = (typeof BK !== 'undefined') ? BK : null; return !!(B && (B.has_access || B.is_admin || it.free)); }
+  function secTabs() {
+    var T = [['info', '🖼', 'Infografika'], ['data', '📖', 'Ma‘lumotlar'], ['ex', '🎯', 'Mashqlar']];
+    return '<div class="bkTabs" id="bkSTabs">' + T.map(function (t) { return '<button type="button" data-t="' + t[0] + '" class="' + (ST.tab === t[0] ? 'on' : '') + '"><b>' + t[1] + '</b><span>' + t[2] + '</span></button>'; }).join('') + '</div>';
+  }
+  function renderSec() {
+    var h = secHost(); if (!h) return; stopMus();
+    var B = BK, its = B.items || [];
+    var body = '';
+    if (ST.tab === 'info') {
+      body = '<p class="bkTip2">Asarni tanlang — rasmli konspekt ochiladi.</p><div class="bkShelf" id="bkShelf">' + its.map(function (it) { return '<button type="button" class="bkBook" data-n="' + it.n + '"><div class="bkBt" id="bkt' + it.n + '"><span>⏳</span></div><b>' + E(it.title) + '</b><small>🖼 ' + ((it.pics || 0) + 1) + ' sahifa</small>' + (canOpen(it) ? '' : '<i class="bkLk">🔒</i>') + '</button>'; }).join('') + '</div>';
+    } else if (ST.tab === 'data') {
+      body = '<p class="bkTip2">Qahramonlar, voqealar rivoji va muhim manbalar.</p><div class="bkRows" id="bkRows">' + its.map(function (it, i) { return '<button type="button" class="bkRow" data-n="' + it.n + '"><i>' + (i + 1) + '</i><div><b>' + E(it.title) + '</b><small>' + (it.author ? E(it.author) + ' • ' : '') + (it.has_info ? '📖 ma‘lumot bor' : 'tez orada') + '</small></div>' + (canOpen(it) ? '<u>›</u>' : '<u>🔒</u>') + '</button>'; }).join('') + '</div>';
+    } else {
+      var nq = its.reduce(function (t, x) { return t + (canOpen(x) ? (x.qc || 0) : 0); }, 0), nh = its.filter(function (x) { return canOpen(x) && x.has_info; }).length, locked = !(B.has_access || B.is_admin);
+      function card(id, ico, name, desc, meta, ok, cls) { return '<button type="button" class="bxCard ' + cls + '" data-x="' + id + '"' + (ok ? '' : ' disabled') + '><i>' + ico + '</i><div><b>' + name + '</b><small>' + desc + '</small><u>' + meta + '</u></div><span>›</span></button>'; }
+      body = '<div class="bxTop"><p>Hamma asarlardan aralash — qisqa va foydali topshiriqlar. Javob berasiz, natijani darhol ko‘rasiz.</p>' + (window.EKSND ? window.EKSND.btns() : '') + '</div><div class="bxList">'
+        + card('mix', '🔀', 'Aralash test', 'Asar g‘oyasi, obrazlar va ramzlar bo‘yicha savollar — barcha asarlardan.', nq ? Math.min(15, nq) + ' ta savol' + (bestGet('mix') != null ? ' • eng yaxshi: ' + bestGet('mix') + '%' : '') : (locked ? '🔒 Obunachilar uchun' : 'Savollar tez orada qo‘shiladi'), nq > 0, 'g')
+        + card('who', '🧩', 'Kim bu?', 'Tavsifni o‘qing — qaysi qahramon ekanini toping.', nh ? '8 ta savol' + (bestGet('who') != null ? ' • eng yaxshi: ' + bestGet('who') + '%' : '') : (locked ? '🔒 Obunachilar uchun' : 'Ma‘lumotlar kiritilmagan'), nh >= 2, 'b')
+        + card('which', '📚', 'Qaysi asardan?', 'Qahramon tavsifiga qarab asarni toping.', nh ? '8 ta savol' + (bestGet('which') != null ? ' • eng yaxshi: ' + bestGet('which') + '%' : '') : (locked ? '🔒 Obunachilar uchun' : 'Ma‘lumotlar kiritilmagan'), nh >= 2, 'v')
+        + card('match', '🔗', 'Moslashtiring', 'Qahramonni o‘z asari bilan juftlang.', nh >= 3 ? '5 ta juft' + (bestGet('match') != null ? ' • eng yaxshi: ' + bestGet('match') + '%' : '') : (locked ? '🔒 Obunachilar uchun' : 'Ma‘lumotlar kiritilmagan'), nh >= 3, 't') + '</div>';
+    }
+    h.innerHTML = secTabs() + '<div id="bkBody">' + body + '</div>';
+    $('bkSTabs').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; ST.tab = b.getAttribute('data-t'); renderSec(); };
+    var bd = $('bkBody');
+    if (ST.tab === 'info') {
+      var io = null; try { io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (!en.isIntersecting) return; io.unobserve(en.target); var n = en.target.getAttribute('data-n'); window.bookBlob('thumb', +n).then(function (u) { var el = $('bkt' + n); if (el) el.innerHTML = '<img alt="" src="' + u + '">'; }).catch(function () {}); }); }, { rootMargin: '300px' }); } catch (e) {}
+      Array.prototype.forEach.call(bd.querySelectorAll('.bkBook'), function (el) { if (io) io.observe(el); });
+      $('bkShelf').onclick = function (e) { var b = e.target.closest('.bkBook'); if (b) bkOpen(+b.getAttribute('data-n'), 'info'); };
+    } else if (ST.tab === 'data') {
+      $('bkRows').onclick = function (e) { var b = e.target.closest('.bkRow'); if (b) bkOpen(+b.getAttribute('data-n'), 'data'); };
+    } else {
+      CTX.back = renderSec;
+      bd.querySelector('.bxList').onclick = function (e) {
+        var b = e.target.closest('.bxCard'); if (!b || b.disabled) return; var x = b.getAttribute('data-x');
+        try { if (window.EKSND) window.EKSND.unlock(); } catch (er) {}
+        if (x === 'mix') runMix(); else getHeroes(function (pool) { if (x === 'who') runWho(pool); else if (x === 'which') runWhich(pool); else runMatch(pool); });
+      };
+    }
+  }
+  function bkOpen(n, mode) { MODE = mode; AT = mode; window.openBook(n); }
+
+  /* ---------------- aralash mashqlar ---------------- */
+  function heroParse(text, title) {
+    var out = [];
+    String(text || '').split('\n').forEach(function (raw) {
       var t = raw.trim(); if (!/^[•·▪●*]\s*/.test(t) && !/^[-–—]\s+/.test(t)) return;
       t = t.replace(/^[•·▪●*]\s*/, '').replace(/^[-–—]\s+/, ''); var sp = splitLabel(t);
-      if (sp && sp.r.length > 25 && sp.l.split(/\s+/).length <= 5) out.push({ n: sp.l, t: sp.r });
+      if (sp && sp.r.length > 25 && sp.l.split(/\s+/).length <= 5) out.push({ b: title, n: sp.l, t: sp.r });
     });
     return out;
+  }
+  function getHeroes(cb) {
+    if (HER && Date.now() - HERt < 300000) return cb(HER);
+    var h = secHost(); if (h) $('bkBody').innerHTML = '<div class="word">⏳ Yuklanmoqda...</div>';
+    window.apiFetch(window.apiUrl('/api/books/heroes'), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
+      var pool = []; ((r && r.items) || []).forEach(function (it) { pool = pool.concat(heroParse(it.heroes, it.title)); });
+      var nb = {}; pool.forEach(function (x) { nb[x.b] = 1; });
+      if (pool.length < 4 || Object.keys(nb).length < 2) { say('Mashq uchun ma‘lumotlar yetarli emas.'); renderSec(); return; }
+      HER = pool; HERt = Date.now(); cb(pool);
+    }).catch(function () { say('Server bilan bog‘lanishda xatolik.'); renderSec(); });
   }
   function mask(desc, name) {
     var tk = name.split(/\s+/).filter(function (w) { return w.length >= 4; }).map(function (w) { return w.replace(/[^\p{L}]/gu, '').slice(0, Math.max(4, w.length - 2)); });
     var r = desc; tk.forEach(function (k) { if (k) r = r.replace(new RegExp(k + '\\p{L}*', 'giu'), '…'); });
     return r;
   }
-  function short(t) { if (t.length <= 150) return t; var k = t.slice(0, 150).lastIndexOf('. '); return k > 50 ? t.slice(0, k + 1) : t.slice(0, 147).replace(/\s+\S*$/, '') + '…'; }
+  function short(t, m) { m = m || 150; if (t.length <= m) return t; var k = t.slice(0, m).lastIndexOf('. '); return k > 50 ? t.slice(0, k + 1) : t.slice(0, m - 3).replace(/\s+\S*$/, '') + '…'; }
   function shuf(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function fx(n) { try { if (window.EKSND) window.EKSND.fx(n); } catch (e) {} }
-  function bestSet(kind, pct) { var s = ld(); s.ex = s.ex || {}; var o = s.ex[gN()] = s.ex[gN()] || {}; if (pct > (o[kind] || 0)) o[kind] = pct; sv(s); }
-  function bestGet(kind) { var o = ((ld().ex || {})[gN()]) || {}; return o[kind]; }
-  function exKit() {
-    var d = gBP(), box = $('bpBody'); if (!d || !box) return; AT = 'ex'; stopMus();
-    var nq = (d.counts || {}).closed || 0, hs = heroList(d), bt = (d.best || {}).closed, bs = bt && bt.best != null ? bt.best : bestGet('test');
-    function card(id, ico, name, desc, meta, ok, cls) { return '<button type="button" class="bxCard ' + (cls || '') + '" data-x="' + id + '"' + (ok ? '' : ' disabled') + '><i>' + ico + '</i><div><b>' + name + '</b><small>' + desc + '</small><u>' + meta + '</u></div><span>›</span></button>'; }
-    var h = heroHtml(d) + tabBar('ex', d) + '<div class="bxTop"><p>Qisqa va foydali topshiriqlar: javob berasiz — natijani darhol ko‘rasiz.</p>' + (window.EKSND ? window.EKSND.btns() : '') + '</div><div class="bxList">'
-      + card('test', '🔘', 'Test (variantli)', 'Asar g‘oyasi, obrazlar va ramzlar bo‘yicha savollar. Har javobdan so‘ng izoh.', nq ? nq + ' ta savol' + (bs != null ? ' • eng yaxshi: ' + bs + '%' : '') : 'Savollar tez orada qo‘shiladi', nq > 0, 'g')
-      + card('who', '🧩', 'Kim bu?', 'Tavsifni o‘qing — qaysi qahramon ekanini toping.', hs.length >= 3 ? Math.min(8, hs.length) + ' ta savol' + (bestGet('who') != null ? ' • eng yaxshi: ' + bestGet('who') + '%' : '') : 'Qahramonlar ma‘lumoti kiritilmagan', hs.length >= 3, 'b')
-      + card('match', '🔗', 'Moslashtiring', 'Qahramonni uning tavsifi bilan juftlang.', hs.length >= 4 ? Math.min(5, hs.length) + ' ta juft' + (bestGet('match') != null ? ' • eng yaxshi: ' + bestGet('match') + '%' : '') : 'Qahramonlar ma‘lumoti kiritilmagan', hs.length >= 4, 'v') + '</div>'
-      + (d.is_admin ? '<button class="bpGhost" type="button" onclick="openBookEditor(\'closed\')">✏️ Test savollarini tahrirlash / qo‘shish</button><p class="muted bpAdminNote">👑 Savollar: «Savol / A) B) C) / Javob: B / Izoh: …» formatida. Ochiq test ilovada ko‘rsatilmaydi.</p>' : '');
-    box.innerHTML = h; bindTabs();
-    $('bpBody').querySelector('.bxList').onclick = function (e) {
-      var b = e.target.closest('.bxCard'); if (!b || b.disabled) return; var x = b.getAttribute('data-x');
-      try { if (window.EKSND) window.EKSND.unlock(); } catch (er) {}
-      if (x === 'test') runTest(); else if (x === 'who') runWho(hs); else if (x === 'match') runMatch(hs);
-    };
-  }
-  /* umumiy: bittalab savol -> darhol natija */
-  function runner(o) {   // o: {title, items:[{q,opts,ctx?}], check(i,k)->Promise<{ok,right(idx),expl}>, onEnd(pct)}
-    var box = $('bpBody'), R = { i: 0, ok: 0, no: 0, ans: {}, lock: false }, n = o.items.length;
+  function bestSet(kind, pct) { var s = ld(); s.ex = s.ex || {}; if (pct > (s.ex[kind] || 0)) s.ex[kind] = pct; sv(s); }
+  function bestGet(kind) { return (ld().ex || {})[kind]; }
+  function xbox() { return $('bkBody') || $('bkSec'); }
+
+  function runner(o) {   // o: {title, items:[{q,opts,ctx?}], check(i,k)->Promise<{ok,right,expl}>, onEnd(pct,R), again}
+    var box = xbox(), R = { i: 0, ok: 0, no: 0, ans: {}, lock: false }, n = o.items.length;
     try { if (window.EKSND) window.EKSND.music(true); } catch (e) {}
     function head() { return '<button type="button" class="back bxBk" id="bxBk">‹ Mashqlar</button><div class="bxHd"><b>' + E(o.title) + '</b>' + (window.EKSND ? window.EKSND.btns() : '') + '</div>'; }
-    function bind() { var b = $('bxBk'); if (b) b.onclick = function () { stopMus(); exKit(); window.scrollTo(0, 0); }; }
+    function bind() { var b = $('bxBk'); if (b) b.onclick = function () { stopMus(); renderSec(); }; }
+    function top() { try { secHost().scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); } catch (e) {} }
     function show() {
       if (R.i >= n) return end();
       var it = o.items[R.i]; R.lock = false;
@@ -352,46 +387,55 @@
       box.querySelector('.bxOpts').onclick = function (e) {
         var b = e.target.closest('.bxO'); if (!b || R.lock) return; R.lock = true; var k = +b.getAttribute('data-k'); b.classList.add('wait');
         o.check(R.i, k).then(function (r) {
-          R.ans[R.i] = k; var all = box.querySelectorAll('.bxO'); Array.prototype.forEach.call(all, function (x, j) { x.classList.add('lock'); x.classList.remove('wait'); if (j === r.right) x.classList.add('ok'); else if (j === k && !r.ok) x.classList.add('no'); });
+          R.ans[R.i] = k; Array.prototype.forEach.call(box.querySelectorAll('.bxO'), function (x, j) { x.classList.add('lock'); x.classList.remove('wait'); if (j === r.right) x.classList.add('ok'); else if (j === k && !r.ok) x.classList.add('no'); });
           if (r.ok) R.ok++; else R.no++; fx(r.ok ? 'ok' : 'no');
           var fb = $('bxFb'); fb.className = 'bxFb ' + (r.ok ? 'g' : 'b'); fb.innerHTML = '<b>' + (r.ok ? 'To‘g‘ri! ✓' : 'Xato ✗') + '</b>' + (r.expl ? '<span>' + r.expl + '</span>' : '');
-          var nx = $('bxNx'); nx.classList.remove('hid'); nx.onclick = function () { R.i++; show(); window.scrollTo(0, 0); }; setTimeout(function () { try { nx.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 60);
+          var nx = $('bxNx'); nx.classList.remove('hid'); nx.onclick = function () { R.i++; show(); top(); }; setTimeout(function () { try { nx.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 60);
         }).catch(function () { R.lock = false; b.classList.remove('wait'); say('Server bilan bog‘lanishda xatolik.'); });
       };
     }
     function end() {
       stopMus(); var pct = Math.round(R.ok / n * 100); setTimeout(function () { fx(pct >= 50 ? 'done' : 'sad'); }, 150);
-      var after = o.onEnd ? o.onEnd(pct, R) : Promise.resolve();
-      box.innerHTML = head() + '<div class="bxRes"><div class="bxRing" style="--p:' + pct + '"><b>' + R.ok + '/' + n + '</b></div><h2>' + (pct >= 80 ? 'Ajoyib! 🎉' : pct >= 50 ? 'Yaxshi, davom eting 💪' : 'Asarni yana o‘qib, qayta urinib ko‘ring 📖') + '</h2><button type="button" class="bkGo" id="bxAg">🔄 Qayta urinish</button><button type="button" class="bkGh2" id="bxIn">📖 Ma‘lumotlarni o‘qish</button><button type="button" class="bkGh2" id="bxEx">‹ Mashqlarga qaytish</button></div>';
-      bind(); $('bxAg').onclick = function () { o.again(); }; $('bxIn').onclick = function () { window.bkTab('data'); }; $('bxEx').onclick = function () { exKit(); window.scrollTo(0, 0); };
-      window.scrollTo(0, 0);
+      if (o.onEnd) o.onEnd(pct, R);
+      box.innerHTML = head() + '<div class="bxRes"><div class="bxRing" style="--p:' + pct + '"><b>' + R.ok + '/' + n + '</b></div><h2>' + (pct >= 80 ? 'Ajoyib! 🎉' : pct >= 50 ? 'Yaxshi, davom eting 💪' : 'Asarlarni yana o‘qib, qayta urinib ko‘ring 📖') + '</h2><button type="button" class="bkGo" id="bxAg">🔄 Yana (yangi aralash)</button><button type="button" class="bkGh2" id="bxIn">📖 Ma‘lumotlarni o‘qish</button><button type="button" class="bkGh2" id="bxEx">‹ Mashqlarga qaytish</button></div>';
+      bind(); $('bxAg').onclick = function () { o.again(); }; $('bxIn').onclick = function () { ST.tab = 'data'; renderSec(); }; $('bxEx').onclick = function () { renderSec(); };
+      top();
     }
-    show();
+    show(); top();
   }
-  function runTest() {
-    var d = gBP(), box = $('bpBody'), nn = gN(), rich = typeof window.rich === 'function' ? window.rich : E;
-    box.innerHTML = '<div class="word">⏳ Yuklanmoqda...</div>';
-    window.apiFetch(window.apiUrl('/api/books/quiz/' + nn + '?kind=closed'), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (q) {
-      if (!q || !q.ok || !q.questions || !q.questions.length) { say((q && q.error) || 'Savollar topilmadi.'); exKit(); return; }
-      var qs = shuf(q.questions), L = 'ABCDEF';
-      runner({ title: '🔘 Test · ' + d.title, items: qs.map(function (x) { return { q: rich(x.text), opts: x.options.map(function (o) { return rich(o); }) }; }),
-        check: function (i, k) { return window.apiFetch(window.apiUrl('/api/books/qcheck'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n: nn, number: qs[i].number, answer: L[k] }) }).then(function (r) { return r.json(); }).then(function (r) { if (!r || !r.ok) throw new Error('x'); return { ok: r.is_ok, right: L.indexOf(r.correct), expl: r.explanation ? rich(r.explanation) : '' }; }); },
-        onEnd: function (pct, R) { bestSet('test', pct); var ans = {}; qs.forEach(function (x, i) { if (R.ans[i] != null) ans[x.number] = L[R.ans[i]]; }); return window.apiFetch(window.apiUrl('/api/books/quiz'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n: nn, kind: 'closed', answers: ans }) }).catch(function () {}); },
-        again: runTest });
-    }).catch(function () { say('Server bilan bog‘lanishda xatolik.'); exKit(); });
+  function runMix() {
+    var rich = typeof window.rich === 'function' ? window.rich : E, L = 'ABCDEF';
+    xbox().innerHTML = '<div class="word">⏳ Yuklanmoqda...</div>';
+    window.apiFetch(window.apiUrl('/api/books/mix?n=15'), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
+      var qs = (r && r.items) || []; if (!qs.length) { say((r && r.error) || 'Savollar topilmadi.'); renderSec(); return; }
+      runner({ title: '🔀 Aralash test', items: qs.map(function (x) { return { ctx: '📖 «' + E(x.title) + '»', q: rich(x.text), opts: x.options.map(function (o) { return rich(o); }) }; }),
+        check: function (i, k) { return window.apiFetch(window.apiUrl('/api/books/qcheck'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n: qs[i].n, number: qs[i].number, answer: L[k] }) }).then(function (r) { return r.json(); }).then(function (r) { if (!r || !r.ok) throw new Error('x'); return { ok: r.is_ok, right: L.indexOf(r.correct), expl: r.explanation ? rich(r.explanation) : '' }; }); },
+        onEnd: function (pct) { bestSet('mix', pct); }, again: runMix });
+    }).catch(function () { say('Server bilan bog‘lanishda xatolik.'); renderSec(); });
   }
-  function runWho(hs) {
-    var d = gBP(), pick = shuf(hs).slice(0, 8), items = pick.map(function (h) {
-      var others = shuf(hs.filter(function (x) { return x.n !== h.n; })).slice(0, 3), opts = shuf([h].concat(others));
-      return { q: 'Bu qaysi qahramon haqida?', ctx: E(mask(h.t, h.n)), opts: opts.map(function (x) { return E(x.n); }), right: opts.indexOf(h), name: h.n };
+  function runWho(pool) {
+    var pick = shuf(pool).slice(0, 8), items = pick.map(function (h) {
+      var others = shuf(pool.filter(function (x) { return x.n !== h.n; })).slice(0, 3), opts = shuf([h].concat(others));
+      return { q: 'Bu qaysi qahramon haqida?', ctx: E(mask(h.t, h.n)), opts: opts.map(function (x) { return E(x.n) + ' <small class="bxSm">«' + E(x.b) + '»</small>'; }), right: opts.indexOf(h), h: h };
     });
-    runner({ title: '🧩 Kim bu? · ' + d.title, items: items, check: function (i, k) { var it = items[i]; return Promise.resolve({ ok: k === it.right, right: it.right, expl: 'Bu — <b>' + E(it.name) + '</b>.' }); }, onEnd: function (pct) { bestSet('who', pct); return Promise.resolve(); }, again: function () { runWho(hs); } });
+    runner({ title: '🧩 Kim bu?', items: items, check: function (i, k) { var it = items[i]; return Promise.resolve({ ok: k === it.right, right: it.right, expl: 'Bu — <b>' + E(it.h.n) + '</b>, «' + E(it.h.b) + '» asari qahramoni.' }); }, onEnd: function (p) { bestSet('who', p); }, again: function () { runWho(pool); } });
   }
-  function runMatch(hs) {
-    var d = gBP(), box = $('bpBody'), pick = shuf(hs).slice(0, 5), right = shuf(pick.map(function (_, i) { return i; })), sel = -1, done = 0, bad = 0;
+  function runWhich(pool) {
+    var titles = []; pool.forEach(function (x) { if (titles.indexOf(x.b) < 0) titles.push(x.b); });
+    var pick = shuf(pool).slice(0, 8), items = pick.map(function (h) {
+      var opts = shuf([h.b].concat(shuf(titles.filter(function (t) { return t !== h.b; })).slice(0, 3)));
+      return { q: 'Bu qahramon qaysi asardan?', ctx: '<b>' + E(h.n) + '</b> — ' + E(short(h.t, 170)), opts: opts.map(E), right: opts.indexOf(h.b), h: h };
+    });
+    runner({ title: '📚 Qaysi asardan?', items: items, check: function (i, k) { var it = items[i]; return Promise.resolve({ ok: k === it.right, right: it.right, expl: '<b>' + E(it.h.n) + '</b> — «' + E(it.h.b) + '» asari qahramoni.' }); }, onEnd: function (p) { bestSet('which', p); }, again: function () { runWhich(pool); } });
+  }
+  function runMatch(pool) {
+    var box = xbox(), seen = {}, pick = [];
+    shuf(pool.filter(function (x) { return x.n.split(/\s+/).length >= 2; }).concat(shuf(pool))).forEach(function (x) { if (pick.length < 5 && !seen[x.b]) { seen[x.b] = 1; pick.push(x); } });
+    if (pick.length < 3) { say('Mashq uchun ma‘lumot yetarli emas.'); renderSec(); return; }
+    var right = shuf(pick.map(function (_, i) { return i; })), sel = -1, done = 0, bad = 0;
     try { if (window.EKSND) window.EKSND.music(true); } catch (e) {}
-    box.innerHTML = '<button type="button" class="back bxBk" id="bxBk">‹ Mashqlar</button><div class="bxHd"><b>🔗 Moslashtiring · ' + E(d.title) + '</b>' + (window.EKSND ? window.EKSND.btns() : '') + '</div><p class="bxHint">Avval qahramonni, so‘ng unga mos tavsifni bosing.</p><div class="bxM"><div class="bxL">' + pick.map(function (h, i) { return '<button type="button" data-i="' + i + '" class="bxMl">' + E(h.n) + '</button>'; }).join('') + '</div><div class="bxR">' + right.map(function (i) { return '<button type="button" data-i="' + i + '" class="bxMr">' + E(short(mask(pick[i].t, pick[i].n))) + '</button>'; }).join('') + '</div></div><div id="bxMr"></div>';
-    $('bxBk').onclick = function () { stopMus(); exKit(); window.scrollTo(0, 0); };
+    box.innerHTML = '<button type="button" class="back bxBk" id="bxBk">‹ Mashqlar</button><div class="bxHd"><b>🔗 Moslashtiring</b>' + (window.EKSND ? window.EKSND.btns() : '') + '</div><p class="bxHint">Avval qahramonni, so‘ng u qaysi asardan ekanini bosing.</p><div class="bxM"><div class="bxL">' + pick.map(function (h, i) { return '<button type="button" data-i="' + i + '" class="bxMl">' + E(h.n) + '<small>' + E(short(mask(h.t, h.n), 70)) + '</small></button>'; }).join('') + '</div><div class="bxR">' + right.map(function (i) { return '<button type="button" data-i="' + i + '" class="bxMr">«' + E(pick[i].b) + '»</button>'; }).join('') + '</div></div><div id="bxMr"></div>';
+    $('bxBk').onclick = function () { stopMus(); renderSec(); };
     box.querySelector('.bxM').onclick = function (e) {
       var l = e.target.closest('.bxMl'), r = e.target.closest('.bxMr');
       if (l && !l.classList.contains('ok')) { box.querySelectorAll('.bxMl').forEach(function (x) { x.classList.remove('sel'); }); l.classList.add('sel'); sel = +l.getAttribute('data-i'); return; }
@@ -400,33 +444,41 @@
         var ri = +r.getAttribute('data-i');
         if (ri === sel) { r.classList.add('ok'); var lb = box.querySelector('.bxMl[data-i="' + sel + '"]'); lb.classList.remove('sel'); lb.classList.add('ok'); sel = -1; done++; fx('ok');
           if (done === pick.length) { stopMus(); var pct = Math.max(0, Math.round((pick.length - Math.min(bad, pick.length)) / pick.length * 100)); bestSet('match', pct); setTimeout(function () { fx(pct >= 50 ? 'done' : 'sad'); }, 150);
-            $('bxMr').innerHTML = '<div class="bxRes"><div class="bxRing" style="--p:' + pct + '"><b>' + bad + '</b></div><h2>' + (bad === 0 ? 'Xatosiz! 🎉' : bad + ' ta xato bilan tugadi') + '</h2><button type="button" class="bkGo" id="bxAg">🔄 Qayta</button><button type="button" class="bkGh2" id="bxEx">‹ Mashqlarga qaytish</button></div>';
-            $('bxAg').onclick = function () { runMatch(hs); window.scrollTo(0, 0); }; $('bxEx').onclick = function () { exKit(); window.scrollTo(0, 0); }; try { $('bxMr').scrollIntoView({ behavior: 'smooth' }); } catch (e2) {} } }
+            $('bxMr').innerHTML = '<div class="bxRes"><div class="bxRing" style="--p:' + pct + '"><b>' + bad + '</b></div><h2>' + (bad === 0 ? 'Xatosiz! 🎉' : bad + ' ta xato bilan tugadi') + '</h2><button type="button" class="bkGo" id="bxAg">🔄 Yana</button><button type="button" class="bkGh2" id="bxEx">‹ Mashqlarga qaytish</button></div>';
+            $('bxAg').onclick = function () { runMatch(pool); }; $('bxEx').onclick = function () { renderSec(); }; try { $('bxMr').scrollIntoView({ behavior: 'smooth' }); } catch (e2) {} } }
         else { bad++; fx('no'); r.classList.add('bad'); setTimeout(function () { r.classList.remove('bad'); }, 450); }
       }
     };
   }
 
-  /* ---------------- asar sahifasi ---------------- */
-  var origHome = window.renderBookHome, origTests = window.openBookTests;
+  /* ---------------- ulash ---------------- */
+  var origHome = window.renderBookHome, origTests = window.openBookTests, origLoad = window.loadBooks;
   window.renderBookHome = async function (reload) {
     var self = this, args = arguments;
     if (gSEC() !== 'asar') return origHome.apply(self, args);
     var box = $('bpBody'); if (!box) return origHome.apply(self, args);
     try {
-      if (reload || !gBP()) { box.innerHTML = '<div class="word">⏳ Yuklanmoqda...</div>'; await window.loadBookDetail(); if (reload) AT = 'info'; }
+      if (reload || !gBP()) { box.innerHTML = '<div class="word">⏳ Yuklanmoqda...</div>'; await window.loadBookDetail(); }
     } catch (e) { box.innerHTML = '<div class="result">❌ ' + E(e.message || 'Server bilan bog‘lanishda xatolik.') + '</div>'; return; }
     var d = gBP(); if (!d || d.sec !== 'asar') return origHome.call(self, false);
-    window.bkTab(AT || 'info');
+    window.bkTab(MODE === 'data' ? 'data' : 'info');
   };
   window.openBookTests = async function (reload) {
-    if (gSEC() === 'asar') {
-      try { if (reload || !gBP()) await window.loadBookDetail(); } catch (e) { return origTests.apply(this, arguments); }
-      var d = gBP(); if (d && d.sec === 'asar') { window.bkTab('ex'); return; }
-    }
+    if (gSEC() === 'asar') { ST.tab = 'ex'; window.openSection('books'); return; }
     return origTests.apply(this, arguments);
+  };
+  window.loadBooks = async function () {
+    var r = await origLoad.apply(this, arguments);
+    try {
+      var B = (typeof BK !== 'undefined') ? BK : null, g = $('bGrid');
+      if (B && g && (B.ready || B.is_admin) && (B.items || []).length) {
+        var h = $('bkSec'); if (!h) { h = document.createElement('div'); h.id = 'bkSec'; g.parentNode.insertBefore(h, g); }
+        g.style.display = 'none'; var pg = $('books'); if (pg) pg.classList.add('bkOn'); renderSec();
+      }
+    } catch (e) {}
+    return r;
   };
   window.addEventListener('pagehide', function () { ttsStop(); stopMus(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { try { speechSynthesis.pause(); } catch (e) {} } else { try { speechSynthesis.resume(); } catch (e) {} } });
-  var os = window.openSection; if (typeof os === 'function') window.openSection = function (id) { if (id !== 'bookPage') { ttsStop(); var v = $('bkV'); if (v) { v.remove(); document.body.style.overflow = ''; } } return os.apply(this, arguments); };
+  var os = window.openSection; if (typeof os === 'function') window.openSection = function (id) { if (id !== 'bookPage') { ttsStop(); var v = $('bkV'); if (v) { v.remove(); document.body.style.overflow = ''; } } if (id !== 'books') stopMus(); return os.apply(this, arguments); };
 })();
