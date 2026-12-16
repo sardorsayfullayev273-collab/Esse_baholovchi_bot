@@ -79,11 +79,14 @@ def home(uid, admin):
     pr = _prog(uid)
     d = _data()
     secs = d.get("sections", [])
+    if not secs:
+        return {"ok": False, "error": "Ma‘lumot fayli serverda topilmadi: books/mt_data.json «books» papkasiga yuklanganini tekshiring."}
     parts = []
-    for p in d.get("parts", []):
+    plist = d.get("parts") or [{"id": "_all", "title": "Bo‘limlar", "desc": "Barcha bo‘limlar", "icon": "📚"}]
+    for p in plist:
         items = []
         for s in secs:
-            if s.get("part") != p["id"]:
+            if p["id"] != "_all" and s.get("part") != p["id"]:
                 continue
             ts = s["tests"]
             items.append({"id": s["id"], "title": s["title"], "icon": s["icon"], "color": s["color"], "desc": s["desc"],

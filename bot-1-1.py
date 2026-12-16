@@ -6405,7 +6405,9 @@ class HealthHandler(BaseHTTPRequestHandler):
                             t_=get_test(c); qs_=(t_ or {}).get('questions') or []
                             return sum(1 for q in qs_ if (q.get('text') or q.get('option_texts') or q.get('match_options'))) >= 20
                         except Exception: return False
-                    tests=[x for x in tests if not x.get('closed') and _hasq(x['code']) and (not APK_ONLY_DIAG or str(x.get('title') or '').strip().lower().startswith('diagnostik test'))]   # v182
+                    _ok=[x for x in tests if not x.get('closed') and _hasq(x['code'])]
+                    _dg=[x for x in _ok if 'diagnostik' in str(x.get('title') or '').lower()]
+                    tests=(_dg if _dg else _ok) if APK_ONLY_DIAG else _ok   # v185: diagnostik topilmasa bo'sh qolmasin
                 self._json({'ok':True,'tests':tests}); return
             if self.path=='/api/national/prep/resources':
                 public=[]
@@ -9265,7 +9267,7 @@ def _diag_seed():
         _p=os.path.join(os.path.dirname(os.path.abspath(__file__)),"books","diag_seed.json")
         if not os.path.exists(_p): return
         d=json.load(open(_p,encoding="utf-8"))
-        if any((t.get("title") or "").strip()==d["title"] for t in list_tests()): return
+        if any((t.get("title") or "").strip()==d["title"] and t.get("published") for t in list_tests()): return
         code=create_test(d["title"],d["questions"],ADMIN_ID,subject=d.get("subject","Ona tili va adabiyot"),duration=int(d.get("duration",180)),publish=1)
         logger.info("diag seed created: %s",code)
     except Exception as e: logger.warning("diag seed failed: %s",e)
