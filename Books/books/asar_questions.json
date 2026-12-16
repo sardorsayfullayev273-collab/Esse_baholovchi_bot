@@ -1,0 +1,1126 @@
+{
+ "Evrilish": [
+  {
+   "text": "Gregor hasharotga aylangach oilaning unga munosabati qanday o‘zgaradi va bu nimani ko‘rsatadi?",
+   "options": [
+    "Dastlab g‘amxo‘rlik bor, keyin ko‘ngil soviydi: oilada inson foydasi bilan qadrlanishi ko‘rsatilgan",
+    "Oila oxirigacha mehr ko‘rsatadi: bu oilaviy sadoqatni ulug‘laydi",
+    "Oila darhol Gregordan butunlay yuz o‘giradi: bu insonning tabiatan shafqatsizligini isbotlaydi",
+    "Oila Gregorni davolatish uchun hamma narsasini sarflaydi: bu tibbiyot qudratini ifodalaydi"
+   ],
+   "answer": "A",
+   "explanation": "Gregor oila uchun pul topgan paytida qadrli edi; ishlay olmay qolgach, oila charchab, undan ko‘ngli soviydi."
+  },
+  {
+   "text": "Asarning asosiy g‘oyasi qaysi javobda to‘g‘ri berilgan?",
+   "options": [
+    "Inson yolg‘izligi va begonalashuvi, oilaviy munosabatlardagi sovuqlik",
+    "Ilm-fan taraqqiyoti insonni hasharotga aylantirishi mumkinligi",
+    "Jazo muqarrar ekani va yovuzlik albatta fosh bo‘lishi",
+    "Savdo-sotiq insonga boylik keltirishi"
+   ],
+   "answer": "A",
+   "explanation": "Gregorning hasharotga aylanishi sababi tushuntirilmaydi; asar begonalashuv va yolg‘izlikni ochib beradi."
+  },
+  {
+   "text": "Gregorning otasi unga olma otadi. Bu epizod otaning qanday obrazini ochadi?",
+   "options": [
+    "Gregorning dardiga sherik bo‘lgan mehribon ota",
+    "Gregorga nisbatan eng shafqatsiz, o‘g‘lini endi o‘z farzandi deb ko‘rmay qo‘ygan ota",
+    "O‘g‘lini himoya qilmoqchi bo‘lgan jasur ota",
+    "Hasharotdan qo‘rqib, yig‘lab qochgan ojiz ota"
+   ],
+   "answer": "B",
+   "explanation": "Olma Gregorning yelkasiga qadalib, chirib, yarasini og‘irlashtiradi."
+  },
+  {
+   "text": "Singlisi Gryeta obrazi haqida qaysi hukm to‘g‘ri?",
+   "options": [
+    "Gregor o‘lgach, qayg‘udan hushidan ketadi",
+    "Butun asar davomida Gregorni himoya qilib, oilaga qarshi chiqadi",
+    "Gregorni dastlabdan yomon ko‘radi va hech qachon xonasiga kirmaydi",
+    "Avval Gregorga qaraydi, keyin charchab «bundan qutulish kerak» deb aytadigan darajaga keladi"
+   ],
+   "answer": "D",
+   "explanation": "Gryeta dastlab ovqat olib kiradi va xonani tozalaydi, ammo oxirida Gregordan qutulishni talab qiladi."
+  },
+  {
+   "text": "Gryeta skripka chalganda Gregorning xonadan chiqib musiqaga intilishi nimani anglatadi?",
+   "options": [
+    "Gregorning ijarachilarga o‘ch olmoqchi bo‘lganini",
+    "Gregorning oiladan hech narsa kutmay qo‘ygani",
+    "Gregorning jismonan butunlay tuzalib ketganini",
+    "Hasharot qiyofasida ham ma’naviy ehtiyoj va insoniy tuyg‘ular saqlanib qolganini"
+   ],
+   "answer": "D",
+   "explanation": "Gregor musiqaga intilib chiqadi va ijarachilarga ko‘rinib qoladi."
+  },
+  {
+   "text": "Gregor o‘lgach, oilaning shahar chetiga sayrga chiqishi qanday ma’no ifodalaydi?",
+   "options": [
+    "Oila Gregordan yengil tortgan: u uchun o‘lim «ozodlik» bo‘lgan",
+    "Oila qayg‘udan chiqish uchun taqdirga bo‘ysunganini",
+    "Ijarachilardan qutulgani uchun quvonganini",
+    "Gregorga bo‘lgan sog‘inchni bosish istagini"
+   ],
+   "answer": "A",
+   "explanation": "Oila yengil tortib sayrga chiqadi, Gryetaning ulg‘ayganini ko‘radi."
+  },
+  {
+   "text": "Bosh menejer (prokurist) obrazi nimaning ifodasi?",
+   "options": [
+    "Oiladagi ilm-ma’rifat tarafdorining",
+    "Gregorning haqiqiy do‘stining",
+    "Mehribon ish beruvchining",
+    "Insonni faqat ishi va foydasiga qarab baholaydigan sovuq tizimning"
+   ],
+   "answer": "D",
+   "explanation": "Prokurist Gregorning ishdan kechikkanini bilish uchun uyiga keladi."
+  },
+  {
+   "text": "Gregorning hasharotga aylanishi asarda nega izohlanmaydi?",
+   "options": [
+    "Asar sababga emas, insonning begonalashuvi va yolg‘izligiga e’tibor qaratadi",
+    "Muallif bu sababni asar oxirida ochadi",
+    "Bu hodisa yozuvchining esidan chiqqani uchun",
+    "Gregor buni o‘zi xohlagani uchun"
+   ],
+   "answer": "A",
+   "explanation": "Sababi tushuntirilmasligi — asarning o‘ziga xosligi."
+  }
+ ],
+ "Oq kema": [
+  {
+   "text": "«Oq kema» ramzi qaysi javobda to‘g‘ri izohlangan?",
+   "options": [
+    "Orozqulning boyligi va hokimiyati",
+    "Bolaning otasi bilan uchrashuvi sodir bo‘lgan kema",
+    "Mo‘min cholning yoshlikdagi sarguzashtlari",
+    "Bolaning orzusi, go‘zallik va ezgulikka intilishi"
+   ],
+   "answer": "D",
+   "explanation": "Bola durbinda Issiqko‘ldagi oq kemani kuzatib, unda otasi bor deb orzu qiladi."
+  },
+  {
+   "text": "Shoxdor Ona Bug‘u obrazi nimani ifodalaydi?",
+   "options": [
+    "Bolaning shaxsiy xotirasini",
+    "Qirg‘iz xalqining urush qudratini",
+    "Ona, tabiat va ezgulik timsolini",
+    "Orozqulning ov mahoratini"
+   ],
+   "answer": "C",
+   "explanation": "Afsonada dushmanlar urug‘ni qirib tashlaganda faqat ikki bolani Ona Bug‘u boqib katta qiladi."
+  },
+  {
+   "text": "Orozqul obrazi haqida qaysi hukm to‘g‘ri?",
+   "options": [
+    "Dono, tajribali, el-yurt g‘amxo‘ri",
+    "Mehribon va adolatli, lekin kamgap",
+    "Johil, shafqatsiz, o‘zboshimcha; tabiat va insonlarga zulm qiladi",
+    "Sodda, yaxshi, ammo qo‘rqoq"
+   ],
+   "answer": "C",
+   "explanation": "Orozqul Mo‘min va Guljamolni ham xo‘rlaydi."
+  },
+  {
+   "text": "Mo‘min chol obrazining asosiy fojiasi nimada?",
+   "options": [
+    "Bolaga ertak aytishni xohlamaydi",
+    "Mehribon va kamgap, lekin kuyovi Orozqulga qarshi chiqolmaydi",
+    "Orozqulning o‘zi bilan til biriktiradi",
+    "Qo‘pol va zolim bo‘lgani uchun hamma undan qochadi"
+   ],
+   "answer": "B",
+   "explanation": "Mo‘min bolaga Shoxdor Ona Bug‘u afsonasini aytib beradi, ammo yovuzlikka qarshi tura olmaydi."
+  },
+  {
+   "text": "Bola o‘rmonda Ona Bug‘uning o‘ldirilganini ko‘rgach nima yuz beradi?",
+   "options": [
+    "Orozqulga qo‘shilib ov qilishni xohlaydi",
+    "Ota-onasi yoniga ketishga qaror qiladi",
+    "Dunyodagi ezgulik yo‘q qilinishini ko‘rib qattiq larzaga tushadi",
+    "Afsonaga ishonmay qo‘yadi, lekin xotirjam bo‘ladi"
+   ],
+   "answer": "C",
+   "explanation": "Bola bu voqeadan keyin daryoga kiradi."
+  },
+  {
+   "text": "Bolaning «baliq bo‘laman, kemaga suzib boraman» degan orzusi va halokati nimani ko‘rsatadi?",
+   "options": [
+    "Yovuzlik hukmron dunyoda beg‘ubor ruhning orzu bilan haqiqat to‘qnashuvida halok bo‘lishini",
+    "Bolaning suzishni yaxshi bilishini",
+    "Daryoning xavfsiz ekanini",
+    "Mo‘minning o‘z nabirasini yomon ko‘rganini"
+   ],
+   "answer": "A",
+   "explanation": "Bola daryoga kirib halok bo‘ladi, «Oq kema» go‘zallik va orzu timsoli bo‘lib qoladi."
+  },
+  {
+   "text": "Seydahmat obrazi haqida qaysi hukm mos?",
+   "options": [
+    "Mehribon, sodda yigit; bolaga yaxshi munosabatda bo‘ladi",
+    "Bolaning otasi",
+    "Orozqulning eng yaqin va shafqatsiz sherigi",
+    "Afsonadagi Ona Bug‘uning avlodi"
+   ],
+   "answer": "A",
+   "explanation": "Seydahmat — bolaga yaxshi munosabatdagi sodda yigit."
+  },
+  {
+   "text": "Asarning asosiy g‘oyasi qaysi javobda berilgan?",
+   "options": [
+    "Ezgulik va yovuzlik kurashi, tabiatni asrash, orzu va haqiqat to‘qnashuvi",
+    "Tabiat ustidan inson g‘alabasi",
+    "Dengizchilik kasbining ulug‘ligi",
+    "Bolalarni o‘rmonda tarbiyalashning afzalligi"
+   ],
+   "answer": "A",
+   "explanation": "Asar ezgulikning yovuzlik oldidagi fojiasini tasvirlaydi."
+  }
+ ],
+ "Qiyomat": [
+  {
+   "text": "Akbara va Toshchaynar bolalarining qayta-qayta nobud qilinishi nimani ifodalaydi?",
+   "options": [
+    "Insonning tabiatga shafqatsizligi va ekologik fojiani",
+    "Bo‘rilarning bir-biriga xiyonatini",
+    "Bo‘rilarning odamlardan qo‘rqmasligini",
+    "Cho‘ldagi tabiiy ovchilik tartibini"
+   ],
+   "answer": "A",
+   "explanation": "Moyinqum cho‘lida odamlar ov paytida bo‘ri bolalarini qirib tashlaydi."
+  },
+  {
+   "text": "Avdiy Kallistratov obrazi haqida qaysi hukm to‘g‘ri?",
+   "options": [
+    "Insonlarni ezgulikka chaqiradigan, muhitda tushunilmaydigan sobiq seminarist",
+    "Bo‘rilarni ovlovchi mohir ovchi",
+    "Hukumat amaldori, qat’iy tartib tarafdori",
+    "Anasha tashuvchilarning rahbari"
+   ],
+   "answer": "A",
+   "explanation": "Avdiy anasha tashuvchilarni yo‘ldan qaytarmoqchi bo‘ladi, kaltaklanib, saksovulga osib qo‘yiladi."
+  },
+  {
+   "text": "Grishan va sheriklari obrazi nimaning ifodasi?",
+   "options": [
+    "Tabiatni asrash tarafdorlarining",
+    "Giyohvandlik va yovuzlikning, ma’naviy tubanlikning",
+    "Diniy fidoyilarning",
+    "Mehnatkash xalqning"
+   ],
+   "answer": "B",
+   "explanation": "Grishan guruhi anasha tashiydi va shafqatsiz ishlarga qo‘l uradi."
+  },
+  {
+   "text": "Boston obrazi haqida qaysi hukm mos?",
+   "options": [
+    "Avdiyni ta’qib qilgan amaldor",
+    "Bo‘rilarning do‘sti bo‘lgan afsonaviy kishi",
+    "Halol, mehnatkash cho‘pon; fojiaga duchor bo‘ladi",
+    "Giyohvand savdogar"
+   ],
+   "answer": "C",
+   "explanation": "Boston Akbara bilan bog‘liq fojiaga duchor bo‘ladi; uning kichik o‘g‘li Kenjesh halok bo‘ladi."
+  },
+  {
+   "text": "Asarda tabiat fojiasi va inson fojiasi qanday bog‘lanadi?",
+   "options": [
+    "Ular o‘zaro bog‘liq emas: biri hayvonlar, biri odamlar haqida",
+    "Insonlar tabiatni qutqaradi, shuning uchun fojia yo‘q",
+    "Tabiat qiyomati inson qiyomatiga aylanadi: tabiatga shafqatsizlik insonning o‘z halokatiga olib keladi",
+    "Tabiat insondan har doim kuchliroq va g‘olib"
+   ],
+   "answer": "C",
+   "explanation": "Asar nomidagi «qiyomat» tabiat va inson qiyomatini bir-biriga bog‘laydi."
+  },
+  {
+   "text": "Avdiyning Iso Masih va Pontiy Pilat haqidagi bahslari asarda qanday mavzuni ko‘taradi?",
+   "options": [
+    "Anasha savdosining foydasini",
+    "Vijdon, javobgarlik va ezgulik yo‘lida kurashish mavzusini",
+    "Faqat tarixiy voqealarni bayon qilishni",
+    "Bo‘rilarning hayoti haqidagi ilmiy xulosani"
+   ],
+   "answer": "B",
+   "explanation": "Avdiyning fikr va xayolidagi bahslar asarning ma’naviy qatlamini tashkil etadi."
+  },
+  {
+   "text": "Quyidagilardan qaysi biri asarning g‘oyasiga mos?",
+   "options": [
+    "Inson tabiatni bo‘ysundirgan sari baxtliroq bo‘ladi",
+    "Diniy g‘oyalar jamiyatga hech qanday ta’sir etmaydi",
+    "Tabiatga shafqatsizlik, giyohvandlik va ma’naviy tanazzul insonni halokatga olib keladi",
+    "Faqat kuchli odam omon qoladi"
+   ],
+   "answer": "C",
+   "explanation": "Asarda ekologik fojia, giyohvandlik, ma’naviy tanazzul va vijdon mavzulari birlashadi."
+  },
+  {
+   "text": "Bo‘rilar — Akbara va Toshchaynar — asarda qanday obraz sifatida beriladi?",
+   "options": [
+    "Faqat yirtqich, odamlarning dushmani sifatida",
+    "Do‘st qahramonlar, odamlarning xizmatkori sifatida",
+    "Hukmdorlar timsoli sifatida",
+    "Tabiatning o‘zi, ona-tabiat va ota-onalik mehri timsoli sifatida"
+   ],
+   "answer": "D",
+   "explanation": "Bo‘rilar asardagi asosiy tabiat obrazlari."
+  }
+ ],
+ "O‘tkan kunlar": [
+  {
+   "text": "Otabek obrazi haqida qaysi hukm to‘g‘ri?",
+   "options": [
+    "Faqat boylik orqasidan quvgan savdogar",
+    "Halol, vatanparvar, sevgisiga sodiq; sevgi va burch o‘rtasida iztirob chekadi",
+    "Siyosatdan butunlay chetda yurgan kamgap yigit",
+    "Hasadgo‘y, fitnachi, xonning yaqin amaldori"
+   ],
+   "answer": "B",
+   "explanation": "Otabek — Yusufbek hojining o‘g‘li, romandagi asosiy ijobiy obraz."
+  },
+  {
+   "text": "Kumush obrazining asosiy xususiyatlari qaysi javobda berilgan?",
+   "options": [
+    "Zukko, siyosatga aralashuvchi",
+    "Go‘zal, odobli, vafodor va sabrli",
+    "Xushomadgo‘y, boylikka o‘ch",
+    "Baland ovozli, hasadgo‘y va qasoskor"
+   ],
+   "answer": "B",
+   "explanation": "Kumush Mirzakarim qutidorning qizi, Otabekning sevgilisi va birinchi xotini."
+  },
+  {
+   "text": "Homid obrazi romanda nimani ifodalaydi?",
+   "options": [
+    "Do‘stlik va sadoqatni",
+    "Hasad, yovuzlik va fitna orqali boshqalar baxtini buzishni",
+    "Ilm-ma’rifatga intilishni",
+    "Xalq g‘amxo‘rligini"
+   ],
+   "answer": "B",
+   "explanation": "Homid Kumushga oshiq, Otabekning raqibi, fitnalar uyushtiradi."
+  },
+  {
+   "text": "Yusufbek hoji obrazi qanday tavsiflanadi?",
+   "options": [
+    "Urushni qo‘llab-quvvatlovchi harbiy",
+    "Oqil, obro‘li; xonlikdagi nizolarga qarshi, el-yurt tinchligini o‘ylaydi",
+    "Faqat o‘z boyligi haqida qayg‘uradigan savdogar",
+    "Fitnachi, xon bilan til biriktirgan amaldor"
+   ],
+   "answer": "B",
+   "explanation": "Yusufbek hoji — Otabekning otasi, Toshkentning obro‘li kishisi."
+  },
+  {
+   "text": "Otabekning otasi iltimosi bilan ikkinchi marta uylanishi nima to‘qnashuvini ko‘rsatadi?",
+   "options": [
+    "Boylik orttirish istagini",
+    "Farzandlik burchi bilan sevgi va vafo o‘rtasidagi iztirobni",
+    "Otabekning Kumushdan sovib qolganini",
+    "Xonlikdagi lavozimga intilishni"
+   ],
+   "answer": "B",
+   "explanation": "Otabek Zaynabga uylanadi, ammo sevgisi Kumushga sodiq qoladi."
+  },
+  {
+   "text": "Kumushning zaharlanib vafot etishi romanda nimaga ishora qiladi?",
+   "options": [
+    "Hasad va fitna ezgu insonlarni bevaqt halok qilishiga — asar fojiasining cho‘qqisiga",
+    "Kasallikning tabiiy oqibatiga",
+    "Taqdirning adolatli hukmiga",
+    "Otabekning o‘z xohishiga"
+   ],
+   "answer": "A",
+   "explanation": "Kumush zaharlanib vafot etadi; bu asar fojiasining cho‘qqisi."
+  },
+  {
+   "text": "Romanning asosiy g‘oyasi qaysi javobda to‘g‘ri berilgan?",
+   "options": [
+    "Xon hokimiyatining mustahkamligi",
+    "Savdo-sotiq orqali boylik orttirish zarurati",
+    "Urush har doim g‘alaba keltirishi",
+    "Sevgi va vafo, vatanparvarlik, xonlikdagi tarqoqlik va fitnalarning fojiali oqibati"
+   ],
+   "answer": "D",
+   "explanation": "Roman shaxsiy sevgi fojiasini xonlikdagi ichki nizolar bilan bog‘laydi."
+  },
+  {
+   "text": "Romanda Qo‘qon xonligidagi amaldorlar o‘rtasidagi kurash nimani ko‘rsatadi?",
+   "options": [
+    "El-yurt birligi yo‘qligi, tarqoqlik va fitnalarning xalq uchun fojiali oqibatini",
+    "Savdogarlarning siyosatda ustunligini",
+    "Xonlikning yuksak taraqqiyotini",
+    "Xonlikdagi tinch turmushni"
+   ],
+   "answer": "A",
+   "explanation": "Siyosiy kurash kuchayib, ichki kelishmovchilik qirg‘inlarga olib keladi."
+  }
+ ],
+ "Yashamoq": [
+  {
+   "text": "Fugui obrazining asosiy yo‘li qaysi javobda to‘g‘ri tavsiflangan?",
+   "options": [
+    "Doim kambag‘al bo‘lgan, boylikka hech qachon intilmagan odam",
+    "Oilasi bilan baxtli yashab, hech qanday yo‘qotish ko‘rmagan odam",
+    "Urushda mansab olib, boy bo‘lib qolgan amaldor",
+    "Qimorbozlik tufayli mulkidan ajralgan yigit og‘ir sinovlar orqali sabrli, hayotni qadrlovchi dehqonga aylanadi"
+   ],
+   "answer": "D",
+   "explanation": "Fugui boy yer egasining o‘g‘li edi, Long‘erga qimorda hamma narsani yutqazadi."
+  },
+  {
+   "text": "Fugui oxirida ho‘kiziga o‘z ismini berishi nimani ifodalaydi?",
+   "options": [
+    "Yolg‘izlikda ham sodiq mavjudotga mehr va hayotni davom ettirish irodasini",
+    "Fuguining aqldan ozganini",
+    "Ho‘kizning mulk ekanini",
+    "Yangi oila qurishga tayyorligini"
+   ],
+   "answer": "A",
+   "explanation": "Yaqinlarini yo‘qotgan Fugui ho‘kizi bilan dalada ishlashda davom etadi."
+  },
+  {
+   "text": "Jiazhen obrazi haqida qaysi hukm to‘g‘ri?",
+   "options": [
+    "Og‘ir paytlarda ham eridan ajralmagan sadoqatli, sabrli ayol",
+    "Amaldorga turmushga chiqqan ayol",
+    "Fuguini tashlab ketgan, boylikka intilgan ayol",
+    "Fuguining boy xotini, hech qachon qiynalmagan"
+   ],
+   "answer": "A",
+   "explanation": "Jiazhen kasalga chalinib vafot etadi."
+  },
+  {
+   "text": "Fuguining yaqinlari birin-ketin vafot etishi romanda nimani ko‘rsatadi?",
+   "options": [
+    "Fuguining aybi faqat qimorbozlikda ekanini",
+    "Oilada kasalliklar tarqalganini xolos",
+    "Dehqon hayoti oson ekanini",
+    "Tarixiy voqealar (urush, ijtimoiy o‘zgarishlar) oddiy odam taqdirida qanday fojia keltirishini"
+   ],
+   "answer": "D",
+   "explanation": "O‘g‘li Youqing, qizi Fengxia, xotini Jiazhen, kuyovi Erxi va nabirasi Kugen vafot etadi."
+  },
+  {
+   "text": "Romanning asosiy g‘oyasi qaysi javobda berilgan?",
+   "options": [
+    "Kuchli odam har doim g‘olib bo‘lishi",
+    "Taqdirga qarshi turishning befoydaligi",
+    "Hayot qanchalik og‘ir bo‘lmasin, yashashning o‘zi qadrli; sabr va chidam",
+    "Hayot ma’nosi faqat boylikda ekani"
+   ],
+   "answer": "C",
+   "explanation": "Fugui yolg‘iz qolsa ham hayotdan voz kechmaydi."
+  },
+  {
+   "text": "Fengxia obrazi haqida qaysi ma’lumot to‘g‘ri?",
+   "options": [
+    "Fugui va Jiazhenning soqov qizi; tug‘ish paytida vafot etadi",
+    "Long‘erning qizi",
+    "Amaldor Chunsheng xotini",
+    "Fuguining nabirasi, oxirigacha tirik qoladi"
+   ],
+   "answer": "A",
+   "explanation": "Fengxianing eri — Erxi."
+  },
+  {
+   "text": "Chunsheng obrazi romanda qanday ma’no beradi?",
+   "options": [
+    "Urushdagi hamroh, keyin amaldor bo‘lib qolgan: taqdir oddiy odam hayotini tubdan o‘zgartirishi",
+    "Fuguining raqibi bo‘lgan boy savdogar",
+    "Fugui uyiga hamisha qarz so‘rab keluvchi kimsa",
+    "Fuguini qimorga undagan do‘st"
+   ],
+   "answer": "A",
+   "explanation": "Chunsheng — Fuguining urushdagi hamrohi, keyin amaldor bo‘ladi."
+  },
+  {
+   "text": "Youqingning halokati qanday vaziyatda yuz beradi?",
+   "options": [
+    "Amaldor xotini uchun qon topshirganda juda ko‘p qon olinishi oqibatida",
+    "Urushda halok bo‘lib",
+    "Qurilishdagi hodisa oqibatida",
+    "Qimorxonadagi janjalda"
+   ],
+   "answer": "A",
+   "explanation": "Erxi esa qurilishdagi hodisada halok bo‘ladi."
+  }
+ ],
+ "Sag‘ri teri tilsimi": [
+  {
+   "text": "Sag‘ri teri ramzi nimani anglatadi?",
+   "options": [
+    "Boylik va shuhratning abadiyligini",
+    "Dunyoviy hokimiyatning mustahkamligini",
+    "Inson umri va istaklari o‘rtasidagi bog‘liqlikni: har istak umrni qisqartiradi",
+    "Do‘stlik rishtalarini"
+   ],
+   "answer": "C",
+   "explanation": "Teri har bir istakni bajaradi, lekin har safar kichrayadi."
+  },
+  {
+   "text": "Rafael de Valantin obrazi haqida qaysi hukm to‘g‘ri?",
+   "options": [
+    "Qat’iy iroda bilan o‘z istaklarini jilovlagan olim",
+    "Siyosatda g‘alaba qozongan amaldor",
+    "Sodda dehqon, hech narsaga intilmaydi",
+    "Orzu va ehtiroslarga berilgan shoir-faylasuf: istaklari cheksiz, umri esa cheklangan"
+   ],
+   "answer": "D",
+   "explanation": "Rafael qimorda hamma narsasini yo‘qotadi, keyin sirli teriga ega bo‘ladi."
+  },
+  {
+   "text": "Fedora obrazi nimaning ifodasi?",
+   "options": [
+    "Go‘zal, ammo sovuq qalbli, hech kimni sevmaydigan jamiyat ayolining",
+    "Chin do‘stlikning",
+    "Fidoyi va sodiq sevgining",
+    "Ilm-fan ishqibozining"
+   ],
+   "answer": "A",
+   "explanation": "Fedora Rafaelning umidsiz muhabbati."
+  },
+  {
+   "text": "Pollina obrazi qanday tavsiflanadi?",
+   "options": [
+    "Rafaelga yolg‘on sevgi izhor qilgan fitnachi",
+    "Antikvarning qizi, ilm-fan ishqibozi",
+    "Fedoraning o‘gay singlisi",
+    "Rafaelni chin dildan sevgan, sodiq va fidoyi qiz"
+   ],
+   "answer": "D",
+   "explanation": "Rafael Pollinaning quchog‘ida vafot etadi."
+  },
+  {
+   "text": "Antikvar obrazi asarda qanday vazifani bajaradi?",
+   "options": [
+    "Fedoraga yordam beradi",
+    "Teri sirini tushuntirib, istaklarning oqibatidan ogohlantiradi",
+    "Rafaelga boylik va muhabbat keltiradi",
+    "Rafaelni qimorga undaydi"
+   ],
+   "answer": "B",
+   "explanation": "Antikvar Rafaelga sag‘ri teri beradi va uning sirini tushuntiradi."
+  },
+  {
+   "text": "Rafaelning umrini uzaytirish uchun hamma usulni sinab ko‘rishi va befoyda bo‘lishi nimani ko‘rsatadi?",
+   "options": [
+    "Sayohat har qanday dardni davolashini",
+    "Tibbiyot hamma narsani hal qilishini",
+    "Inson umri cheklangan, istaklar tufayli kamayadigan qimmatli boylik ekanini",
+    "Boy odam hamma narsaga qodirligini"
+   ],
+   "answer": "C",
+   "explanation": "Rafael shifokorlarni, ilm-fanni, sayohatlarni sinab ko‘radi, ammo foyda bo‘lmaydi."
+  },
+  {
+   "text": "Rafaelning boy bo‘lgach isrofgarchilik va maishatga berilishi nimaga ishora qiladi?",
+   "options": [
+    "Yosh odam har doim to‘g‘ri yo‘l tutishiga",
+    "Boylik doimo baxt keltirishiga",
+    "Muhabbat boylikdan ustunligiga",
+    "Ehtiros bilan hayotni sarflash umrni qisqartirishiga"
+   ],
+   "answer": "D",
+   "explanation": "Teri kichrayib boradi, Rafael ham so‘nib boradi."
+  },
+  {
+   "text": "Asarning asosiy g‘oyasi qaysi javobda berilgan?",
+   "options": [
+    "Qimor foydali mashg‘ulot ekani",
+    "Orzu-istaklarning cheksizligi va umrning cheklanganligi; hayotni ehtiros bilan sarflash fojiasi",
+    "Ilm-fan inson umrini cheksiz uzaytirishi",
+    "Jamiyatdagi har kim teng huquqliligi"
+   ],
+   "answer": "B",
+   "explanation": "Asar «Falsafiy etyudlar» qismiga kiradi."
+  }
+ ],
+ "Maymun yetaklagan odam": [
+  {
+   "text": "Cholning ikki surati — yigit maymunni yetaklashi va oxirida maymun cholni yetaklashi — nimani ramziy ifodalaydi?",
+   "options": [
+    "Yoshlikdagi ishonch va kuchning umr oxirida mag‘lubiyatga, tanazzulga aylanishini",
+    "Maymunlarning insonga bo‘ysunishini",
+    "Cholning sayohatga chiqishini",
+    "Hayvonlarni ovlash san’atini"
+   ],
+   "answer": "A",
+   "explanation": "Dastlabki suratda yigit maymunni yetaklaydi, so‘nggisida maymun munkaygan cholni yetaklaydi."
+  },
+  {
+   "text": "Cholning «e’tiqod» haqidagi gapi nimani ko‘rsatadi?",
+   "options": [
+    "Umr bo‘yi ishongan narsa yolg‘on chiqsa, e’tiqod so‘zining o‘zi jirkanch bo‘lib qolishini",
+    "E’tiqod faqat yoshlarga xosligini",
+    "E’tiqod inson hayotini hamisha yengillashtirishini",
+    "Chol dinga tayanib yashaganini"
+   ],
+   "answer": "A",
+   "explanation": "Hikoyachining ko‘ngli g‘ash bo‘ladi va cholning oldiga boshqa bormaydi."
+  },
+  {
+   "text": "Amaldor do‘st haqidagi hikoya orqali chol qanday fikrni ilgari suradi?",
+   "options": [
+    "Amaldorlar xalqqa hamisha dushman ekanini",
+    "Qonunga so‘zsiz bo‘ysunish har doim to‘g‘ri ekanini",
+    "Yaxshilik va yomonlik o‘rtasidagi chegara aniq emas: buyruqni buzib odamlarni asragan odamga ham tosh otiladi",
+    "Do‘stlik amaldan ustun ekanini"
+   ],
+   "answer": "C",
+   "explanation": "Do‘st buyruqlarni bajarilgan deb yozib, odamlarni himoya qilgan."
+  },
+  {
+   "text": "Cholning o‘g‘li obrazi nimaning ifodasi?",
+   "options": [
+    "Ilm-fanga fidoyi yoshning",
+    "Do‘stlikka sodiq kishining",
+    "Otasiga g‘amxo‘rlik qiluvchi sadoqatli farzandning",
+    "Otasi bilan munosabati uzilgan, ma’naviy tubanlikka tushgan farzandning"
+   ],
+   "answer": "D",
+   "explanation": "U qimorboz, avval kissavur, qotillik uchun qamalgan; otasidan pul so‘rab kelib, uni uradi."
+  },
+  {
+   "text": "Chol obrazi haqida qaysi hukm to‘g‘ri?",
+   "options": [
+    "Hikoyachining amakisi, uning uyiga ko‘chib kelgan",
+    "Yosh yozuvchi, endi mashhur bo‘layotgan",
+    "Doimo quvnoq, yaxshi ko‘rilgan, ko‘plab do‘stlari bor keksa",
+    "Bir paytlar rassom bo‘lgan, mas’ul lavozimlarda ishlagan, yolg‘iz va badjahl; e’tiqodi qulagan kishi"
+   ],
+   "answer": "D",
+   "explanation": "Qo‘shnilar uni yoqtirmaydi, u yolg‘iz yashaydi."
+  },
+  {
+   "text": "Hikoyaning asosiy g‘oyasi qaysi javobda berilgan?",
+   "options": [
+    "Har bir inson yoshligida hamma narsaga erishishi",
+    "Yaxshilik va yomonlik chegarasi, inson umri va e’tiqodning tanazzuli",
+    "Hayvonlarni o‘rgatish san’ati",
+    "Qo‘shnichilik odobi"
+   ],
+   "answer": "B",
+   "explanation": "Hikoya ekzistensial ruhda, ramziy obrazlar bilan yozilgan."
+  },
+  {
+   "text": "Hikoyachining oxirida uyni olishdan bosh tortishi nimaga ishora qiladi?",
+   "options": [
+    "Uyning narxi qimmatligiga",
+    "Boshqa uy topib olganiga",
+    "Cholning taqdiri va fikrlari unga ruhiy ta’sir qilganiga",
+    "Cholning o‘g‘lidan qo‘rqqaniga"
+   ],
+   "answer": "C",
+   "explanation": "Hikoyachi cholning so‘nggi suratini ko‘rib, uyni olishdan bosh tortadi."
+  },
+  {
+   "text": "Cholning ayvonida yillar bo‘yicha tartiblangan suratlar ketma-ketligi qanday ma’no beradi?",
+   "options": [
+    "Rassomning turli shaharlarga sayohatini",
+    "Maymun turlarining tasnifini",
+    "Insonning ishonchli yoshligidan umidsiz, mavhum va qora tuyg‘ularga to‘lgan keksaligigacha ruhiy yo‘lini",
+    "Hikoyachining o‘z asarlarini"
+   ],
+   "answer": "C",
+   "explanation": "Suratlar tobora qora va mavhum bo‘lib boradi."
+  }
+ ],
+ "Asrga tatigulik kun": [
+  {
+   "text": "Mankurt obrazi nimaning ramzi?",
+   "options": [
+    "Jasur jangchining",
+    "O‘z xalqi, tarixi va ona tilini unutgan, xotirasidan ajragan kishining",
+    "Dono hukmdorning",
+    "Kasb egasining"
+   ],
+   "answer": "B",
+   "explanation": "Mankurtning boshiga xom tuya terisi kiydirilib, xotirasi o‘chiriladi."
+  },
+  {
+   "text": "Mankurt qilingan o‘g‘ilning onasini o‘qqa tutishi nimani ko‘rsatadi?",
+   "options": [
+    "Xotirasini yo‘qotgan inson eng yaqin kishisini ham tanimasligini",
+    "Jujanlarning rahmdilligini",
+    "Onaning o‘g‘liga yomon munosabatini",
+    "O‘g‘ilning jasoratini"
+   ],
+   "answer": "A",
+   "explanation": "Naiman-Ana o‘g‘lini izlab keladi, mankurt uni tanimaydi."
+  },
+  {
+   "text": "Naiman-Ana obrazi qaysi tuyg‘uni ifodalaydi?",
+   "options": [
+    "Qasos va nafratni",
+    "Siyosiy ambitsiyalarni",
+    "Dunyoviy boylikka intilishni",
+    "Ona mehrini va xotira uchun kurashni"
+   ],
+   "answer": "D",
+   "explanation": "Naiman-Ana asirga tushgan o‘g‘lini izlaydi."
+  },
+  {
+   "text": "Yedigey obrazi haqida qaysi hukm to‘g‘ri?",
+   "options": [
+    "Kosmodromning ilmiy xodimi",
+    "Mankurtlar boshlig‘i",
+    "Sodda, mehnatkash, halol; do‘stlariga sodiq temiryo‘lchi",
+    "Amaldor, qat’iy buyruqchi"
+   ],
+   "answer": "C",
+   "explanation": "Yedigey Sarozak cho‘lidagi Bo‘ronli bekatda ishlaydi."
+  },
+  {
+   "text": "Abutalip Kuttybayev obrazi asarda qanday ma’no beradi?",
+   "options": [
+    "Chin odam bo‘lgani uchun qatag‘on qurboni bo‘lgan: qatag‘onlar fojiasining ifodasi",
+    "Mankurtlarga rahbar",
+    "Yedigeyning raqibi, yovuz amaldor",
+    "Kosmodrom bosh muhandisi"
+   ],
+   "answer": "A",
+   "explanation": "Yedigey Abutalip oilasini asrashga harakat qiladi."
+  },
+  {
+   "text": "Asarning asosiy g‘oyasi qaysi javobda berilgan?",
+   "options": [
+    "Taraqqiyot har qanday qadriyatdan ustunligi",
+    "Tuya — inson uchun eng yaqin do‘st ekani",
+    "Cho‘lda yashash insonni dono qilishi",
+    "Xotira — insonning eng katta boyligi; uni yo‘qotgan inson mankurtga aylanadi"
+   ],
+   "answer": "D",
+   "explanation": "Mankurt — xalq tarixi va ona tilini unutgan kishi timsoli."
+  },
+  {
+   "text": "Ona-Beyit qabristoni asarda nimaning ramzi sifatida beriladi?",
+   "options": [
+    "Ajdodlar xotirasi va qadriyatlarning, marhumga hurmatning",
+    "Cho‘ldagi yangi shahar",
+    "Kosmodromning bir qismi",
+    "Mankurtlar makoni"
+   ],
+   "answer": "A",
+   "explanation": "Kazangapni Ona-Beyit qabristoniga dafn etish uchun Yedigey yo‘lga chiqadi."
+  },
+  {
+   "text": "Dafn yo‘lida yopiq hududga duch kelish nimaga ishora qiladi?",
+   "options": [
+    "Kazangapning boyligiga",
+    "Cho‘lning xavfli ekaniga",
+    "Yedigeyning kasalligiga",
+    "Texnika va siyosat qadriyatlar, urf-odat yo‘lida to‘siq bo‘lishiga"
+   ],
+   "answer": "D",
+   "explanation": "Bekat yaqinida kosmodrom joylashgan, cho‘lning katta qismi yopiq hudud."
+  },
+  {
+   "text": "Asarda afsona va realistik voqealar birga berilishining sababi nima?",
+   "options": [
+    "Tuya haqida ma’lumot berish",
+    "O‘tmish fojiasi (mankurt) bilan hozirgi zamon muammolarini bog‘lab, xotira mavzusini kuchaytirish",
+    "Afsonani ilmiy asoslash",
+    "Faqat o‘qishni qiziqarli qilish"
+   ],
+   "answer": "B",
+   "explanation": "Aytmatov realistik voqealarni afsona va fantastika bilan uyg‘unlashtirgan."
+  }
+ ],
+ "Guliverning sayohatlari": [
+  {
+   "text": "Lilliputda tuxumni qaysi uchidan sindirish borasidagi bahsning urushga aylanishi nimani kulgi bilan tanqid qiladi?",
+   "options": [
+    "Sayohatchilarning tajribasizligini",
+    "Mayda sabablar bilan boshlangan diniy va siyosiy nizolar, urushlarni",
+    "Guliverning kuchini",
+    "Lilliputiyaliklarning ovqatlanish odatlarini"
+   ],
+   "answer": "B",
+   "explanation": "Bu nizo dinlar va partiyalar o‘rtasidagi mayda sabablarga ko‘ra urushlarni kulgili ko‘rsatadi."
+  },
+  {
+   "text": "Brobdingneg shohining insoniyatni «zararli kichik hasharotlar»ga o‘xshatishi nimani anglatadi?",
+   "options": [
+    "Shohning nodonligini",
+    "Evropa jamiyatidagi illatlar va shafqatsizlikka nisbatan keskin tanqidni",
+    "Devlarning kichik odamlardan nafratlanishini",
+    "Guliverning kuchsizligini"
+   ],
+   "answer": "B",
+   "explanation": "Shoh Guliverning Evropa haqidagi hikoyalarini eshitib, shunday deydi."
+  },
+  {
+   "text": "Laputa va Lagado akademiyasi tasviri nimani kinoya qiladi?",
+   "options": [
+    "Uchar orolning texnik mukammalligini",
+    "Fan yutuqlarining hammaga foydasini",
+    "Hayotdan uzilgan, foydasiz loyihalar bilan band «olimlar»ni — ilm-fandagi bo‘sh xayolparastlikni",
+    "Olimlarning xalq bilan hamfikrligini"
+   ],
+   "answer": "C",
+   "explanation": "Laputa — uchar orol; aholisi ilm bilan band, ammo hayotdan uzilgan."
+  },
+  {
+   "text": "Xuingnmlar (aqlli otlar) va yaxular tasviri qanday ma’no beradi?",
+   "options": [
+    "Yaxular tarixiy xalq ekanini",
+    "Aql va halollik tabiatda ham bo‘lishi mumkin, inson esa illatlar tufayli tubanlashganini",
+    "Otlar odamdan ko‘ra kuchliligini",
+    "Otlarning mehnat taqsimotini"
+   ],
+   "answer": "B",
+   "explanation": "Xuingnmlarda yolg‘on va yovuzlik yo‘q; yaxular odamga o‘xshash tubanlashgan maxluqlar."
+  },
+  {
+   "text": "To‘rtinchi qismdan keyin Guliverning oilasi bilan ham muomala qila olmay qolishi nimani ko‘rsatadi?",
+   "options": [
+    "Pul topishga ishtiyoqi oshganini",
+    "Oilasi uni yomon ko‘rganini",
+    "Sayohatdan charchaganini",
+    "Insonlarning illatlaridan umidsizlik va nafratga berilish insonni o‘ziga yot qilishini"
+   ],
+   "answer": "D",
+   "explanation": "U xuingnmlar jamiyatiga ishq qo‘yib, odamlardan nafratlanib qoladi."
+  },
+  {
+   "text": "Struldbruglar (o‘lmas insonlar) tasviri qanday fikrni ifodalaydi?",
+   "options": [
+    "Abadiy yashash eng katta baxt ekanini",
+    "O‘lmaslik ilm-fan yutug‘i ekanini",
+    "O‘lmaslik baxt emas: qarilik azoblari bilan abadiy yashash fojia ekanini",
+    "Qariyalar jamiyat boshlig‘i ekanini"
+   ],
+   "answer": "C",
+   "explanation": "Asarda bu uchinchi qismda arvohlar orolida va u yerdan keyingi orollarda ko‘rsatiladi."
+  },
+  {
+   "text": "Lilliputiyaliklarning kichik bo‘yi va ularning mayda ehtiroslari qanday ma’no beradi?",
+   "options": [
+    "Kichik xalqning ulug‘vorligini",
+    "Evropaning to‘liq adolatini",
+    "Guliverning kuchiga ta’rifni",
+    "Jamiyat va saroy intrigalaridagi mayda manfaatlar, kibr va ahamiyatsiz nizolar tanqidini"
+   ],
+   "answer": "D",
+   "explanation": "Guliver saroy fitnalaridan qochib ketadi."
+  },
+  {
+   "text": "Asarning asosiy g‘oyasi qaysi javobda berilgan?",
+   "options": [
+    "Dengiz sayohatlarining foydasini targ‘ib qilish",
+    "Insoniyatni to‘liq ulug‘lash",
+    "Faqat ertak yaratish",
+    "Inson va jamiyat illatlarini, siyosiy-diniy nizolarni, ilm-fandagi bo‘sh xayolparastlikni kulgi bilan tanqid qilish"
+   ],
+   "answer": "D",
+   "explanation": "Asar satirik, sarguzasht ruhdagi roman."
+  }
+ ],
+ "Puankare": [
+  {
+   "text": "Domlaning eski portfeli nimaning ramzi sifatida beriladi?",
+   "options": [
+    "Domlaning o‘zi va umrining qarishi, amalga oshmagan ilmiy orzuning",
+    "Yangi boshlangan ilmiy karyeraning",
+    "Boylik va shuhratning",
+    "Oilaviy baxtning"
+   ],
+   "answer": "A",
+   "explanation": "Qo‘lyozmalarini qadimiy portfelida olib yuradi."
+  },
+  {
+   "text": "Domlaning «Xudoyim, meni o‘ttiz yil orqaga qaytar» deb iltijo qilishi nimani ifodalaydi?",
+   "options": [
+    "Umrini boshqacha o‘tkazmagani uchun chuqur pushaymonni",
+    "Qarzlarini uzganini",
+    "Ilmiy g‘alabaga erishganini",
+    "Yosh bo‘lishni istamasligini"
+   ],
+   "answer": "A",
+   "explanation": "Hikoya oxirida u ruhiy kasalxonada."
+  },
+  {
+   "text": "Domlaning ilmdan chalg‘ishiga asosiy sabab qaysi javobda berilgan?",
+   "options": [
+    "Oilaviy va pul tashvishlari, qarz, uy muammolari",
+    "Kasalxonada ishlagani",
+    "Siyosat bilan shug‘ullangani",
+    "Ilmga qiziqishning so‘nishi"
+   ],
+   "answer": "A",
+   "explanation": "U uch joyda ishlab qarz uzadi."
+  },
+  {
+   "text": "Ilmiy rahbar obrazi hikoyada qanday ma’no beradi?",
+   "options": [
+    "Domlaning hasadgo‘y shogirdi",
+    "Domlaning raqibi, uni haydab yuborgan",
+    "Yoshlarni katta ilmiy kashfiyotga undovchi ustoz",
+    "Iste’dodli yoshni «xavfsiz» mavzuga yo‘naltirib, uning orzusini so‘ndiruvchi kishi"
+   ],
+   "answer": "D",
+   "explanation": "Ilmiy rahbari uni Puankare gipotezasidan qaytaradi."
+  },
+  {
+   "text": "Piyoz savdosi epizodi qanday vazifa bajaradi?",
+   "options": [
+    "Oson boylik vasvasasi va ilmdan chalg‘ishning ifodasi: savdo zarar bilan tugaydi",
+    "Ilmiy tajribani",
+    "Domlaning savdodagi ustaligini",
+    "Do‘stning muvaffaqiyati sababini"
+   ],
+   "answer": "A",
+   "explanation": "Piyoz yo‘lda chirib ketadi; jo‘ra keyin yangi mashinada ko‘rinadi."
+  },
+  {
+   "text": "Perelmanning gipotezani isbotlashi domlaning ruhiyatiga qanday ta’sir qiladi?",
+   "options": [
+    "U Perelmanga ochiq yordam beradi",
+    "Hasad va alamdan hayotining ma’nosini yo‘qotadi, ruhiy kasalga chalinadi",
+    "Uni ilmga qaytaradi",
+    "Hech qanday ta’sir qilmaydi"
+   ],
+   "answer": "B",
+   "explanation": "Domla o‘z orzusi boshqa birovga nasib bo‘lganini bilib qoladi."
+  },
+  {
+   "text": "Hikoyaning asosiy g‘oyasi qaysi javobda berilgan?",
+   "options": [
+    "Ilm hayotdan ustun turishi shart ekani",
+    "Qarz olish yaxshi odat ekani",
+    "Imkoniyatni o‘z vaqtida qo‘ldan boy berish fojiasi; ilmga sodiqlik va hayotiy majburiyatlar ziddiyati",
+    "Savdo ilmdan afzal ekani"
+   ],
+   "answer": "C",
+   "explanation": "Domla iste’dodli talabaga umid bog‘laydi, ammo u to‘y bahonasi bilan ilmni kechiktiradi."
+  },
+  {
+   "text": "Domlaning iste’dodli talabaga umid bog‘lashi va talabaning «to‘y bahonasi» bilan chetlashishi nimaga ishora qiladi?",
+   "options": [
+    "Domlaning talabaga hasad qilishiga",
+    "Talabaning ilmiy unvon olganiga",
+    "Domla boshidan kechirgan xato — ilmni turmush tashvishlari bilan kechiktirish — yana takrorlanayotganiga",
+    "Talaba ilmda domladan ustun ekaniga"
+   ],
+   "answer": "C",
+   "explanation": "«Kichik chilla, katta chilla» deb talaba ilmni kechiktiradi."
+  }
+ ],
+ "Molxona": [
+  {
+   "text": "Napoleon obrazi nimaning ramzi?",
+   "options": [
+    "Zolim fermerning",
+    "Qo‘zg‘olon g‘oyasini ilgari surgan qari donishmandning",
+    "Hokimiyatni egallab, diktatorga aylangan rahbar (Stalin) ning",
+    "Oddiy mehnatkash xalqning"
+   ],
+   "answer": "C",
+   "explanation": "Napoleon it bolalarini o‘z qo‘riqchilariga aylantiradi."
+  },
+  {
+   "text": "Squiler obrazi nimani ifodalaydi?",
+   "options": [
+    "Targ‘ibot va matbuot: hamma narsani yolg‘on bilan oqlovchi kuch",
+    "Mehnatkash xalqni",
+    "Haqiqatni aytuvchi jasur ziyolini",
+    "Tashqi dushman davlatni"
+   ],
+   "answer": "A",
+   "explanation": "Squiler — Napoleonning targ‘ibotchisi."
+  },
+  {
+   "text": "Bokser obrazi haqida qaysi hukm to‘g‘ri?",
+   "options": [
+    "Hammasini tushunib, jim turuvchi ziyoli",
+    "Kuchli, sodiq, mehnatsevar oddiy xalqning timsoli; «Men yana ko‘proq ishlayman» shiori bilan yashaydi",
+    "Molxona egasi",
+    "Hokimiyat uchun kurashuvchi ambitsiyali cho‘chqa"
+   ],
+   "answer": "B",
+   "explanation": "Qariganda Bokser qassobga sotib yuboriladi."
+  },
+  {
+   "text": "Bokserning qassobga sotilishi nimani ko‘rsatadi?",
+   "options": [
+    "Bokserning o‘z xohishini",
+    "Hokimiyat mehnatkash xalqning sadoqatidan foydalanib, keyin unga xiyonat qilishini",
+    "Qassobning mehribonligini",
+    "Hayvonlar orasida adolat o‘rnatilganini"
+   ],
+   "answer": "B",
+   "explanation": "Napoleon pulga viski oladi."
+  },
+  {
+   "text": "Yetti amrning asta-sekin o‘zgartirilishi nimaga ishora qiladi?",
+   "options": [
+    "Odamlar bilan kelishuvga",
+    "Amrlarni soddalashtirish zarurligiga",
+    "Hokimiyat haqiqatni buzib, qonunni o‘z manfaatiga moslashtirishiga",
+    "Hayvonlar tilining rivojlanishiga"
+   ],
+   "answer": "C",
+   "explanation": "Oxirida bitta amr qoladi: «Barcha hayvonlar tengdir, lekin ba’zilari boshqalardan tengroq»."
+  },
+  {
+   "text": "Benjamin (eshak) obrazi nimani ifodalaydi?",
+   "options": [
+    "Mehnatkash, sodiq xalqni",
+    "Hokimiyatga intilgan rahbarni",
+    "Hammasini tushunadi, lekin jim turadigan, befarq kuzatuvchi ziyolini",
+    "Targ‘ibotchi cho‘chqani"
+   ],
+   "answer": "C",
+   "explanation": "Benjamin hammasini tushunadi, lekin jim."
+  },
+  {
+   "text": "Cho‘chqalarning ikki oyoqda yurib, odamlar bilan bir dasturxonda o‘tirishi nimani anglatadi?",
+   "options": [
+    "Hayvonlar va odamlar tenglikka erishganini",
+    "Molxonada eski tartib tiklanganini",
+    "Inqilobchilar zolimlarga aylanib, avvalgi hukmdorlardan farq qilmay qolganini",
+    "Qo‘shni fermerlar bilan yarashganini"
+   ],
+   "answer": "C",
+   "explanation": "Ferma shunga qaramay «Hayvonlar fermasi» deb ataladi."
+  },
+  {
+   "text": "Snoubolning Napoleon tomonidan haydalishi nima uchun muhim?",
+   "options": [
+    "Hayvonlar o‘rtasida kelishuv o‘rnatilganini",
+    "Snoubolning fermadan o‘z xohishi bilan ketganini",
+    "Tegirmon qurilishi tugaganini",
+    "Hokimiyat raqibni yo‘q qilish yo‘li bilan mustahkamlanishini ko‘rsatadi"
+   ],
+   "answer": "D",
+   "explanation": "Napoleon itlar yordamida Snoubolni haydab chiqaradi."
+  },
+  {
+   "text": "Asarning asosiy g‘oyasi qaysi javobda berilgan?",
+   "options": [
+    "Insoniyatning tabiat bilan uyg‘unligi",
+    "Hayvonlarni parvarish qilish qoidalari",
+    "Inqilob g‘oyalarining buzilishi, totalitar tuzum, hokimiyatning insonni o‘zgartirishi, targ‘ibot va yolg‘on",
+    "Fermerlik kasbining foydasi"
+   ],
+   "answer": "C",
+   "explanation": "Asar satirik alegoriya."
+  }
+ ],
+ "Zamonamiz qahramonlari": [
+  {
+   "text": "Pechorin obrazi qanday tavsiflanadi?",
+   "options": [
+    "Sodda, mehribon, hech kimga ziyon yetkazmaydigan keksa zobit",
+    "Zukko, bilimli, ammo hayotdan zerikkan, hech narsadan qoniqmaydigan «ortiqcha odam»; atrofiga fojia keltiradi",
+    "Jasur, vatanparvar, maqsadga erishgan qahramon",
+    "Ruhoniy, dunyodan voz kechgan"
+   ],
+   "answer": "B",
+   "explanation": "Pechorin — «ortiqcha odam» tipidagi obraz."
+  },
+  {
+   "text": "Maksim Maksimich obrazi haqida qaysi hukm to‘g‘ri?",
+   "options": [
+    "Cherkes knyazi",
+    "Rus aristokrati, saroy mulozimi",
+    "Shafqatsiz, shuhratparast yosh zobit",
+    "Mehribon, sodda keksa shtab-kapitan; Pechorinning sobiq sherigi"
+   ],
+   "answer": "D",
+   "explanation": "Pechorin unga sovuq muomala qiladi."
+  },
+  {
+   "text": "Bela obrazining taqdiri nimani ko‘rsatadi?",
+   "options": [
+    "Pechorinning o‘zini o‘ylab qilgan qilmishi begunoh insonga fojia keltirishini",
+    "Belaning zobitga aylanishini",
+    "Belaning Pechorinni tark etib, baxtli bo‘lganini",
+    "Belaning cherkes yurtiga qaytishini"
+   ],
+   "answer": "A",
+   "explanation": "Bela Qozbich tomonidan o‘ldiriladi."
+  },
+  {
+   "text": "Grushnitskiy obrazi nimaning ifodasi?",
+   "options": [
+    "Ko‘rinish va pozaga o‘ch, ichi bo‘sh, ko‘rgazmali kishining",
+    "Ilm-fan ishqibozining",
+    "Mehnatkash xalqning",
+    "Chin do‘stlik va sadoqatning"
+   ],
+   "answer": "A",
+   "explanation": "Pechorin Grushnitskiy bilan duelda uni o‘ldiradi."
+  },
+  {
+   "text": "Pechorinning hayotdan zerikishi va maqsadsizligi romanda nimani ko‘rsatadi?",
+   "options": [
+    "Ilm-fanga bo‘lgan ishtiyoqni",
+    "Sevgida baxt topishni",
+    "Boylikka intilishni",
+    "Zamonasiga mos o‘z o‘rnini topolmagan, iste’dodi bekor ketgan avlod fojiasini"
+   ],
+   "answer": "D",
+   "explanation": "Pechorin hech narsadan qoniqmaydi."
+  },
+  {
+   "text": "Qozbich obrazi nimani ifodalaydi?",
+   "options": [
+    "Jasur cherkes; shaxsiy qasosni ushlab turadigan, Belaning qotili",
+    "Mehribon savdogar",
+    "Pechorinning sodiq do‘sti",
+    "Rus komendanti"
+   ],
+   "answer": "A",
+   "explanation": "Azamat Qozbichning otini o‘g‘irlaydi."
+  },
+  {
+   "text": "Azamat obrazi qanday ma’no beradi?",
+   "options": [
+    "Faqat ilm bilan shug‘ullangan olim",
+    "Pechorinning dushmani, uni o‘ldirgan",
+    "Pechorinning ukasi, Pyatigorskda xizmat qiladi",
+    "Qizg‘in, yoshlik ehtirosiga berilgan, singlisini ot evaziga berib yuboradigan yigit"
+   ],
+   "answer": "D",
+   "explanation": "Azamat singlisi Belani Pechoringa topshiradi."
+  },
+  {
+   "text": "Pechorinning Maksim Maksimichga uchrashuvda sovuq muomalasi nimani ko‘rsatadi?",
+   "options": [
+    "Insoniy mehrdan uzoqlashgan, hech kimga bog‘lanmaydigan sovuq qalbni",
+    "Pechorinning keksa do‘stiga chuqur hurmatini",
+    "Maksim Maksimichning xudbinligini",
+    "Ikkalasining ham ish bilan bandligini"
+   ],
+   "answer": "A",
+   "explanation": "Maksim Maksimich mehribon, sodda; Pechorin esa hayotdan zerikkan «ortiqcha odam»."
+  },
+  {
+   "text": "Pechorin va Grushnitskiy o‘rtasidagi duelning oqibati qanday?",
+   "options": [
+    "Grushnitskiy Pechorinni o‘ldiradi",
+    "Pechorin Grushnitskiyni o‘ldiradi",
+    "Duel bo‘lmaydi, Grushnitskiy Pechorindan uzr so‘raydi",
+    "Ikkalasi ham tirik qoladi va yarashadi"
+   ],
+   "answer": "B",
+   "explanation": "Duel Pechorinning sovuqqonligi va fojiaviy oqibatini ko‘rsatadi."
+  },
+  {
+   "text": "Pechorinning ayollarga munosabati (Bela, Mari va boshqalar) qanday xususiyatni ochadi?",
+   "options": [
+    "Ayollarni himoya qilish ideyalarini",
+    "O‘z ehtiroslari va zerikishini qondirish uchun boshqalarning taqdiriga befarqligini",
+    "Chin sevgiga fidokorligini",
+    "Ruhoniylarga xos tortinchoqligini"
+   ],
+   "answer": "B",
+   "explanation": "Atrofidagilarga fojia keltirishi — uning obrazining asosiy belgisi."
+  }
+ ]
+}
