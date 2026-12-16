@@ -145,3 +145,4 @@ html.apkmode .bkPdf{display:flex;align-items:center;gap:12px;width:100%;border:0
 html.apkmode .bkPdf>i{font-style:normal;font-size:30px}html.apkmode .bkPdf div{flex:1;min-width:0}html.apkmode .bkPdf b{display:block;font:800 16px system-ui}html.apkmode .bkPdf small{font:600 12px system-ui;opacity:.92}html.apkmode .bkPdf>span{font-size:26px}
 html.apkmode .bkPdfNo{margin:0 0 14px;padding:11px 14px;border-radius:14px;background:#eef1f8;color:#6a7390;font:600 13px system-ui}
 html.apkmode .bkRow .bkBd{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}html.apkmode .bkBd em{font:700 11px system-ui;font-style:normal;padding:2px 8px;border-radius:9px;background:#eef1f8;color:#9aa5c4}html.apkmode .bkBd em.on{background:#e3ecff;color:#1c3fae}
+html.apkmode .bxCard.r{background:linear-gradient(150deg,#b3301f,#7c1a10)}

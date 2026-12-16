@@ -306,7 +306,7 @@
   function secHost() { return $('bkSec'); }
   function canOpen(it) { var B = (typeof BK !== 'undefined') ? BK : null; return !!(B && (B.has_access || B.is_admin || it.free)); }
   function secTabs() {
-    var T = [['info', '🖼', 'Infografika'], ['data', '📖', 'Ma‘lumotlar'], ['ex', '🎯', 'Mashqlar']];
+    var T = [['info', '🖼', 'Infografika'], ['pdf', '📕', 'Kitoblar'], ['ex', '🎯', 'Mashqlar']];
     return '<div class="bkTabs" id="bkSTabs">' + T.map(function (t) { return '<button type="button" data-t="' + t[0] + '" class="' + (ST.tab === t[0] ? 'on' : '') + '"><b>' + t[1] + '</b><span>' + t[2] + '</span></button>'; }).join('') + '</div>';
   }
   function renderSec() {
@@ -315,13 +315,18 @@
     var body = '';
     if (ST.tab === 'info') {
       body = '<p class="bkTip2">Asarni tanlang — rasmli konspekt ochiladi.</p><div class="bkShelf" id="bkShelf">' + its.map(function (it) { return '<button type="button" class="bkBook" data-n="' + it.n + '"><div class="bkBt" id="bkt' + it.n + '"><span>⏳</span></div><b>' + E(it.title) + '</b><small>🖼 ' + ((it.pics || 0) + 1) + ' sahifa</small>' + (canOpen(it) ? '' : '<i class="bkLk">🔒</i>') + '</button>'; }).join('') + '</div>';
-    } else if (ST.tab === 'data') {
-      body = '<p class="bkTip2">Qahramonlar, voqealar rivoji va muhim manbalar.</p><div class="bkRows" id="bkRows">' + its.map(function (it, i) { return '<button type="button" class="bkRow" data-n="' + it.n + '"><i>' + (i + 1) + '</i><div><b>' + E(it.title) + '</b><small>' + (it.author ? E(it.author) : '') + '</small><span class="bkBd">' + (it.files ? '<em class="on">📕 Kitob</em>' : '<em>📕 yo‘q</em>') + (it.has_info ? '<em class="on">📖 Ma‘lumot</em>' : '<em>📖 yo‘q</em>') + (it.qc ? '<em class="on">🎯 ' + it.qc + ' savol</em>' : '') + '</span></div>' + (canOpen(it) ? '<u>›</u>' : '<u>🔒</u>') + '</button>'; }).join('') + '</div>';
+    } else if (ST.tab === 'pdf') {
+      var lastD = null; try { lastD = JSON.parse(localStorage.getItem('ms_last_doc') || 'null'); } catch (e) {}
+      body = '<p class="bkTip2">Asarning to‘liq matni — kitob kabi o‘qiladi.</p><div class="bkRows" id="bkRows">' + its.map(function (it, i) {
+        var rs = lastD && lastD.o && lastD.o.kind === 'bf' && +lastD.o.id === +it.fid && lastD.p > 1 ? '↩ ' + lastD.p + '-sahifadan davom etish' : '';
+        return '<button type="button" class="bkRow" data-n="' + it.n + '" data-f="' + (it.fid || 0) + '"><i>' + (i + 1) + '</i><div><b>' + E(it.title) + '</b><small>' + (it.author ? E(it.author) : '') + '</small><span class="bkBd">' + (it.fid ? '<em class="on">📕 Kitob (PDF)</em>' : '<em>📕 tez orada</em>') + (rs ? '<em class="on">' + rs + '</em>' : '') + '</span></div>' + (canOpen(it) ? '<u>›</u>' : '<u>🔒</u>') + '</button>';
+      }).join('') + '</div>';
     } else {
-      var nq = its.reduce(function (t, x) { return t + (canOpen(x) ? (x.qc || 0) : 0); }, 0), nh = its.filter(function (x) { return canOpen(x) && x.has_info; }).length, locked = !(B.has_access || B.is_admin);
+      var nq = its.reduce(function (t, x) { return t + (canOpen(x) ? (x.qc || x.qn || 0) : 0); }, 0), nh = its.filter(function (x) { return canOpen(x) && x.has_info; }).length, locked = !(B.has_access || B.is_admin);
       function card(id, ico, name, desc, meta, ok, cls) { return '<button type="button" class="bxCard ' + cls + '" data-x="' + id + '"' + (ok ? '' : ' disabled') + '><i>' + ico + '</i><div><b>' + name + '</b><small>' + desc + '</small><u>' + meta + '</u></div><span>›</span></button>'; }
       body = '<div class="bxTop"><p>Hamma asarlardan aralash — qisqa va foydali topshiriqlar. Javob berasiz, natijani darhol ko‘rasiz.</p>' + (window.EKSND ? window.EKSND.btns() : '') + '</div><div class="bxList">'
         + card('mix', '🔀', 'Aralash test', 'Asar g‘oyasi, obrazlar va ramzlar bo‘yicha savollar — barcha asarlardan.', nq ? Math.min(15, nq) + ' ta savol' + (bestGet('mix') != null ? ' • eng yaxshi: ' + bestGet('mix') + '%' : '') : (locked ? '🔒 Obunachilar uchun' : 'Savollar tez orada qo‘shiladi'), nq > 0, 'g')
+        + card('mix30', '🏆', 'Katta marafon', 'Barcha asarlardan aralash — chuqur sinov.', nq ? Math.min(30, nq) + ' ta savol' + (bestGet('mix30') != null ? ' • eng yaxshi: ' + bestGet('mix30') + '%' : '') : (locked ? '🔒 Obunachilar uchun' : 'Savollar tez orada qo‘shiladi'), nq >= 20, 'r')
         + card('who', '🧩', 'Kim bu?', 'Tavsifni o‘qing — qaysi qahramon ekanini toping.', nh ? '8 ta savol' + (bestGet('who') != null ? ' • eng yaxshi: ' + bestGet('who') + '%' : '') : (locked ? '🔒 Obunachilar uchun' : 'Ma‘lumotlar kiritilmagan'), nh >= 2, 'b')
         + card('which', '📚', 'Qaysi asardan?', 'Qahramon tavsifiga qarab asarni toping.', nh ? '8 ta savol' + (bestGet('which') != null ? ' • eng yaxshi: ' + bestGet('which') + '%' : '') : (locked ? '🔒 Obunachilar uchun' : 'Ma‘lumotlar kiritilmagan'), nh >= 2, 'v')
         + card('match', '🔗', 'Moslashtiring', 'Qahramonni o‘z asari bilan juftlang.', nh >= 3 ? '5 ta juft' + (bestGet('match') != null ? ' • eng yaxshi: ' + bestGet('match') + '%' : '') : (locked ? '🔒 Obunachilar uchun' : 'Ma‘lumotlar kiritilmagan'), nh >= 3, 't') + '</div>';
@@ -333,14 +338,19 @@
       var io = null; try { io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (!en.isIntersecting) return; io.unobserve(en.target); var n = en.target.getAttribute('data-n'); window.bookBlob('thumb', +n).then(function (u) { var el = $('bkt' + n); if (el) el.innerHTML = '<img alt="" src="' + u + '">'; }).catch(function () {}); }); }, { rootMargin: '300px' }); } catch (e) {}
       Array.prototype.forEach.call(bd.querySelectorAll('.bkBook'), function (el) { if (io) io.observe(el); });
       $('bkShelf').onclick = function (e) { var b = e.target.closest('.bkBook'); if (b) bkOpen(+b.getAttribute('data-n'), 'info'); };
-    } else if (ST.tab === 'data') {
-      $('bkRows').onclick = function (e) { var b = e.target.closest('.bkRow'); if (b) bkOpen(+b.getAttribute('data-n'), 'data'); };
+    } else if (ST.tab === 'pdf') {
+      $('bkRows').onclick = function (e) {
+        var b = e.target.closest('.bkRow'); if (!b) return; var n = +b.getAttribute('data-n'), f = +b.getAttribute('data-f'), it = its.filter(function (x) { return x.n === n; })[0];
+        if (!f) { say('Bu asarning kitobi tez orada qo‘shiladi.'); return; }
+        if (!canOpen(it)) { say('🔒 Kitoblar obunachilar uchun.'); return; }
+        if (window.apkOpenDoc) window.apkOpenDoc({ kind: 'bf', id: f }); else say('Kitobni ochib bo‘lmadi.');
+      };
     } else {
       CTX.back = renderSec;
       bd.querySelector('.bxList').onclick = function (e) {
         var b = e.target.closest('.bxCard'); if (!b || b.disabled) return; var x = b.getAttribute('data-x');
         try { if (window.EKSND) window.EKSND.unlock(); } catch (er) {}
-        if (x === 'mix') runMix(); else getHeroes(function (pool) { if (x === 'who') runWho(pool); else if (x === 'which') runWhich(pool); else runMatch(pool); });
+        if (x === 'mix') runMix(15); else if (x === 'mix30') runMix(30); else getHeroes(function (pool) { if (x === 'who') runWho(pool); else if (x === 'which') runWhich(pool); else runMatch(pool); });
       };
     }
   }
@@ -402,20 +412,21 @@
     function end() {
       stopMus(); var pct = Math.round(R.ok / n * 100); setTimeout(function () { fx(pct >= 50 ? 'done' : 'sad'); }, 150);
       if (o.onEnd) o.onEnd(pct, R);
-      box.innerHTML = head() + '<div class="bxRes"><div class="bxRing" style="--p:' + pct + '"><b>' + R.ok + '/' + n + '</b></div><h2>' + (pct >= 80 ? 'Ajoyib! 🎉' : pct >= 50 ? 'Yaxshi, davom eting 💪' : 'Asarlarni yana o‘qib, qayta urinib ko‘ring 📖') + '</h2><button type="button" class="bkGo" id="bxAg">🔄 Yana (yangi aralash)</button><button type="button" class="bkGh2" id="bxIn">📖 Ma‘lumotlarni o‘qish</button><button type="button" class="bkGh2" id="bxEx">‹ Mashqlarga qaytish</button></div>';
-      bind(); $('bxAg').onclick = function () { o.again(); }; $('bxIn').onclick = function () { ST.tab = 'data'; renderSec(); }; $('bxEx').onclick = function () { renderSec(); };
+      box.innerHTML = head() + '<div class="bxRes"><div class="bxRing" style="--p:' + pct + '"><b>' + R.ok + '/' + n + '</b></div><h2>' + (pct >= 80 ? 'Ajoyib! 🎉' : pct >= 50 ? 'Yaxshi, davom eting 💪' : 'Asarlarni yana o‘qib, qayta urinib ko‘ring 📖') + '</h2><button type="button" class="bkGo" id="bxAg">🔄 Yana (yangi aralash)</button><button type="button" class="bkGh2" id="bxIn">📕 Kitoblarni o‘qish</button><button type="button" class="bkGh2" id="bxEx">‹ Mashqlarga qaytish</button></div>';
+      bind(); $('bxAg').onclick = function () { o.again(); }; $('bxIn').onclick = function () { ST.tab = 'pdf'; renderSec(); }; $('bxEx').onclick = function () { renderSec(); };
       top();
     }
     show(); top();
   }
-  function runMix() {
+  function runMix(cnt) {
+    cnt = cnt || 15;
     var rich = typeof window.rich === 'function' ? window.rich : E, L = 'ABCDEF';
     xbox().innerHTML = '<div class="word">⏳ Yuklanmoqda...</div>';
-    window.apiFetch(window.apiUrl('/api/books/mix?n=15'), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
+    window.apiFetch(window.apiUrl('/api/books/mix?n=' + cnt), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
       var qs = (r && r.items) || []; if (!qs.length) { say((r && r.error) || 'Savollar topilmadi.'); renderSec(); return; }
-      runner({ title: '🔀 Aralash test', items: qs.map(function (x) { return { ctx: '📖 «' + E(x.title) + '»', q: rich(x.text), opts: x.options.map(function (o) { return rich(o); }) }; }),
+      runner({ title: cnt > 15 ? '🏆 Katta marafon' : '🔀 Aralash test', items: qs.map(function (x) { return { ctx: '📖 «' + E(x.title) + '»', q: rich(x.text), opts: x.options.map(function (o) { return rich(o); }) }; }),
         check: function (i, k) { return window.apiFetch(window.apiUrl('/api/books/qcheck'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n: qs[i].n, number: qs[i].number, answer: L[k] }) }).then(function (r) { return r.json(); }).then(function (r) { if (!r || !r.ok) throw new Error('x'); return { ok: r.is_ok, right: L.indexOf(r.correct), expl: r.explanation ? rich(r.explanation) : '' }; }); },
-        onEnd: function (pct) { bestSet('mix', pct); }, again: runMix });
+        onEnd: function (pct) { bestSet(cnt > 15 ? 'mix30' : 'mix', pct); }, again: function () { runMix(cnt); } });
     }).catch(function () { say('Server bilan bog‘lanishda xatolik.'); renderSec(); });
   }
   function runWho(pool) {
@@ -466,7 +477,7 @@
       if (reload || !gBP()) { box.innerHTML = '<div class="word">⏳ Yuklanmoqda...</div>'; await window.loadBookDetail(); }
     } catch (e) { box.innerHTML = '<div class="result">❌ ' + E(e.message || 'Server bilan bog‘lanishda xatolik.') + '</div>'; return; }
     var d = gBP(); if (!d || d.sec !== 'asar') return origHome.call(self, false);
-    window.bkTab(MODE === 'data' ? 'data' : 'info');
+    window.bkTab('info');
   };
   window.openBookTests = async function (reload) {
     if (gSEC() === 'asar') { ST.tab = 'ex'; window.openSection('books'); return; }
