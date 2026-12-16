@@ -263,8 +263,14 @@
   var MODE = 'info';
   function stopMus() { try { if (window.EKSND) window.EKSND.stop(); } catch (e) {} }
   function heroHtml(d) {
-    return '<div class="bkHero"><div class="bkCv" id="bkCv"><span>📖</span></div><div class="bkHi"><h2>' + E(d.title) + '</h2>' + (d.author ? '<p class="bkAu">✍️ ' + E(d.author) + '</p>' : '') + '</div></div>';
+    var fs = d.files || [], last = null; try { last = JSON.parse(localStorage.getItem('ms_last_doc') || 'null'); } catch (e) {}
+    var pdf = fs.length ? '<div class="bkPdfs">' + fs.map(function (f, i) {
+      var rs = last && last.o && last.o.kind === 'bf' && +last.o.id === +f.id && last.p > 1 ? last.p + '-sahifadan davom etish' : (window.gzType ? window.gzType(f) : 'PDF') + (window.gzSize && window.gzSize(f.size) ? ' • ' + window.gzSize(f.size) : '');
+      return '<button type="button" class="bkPdf" onclick="bkPdf(' + f.id + ')"><i>📕</i><div><b>' + (fs.length > 1 ? E(f.title) : 'Kitobni o‘qish') + '</b><small>' + E(rs) + '</small></div><span>›</span></button>';
+    }).join('') + '</div>' : '<div class="bkPdfNo">📕 Kitob (PDF) tez orada qo‘shiladi</div>';
+    return '<div class="bkHero"><div class="bkCv" id="bkCv"><span>📖</span></div><div class="bkHi"><h2>' + E(d.title) + '</h2>' + (d.author ? '<p class="bkAu">✍️ ' + E(d.author) + '</p>' : '') + '</div></div>' + pdf;
   }
+  window.bkPdf = function (id) { if (window.apkOpenDoc) window.apkOpenDoc({ kind: 'bf', id: id }); else say('Kitobni ochib bo‘lmadi.'); };
   function tabBar() { return ''; }
   function bindTabs() {
     var d = gBP(), cv = $('bkCv'); if (!d || !cv) return;
@@ -287,7 +293,6 @@
     var h = heroHtml(d) + sample
       + (last > 0 && last < pics.length ? '<button type="button" class="bkRes" id="bkVr">↩ ' + (last + 1) + '-sahifadan davom etish</button>' : '')
       + '<div class="bkGal" id="bkGal">' + pics.map(function (x, i) { return '<button type="button" class="bkTh" data-i="' + i + '"><span>⏳</span><em>' + (i + 1) + '</em></button>'; }).join('') + '</div><p class="bkTip">Sahifani bosing: suring, ikki marta bosib kattalashtiring.</p>'
-      + (fs.length ? '<h3 class="bkH3">📄 Qo‘shimcha fayl</h3>' + fs.map(function (f) { return '<button type="button" class="bkFile" onclick="sendGazalFile(' + f.id + ')"><b>📄</b><span>' + E(f.title) + '</span><small>' + (window.gzType ? window.gzType(f) : 'PDF') + (window.gzSize && window.gzSize(f.size) ? ' • ' + window.gzSize(f.size) : '') + '</small></button>'; }).join('') : '')
       + (d.is_admin ? (window.pdfUploadForm ? window.pdfUploadForm() : '') + (fs.length ? '<button class="bpGhost" type="button" onclick="manageGazalFiles()">✏️ PDF ni boshqarish (nom, tartib, o‘chirish)</button>' : '') + '<button class="bpGhost" type="button" onclick="openBookInfo(\'__edit\')">✏️ Ma‘lumotlarni kiritish</button><button class="bpGhost" type="button" onclick="openBookEditor(\'closed\')">✏️ Test savollarini tahrirlash / qo‘shish</button><button class="bpGhost" type="button" onclick="manageItem()">⚙️ Boshqarish: nom, muqova, rasmlar, o‘chirish</button><p class="muted bpAdminNote">👑 Savol formati: «Savol / A) B) C) / Javob: B / Izoh: …». Ochiq test ilovada ko‘rsatilmaydi.</p>' : '');
     box.innerHTML = h; bindTabs();
     var gal = $('bkGal'); if (gal) gal.onclick = function (e) { var b = e.target.closest('.bkTh'); if (b) viewer(pics, +b.getAttribute('data-i')); };
@@ -311,7 +316,7 @@
     if (ST.tab === 'info') {
       body = '<p class="bkTip2">Asarni tanlang — rasmli konspekt ochiladi.</p><div class="bkShelf" id="bkShelf">' + its.map(function (it) { return '<button type="button" class="bkBook" data-n="' + it.n + '"><div class="bkBt" id="bkt' + it.n + '"><span>⏳</span></div><b>' + E(it.title) + '</b><small>🖼 ' + ((it.pics || 0) + 1) + ' sahifa</small>' + (canOpen(it) ? '' : '<i class="bkLk">🔒</i>') + '</button>'; }).join('') + '</div>';
     } else if (ST.tab === 'data') {
-      body = '<p class="bkTip2">Qahramonlar, voqealar rivoji va muhim manbalar.</p><div class="bkRows" id="bkRows">' + its.map(function (it, i) { return '<button type="button" class="bkRow" data-n="' + it.n + '"><i>' + (i + 1) + '</i><div><b>' + E(it.title) + '</b><small>' + (it.author ? E(it.author) + ' • ' : '') + (it.has_info ? '📖 ma‘lumot bor' : 'tez orada') + '</small></div>' + (canOpen(it) ? '<u>›</u>' : '<u>🔒</u>') + '</button>'; }).join('') + '</div>';
+      body = '<p class="bkTip2">Qahramonlar, voqealar rivoji va muhim manbalar.</p><div class="bkRows" id="bkRows">' + its.map(function (it, i) { return '<button type="button" class="bkRow" data-n="' + it.n + '"><i>' + (i + 1) + '</i><div><b>' + E(it.title) + '</b><small>' + (it.author ? E(it.author) : '') + '</small><span class="bkBd">' + (it.files ? '<em class="on">📕 Kitob</em>' : '<em>📕 yo‘q</em>') + (it.has_info ? '<em class="on">📖 Ma‘lumot</em>' : '<em>📖 yo‘q</em>') + (it.qc ? '<em class="on">🎯 ' + it.qc + ' savol</em>' : '') + '</span></div>' + (canOpen(it) ? '<u>›</u>' : '<u>🔒</u>') + '</button>'; }).join('') + '</div>';
     } else {
       var nq = its.reduce(function (t, x) { return t + (canOpen(x) ? (x.qc || 0) : 0); }, 0), nh = its.filter(function (x) { return canOpen(x) && x.has_info; }).length, locked = !(B.has_access || B.is_admin);
       function card(id, ico, name, desc, meta, ok, cls) { return '<button type="button" class="bxCard ' + cls + '" data-x="' + id + '"' + (ok ? '' : ' disabled') + '><i>' + ico + '</i><div><b>' + name + '</b><small>' + desc + '</small><u>' + meta + '</u></div><span>›</span></button>'; }
