@@ -14,7 +14,7 @@
   /* ======================================================= MUSIQA */
   var MS = (function () {
     var ctx = null, master = null, noiseBuf = null, timer = null, mood = null, step = 0, nextT = 0, audio = null, cur = '', motif = null, bar = 0;
-    var muted = !!LS.g('ms_mute', 0), floatOn = true, btn = null;
+    var SYNTH = false, muted = !!LS.g('ms_mute', 0), floatOn = true, btn = null;
     var ROOT = 293.66;   // re (D)
     function hz(semi) { return ROOT * Math.pow(2, semi / 12); }
     var HIJAZ = [0, 1, 4, 5, 7, 8, 10, 12, 13, 16, 17, 19], RAST = [0, 2, 4, 5, 7, 9, 10, 12, 14, 16, 17, 19], NAH = [0, 2, 3, 5, 7, 8, 11, 12, 14, 15, 17, 19];
@@ -77,10 +77,10 @@
           try {
             fetch('music/' + file + '.mp3', { method: 'HEAD' }).then(function (r) {
               if (cur !== name) return;
-              if (r.ok) { audio = new Audio('music/' + file + '.mp3'); audio.loop = true; audio.volume = muted ? 0 : 0.6; audio.play().catch(function () {}); ui(); } else go();
-            }).catch(go);
+              if (r.ok) { audio = new Audio('music/' + file + '.mp3'); audio.loop = true; audio.volume = muted ? 0 : 0.6; audio.play().catch(function () {}); ui(); } else { ui(); }   // mp3 yo'q: sintez o'chirilgan (SYNTH=false)
+            }).catch(function () { ui(); });
           } catch (e) { go(); }
-        } else go();
+        } else if (SYNTH) go();
         ui();
       },
       stop: function (keepCur) {
