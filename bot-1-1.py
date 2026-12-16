@@ -5879,7 +5879,11 @@ class HealthHandler(BaseHTTPRequestHandler):
             if mx.is_banned(uid): self._json({'ok':False,'error':'Hisobingiz bloklangan.'},403); return False
             if MINIAPP_SUB_GATE and not self._is_admin(uid) and int(uid) < 7_000_000_000_000 and self.path.startswith('/api/') and not self.path.startswith(('/api/sub/','/api/cert/','/api/pay/sms','/api/vd/')) and not miniapp_sub_ok(uid):
                 self._json({'ok':False,'sub_required':True,'error':'Avval asosiy kanalga a’zo bo‘ling.','channel':REQUIRED_CHANNEL,'channel_url':REQUIRED_CHANNEL_URL},403); return False
-            if not self._is_admin(uid) and not mx.allow('u:%s'%uid, per_min, 60): self._json({'ok':False,'error':'Juda tez-tez so‘rov yuboryapsiz. Biroz kuting.'},429); return False
+            # v180: ilova (APK) foydalanuvchilari uchun yumshoqroq limit; rasm/sahifa/test so'rovlari hisobga olinmaydi (kitoblar ro'yxati 30+ muqova yuklaydi)
+            _pp = self.path.split('?')[0]
+            _free = _pp.startswith(('/api/books/thumb','/api/books/img','/api/books/pic','/api/doc/page','/api/ax/mt/'))
+            if int(uid) >= 7_000_000_000_000: per_min = max(per_min, 400)
+            if not _free and not self._is_admin(uid) and not mx.allow('u:%s'%uid, per_min, 60): self._json({'ok':False,'error':'Juda tez-tez so‘rov yuboryapsiz. Biroz kuting.'},429); return False
         return True
     def _is_admin(self,uid): return uid is not None and int(uid)==int(ADMIN_ID)
     def _is_member(self,uid):
@@ -7572,13 +7576,34 @@ def start_backup_loop():
 
 async def backup_cmd(update, context):
     if update.effective_user.id!=ADMIN_ID: return
+    import gzip, shutil
     tmp=await asyncio.to_thread(backup_db_file)
+    gz=tmp+'.gz'
     try:
-        with open(tmp,'rb') as _bf:
-            await update.message.reply_document(InputFile(_bf,filename=_backup_name()),caption='💾 Baza zaxira nusxasi. Saqlab qo‘ying.\n\nTiklash uchun shu faylni botga yuboring, izohiga yozing:\n/restore ha')
+        # v182: Telegram bot fayl limiti ~50 MB — baza siqiladi (odatda 5-10 baravar kichrayadi)
+        def _pack():
+            with open(tmp,'rb') as fi, gzip.open(gz,'wb',compresslevel=6) as fo: shutil.copyfileobj(fi,fo)
+        await asyncio.to_thread(_pack)
+        sz=os.path.getsize(gz); name=_backup_name()+'.gz'
+        cap='💾 Baza zaxira nusxasi (siqilgan, %.1f MB). Saqlab qo‘ying.\n\nTiklash uchun shu faylni botga yuboring, izohiga yozing:\n/restore ha'%(sz/1048576)
+        if sz<=48*1024*1024:
+            with open(gz,'rb') as _bf: await update.message.reply_document(InputFile(_bf,filename=name),caption=cap)
+        else:
+            n=0
+            with open(gz,'rb') as _bf:
+                while True:
+                    chunk=_bf.read(45*1024*1024)
+                    if not chunk: break
+                    n+=1
+                    await update.message.reply_document(InputFile(io.BytesIO(chunk),filename='%s.part%d'%(name,n)),caption='💾 Zaxira %d-qism'%n)
+            await update.message.reply_text('Baza katta bo‘lgani uchun %d qismga bo‘lindi. Barcha qismlarni saqlang.'%n)
+    except Exception as e:
+        logger.exception('backup_cmd')
+        await update.message.reply_text('❌ Zaxira yuborib bo‘lmadi: %s'%str(e)[:300])
     finally:
-        try: os.remove(tmp)
-        except Exception: logger.debug("e'tiborsiz xato (qator 5684)", exc_info=True)
+        for _p in (tmp,gz):
+            try: os.remove(_p)
+            except Exception: pass
 
 async def restore_cmd(update, context):
     if update.effective_user.id!=ADMIN_ID: return
@@ -7588,6 +7613,8 @@ async def restore_cmd(update, context):
     if doc.file_size and doc.file_size>45*1024*1024: await msg.reply_text('Fayl juda katta.'); return
     try:
         tg_file=await context.bot.get_file(doc.file_id); data=bytes(await tg_file.download_as_bytearray())
+        if data[:2]==b'\x1f\x8b':
+            import gzip; data=gzip.decompress(data)
         old=await asyncio.to_thread(backup_db_bytes)
         await msg.reply_document(InputFile(io.BytesIO(old),filename='oldingi_'+_backup_name()),caption='Xavfsizlik uchun tiklashdan oldingi baza nusxasi.')
         await asyncio.to_thread(restore_db_bytes,data)
