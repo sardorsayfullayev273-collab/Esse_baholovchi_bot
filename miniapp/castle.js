@@ -63,7 +63,7 @@
     document.head.appendChild(st);
     root = document.createElement('div'); root.id = 'csRoot';
     root.innerHTML =
-      '<div class="csTop"><button type="button" id="csX">✕</button><div class="csTt" id="csTt">Qal‘a himoyasi<small id="csSub"></small></div><div class="csHearts" id="csHe"></div></div>' +
+      '<div class="csTop"><button type="button" id="csX">✕</button><div class="csTt" id="csTt">Qal‘a himoyasi<small id="csSub"></small></div>' + (window.MS ? window.MS.btnHtml() : '') + '<div class="csHearts" id="csHe"></div></div>' +
       '<div class="csField" id="csField"><canvas id="csCv"></canvas><div class="csHud"><div id="csH1">⚔ 0</div><div id="csH2">🔥 0</div></div><div class="csBanner" id="csBn"></div></div>' +
       '<div class="csPanel" id="csPn"></div>' +
       '<div class="csScr" id="csMenu"></div><div class="csScr" id="csRes"></div>';
@@ -71,6 +71,7 @@
     cv = $('csCv'); cx = cv.getContext('2d');
     $('csX').onclick = function () { stopGame(); showMenu(); };
     window.addEventListener('resize', function () { if (root.classList.contains('on')) { fit(); } });
+    try { var rt = 0; new ResizeObserver(function () { clearTimeout(rt); rt = setTimeout(function () { if (root.classList.contains('on') && $('csField').offsetHeight > 50) fit(); }, 80); }).observe($('csField')); } catch (e) {}
   }
   function fit() {
     var f = $('csField'); if (!f) return;
@@ -281,8 +282,11 @@
     var needSrv = cat === 'all' || cat === 'nazar' || cat === 'asar';
     Promise.all([loadPool(), (needSrv || (lv > FREE_LV && PREM === false)) ? api('game', { lv: lv, cat: needSrv ? cat : 'none' }) : Promise.resolve({ ok: true, qs: [] }), loadImages()]).then(function (rr) {
       var base = rr[0], sv = rr[1];
-      if (sv && sv.locked) { PREM = false; lockMsg(); return; }
-      var extra = (sv && sv.ok ? sv.qs || [] : []).map(srvQ).filter(Boolean);
+      if (sv && sv.locked) { PREM = false; LS.s('cs_prem', 0); lockMsg(); return; }
+      var rawq = sv && sv.ok ? (sv.qs || []) : null;
+      if (rawq && rawq.length && sv.premium) LS.s('cs_q_' + cat, rawq.slice(0, 90));
+      if (!rawq && needSrv && LS.g('cs_prem', 0)) rawq = LS.g('cs_q_' + cat, null);   // internet yo'q: Premium foydalanuvchi uchun oxirgi saqlangan savollar
+      var extra = (rawq || []).map(srvQ).filter(Boolean);
       if ((cat === 'nazar' || cat === 'asar') && !extra.length) { say('Savollarni yuklab bo‘lmadi. Internetni tekshiring.'); return; }
       var pool = (cat === 'nazar' || cat === 'asar') ? extra : base.concat(extra);
       var P = params(lv), cands = cat && cat !== 'all' ? pool.filter(function (q) { return q.c === cat; }) : pool;
@@ -298,6 +302,7 @@
       $('csTt').firstChild.nodeValue = 'Qal‘a himoyasi'; $('csSub').textContent = lv + '-daraja';
       $('csPn').style.display = ''; $('csField').style.display = '';
       root.querySelector('.csTop').style.display = '';
+      try { window.__mgHooks && window.__mgHooks.castle(true); } catch (e) {}
       fit(); heartsUI(); hud(); nextQ();
       last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
       banner(lv + '-daraja');
@@ -334,8 +339,10 @@
       if (kind !== 'arrow') banner(kind === 'cannon' ? 'To‘p zarbasi!' : 'Olov o‘qi!');
       setTimeout(function () { if (G === g && !g.over) nextQ(); }, 650);
     } else {
-      g.wrong++; g.streak = 0; g.shake = 0.35; g.freeze = true;
-      var tgt = nearest(); if (tgt) tgt.d = Math.min(0.96, tgt.d + 0.1);
+      g.wrong++; g.streak = 0; g.shake = 0.45; g.flash = 0.45; g.freeze = true;
+      g.hearts = Math.max(0, g.hearts - 1); heartsUI(); burst(W / 2, WT(), '#ff5a3d', 16); banner(i < 0 ? 'Vaqt tugadi!' : 'Qal‘a zarba oldi!');
+      var tgt = nearest(); if (tgt) tgt.d = Math.min(0.96, tgt.d + 0.08);
+      if (g.hearts <= 0) end(false);
       try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
       g.mist.push({ q: q.q, a: q.o[q.a], p: i >= 0 ? q.o[i] : 'Vaqt tugadi', e: q.e });
       if (q.e) $('csEx').innerHTML = '<div class="csExp">' + E(q.e) + '</div>';
@@ -475,7 +482,7 @@
   /* ------------------------------------------------ bosh ekran */
   var CATSEL = LS.g('cs_cat', 'all');
   function showMenu() {
-    stopGame(); build();
+    stopGame(); build(); try { window.__mgHooks && window.__mgHooks.castle(false); } catch (e) {}
     $('csRes').classList.remove('on');
     $('csPn').style.display = 'none'; $('csField').style.display = 'none'; root.querySelector('.csTop').style.display = 'none';
     var m = $('csMenu'); m.classList.add('on');
@@ -483,7 +490,7 @@
     $('csBack').onclick = closeCastle;
     Promise.all([loadPool(), api('gstate')]).then(function (rr) {
       var pool = rr[0], gs = rr[1];
-      if (gs && gs.ok) { PREM = !!gs.premium; FREE_LV = gs.free_lv || 3; } else if (gs && gs._none) { PREM = true; } else if (PREM == null) { PREM = false; }
+      if (gs && gs.ok) { PREM = !!gs.premium; FREE_LV = gs.free_lv || 3; LS.s('cs_prem', PREM ? 1 : 0); } else if (gs && gs._none) { PREM = true; } else if (PREM == null) { PREM = !!LS.g('cs_prem', 0); }
       var cats = {}; pool.forEach(function (q) { cats[q.c] = (cats[q.c] || 0) + 1; });
       var keys = Object.keys(cats).filter(function (k) { return cats[k] >= 8; }).sort(function (a, b) { return cats[b] - cats[a]; });
       keys = ['nazar', 'asar'].concat(keys.filter(function (k) { return k !== 'nazar' && k !== 'asar'; }));
@@ -498,7 +505,7 @@
         var prm = !PREM && i > FREE_LV, lock = i > p.done + 1 && !prm, s = p.stars[i] || 0;
         h += '<button type="button" class="csLb' + (lock ? ' lock' : '') + (i === cur ? ' cur' : '') + '" data-l="' + i + '" data-p="' + (prm ? 1 : 0) + '">' + (prm ? '👑' : lock ? '🔒' : i) + '<small>' + (prm ? 'Premium' : lock ? '' : '★★★'.slice(0, s) + '☆☆☆'.slice(0, 3 - s)) + '</small></button>';
       }
-      h += '</div>' + (PREM ? '' : '<button type="button" class="csPrem" id="csPrem">👑 Premium: barcha 10 daraja ochiladi</button>') + '<p class="csNote">Bepul: 1–' + FREE_LV + '-daraja. Qal‘a 5 ta yurakka ega. Ketma-ket 3 ta to‘g‘ri javob — olov o‘qi, 5 ta — to‘p zarbasi. Daraja oxirida sarkarda keladi.</p>';
+      h += '</div>' + (PREM ? '' : '<button type="button" class="csPrem" id="csPrem">👑 Premium: barcha 10 daraja ochiladi</button>') + '<p class="csNote">Bepul: 1–' + FREE_LV + '-daraja. Qal‘a 5 ta yurakka ega: xato javob yoki dushmanning devorga yetishi yurakni kamaytiradi. Ketma-ket 3 ta to‘g‘ri javob — olov o‘qi, 5 ta — to‘p zarbasi. Daraja oxirida sarkarda keladi.</p>';
       m.innerHTML = h; m.scrollTop = 0;
       $('csBack').onclick = closeCastle;
       if ($('csPrem')) $('csPrem').onclick = function () { closeCastle(); try { window.openSection && window.openSection('apkPrem'); } catch (e) {} };
@@ -507,7 +514,12 @@
     });
   }
   function openCastle() { loadImages(); build(); root.classList.add('on'); document.body.style.overflow = 'hidden'; showMenu(); }
-  function closeCastle() { stopGame(); if (root) root.classList.remove('on'); document.body.style.overflow = ''; }
+  function closeCastle() { stopGame(); try { window.__mgHooks && window.__mgHooks.castle(false); } catch (e) {} BG = FG = null; if (root) root.classList.remove('on'); document.body.style.overflow = ''; }
+  document.addEventListener('visibilitychange', function () {
+    if (!G || G.over) return;
+    if (document.hidden) { cancelAnimationFrame(raf); raf = 0; G.hiddenAt = performance.now(); }
+    else if (!raf) { var gap = performance.now() - (G.hiddenAt || performance.now()); if (G.qStart) G.qStart += gap; last = performance.now(); raf = requestAnimationFrame(loop); }
+  });
   window.openCastle = openCastle;
 
   /* ------------------------------------------------ Mashq sahifasiga kirish kartasi */
@@ -519,5 +531,6 @@
     var head = m.querySelector('.pgHead');
     if (head && head.nextSibling) m.insertBefore(b, head.nextSibling); else m.insertBefore(b, m.firstChild);
   }
+  window.__csQ = { loadPool: loadPool, api: api, srvQ: srvQ, norm: norm };
   inject(); setInterval(inject, 1200);
 })();
