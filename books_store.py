@@ -553,6 +553,20 @@ def import_content(path, force=False, sec='asar'):
     return done, skipped, missing
 
 
+def import_questions(path, sec='asar'):
+    """v176: books/asar_questions.json — savolsiz (yopiq testi bo'sh) asarlarga savollarni bir marta qo'shadi. Band asarga tegmaydi."""
+    import json
+    data = json.load(open(path, encoding='utf-8'))
+    by_title = {_norm_title(b['title']): b['n'] for b in list_books(sec)}
+    added = {}
+    for title, qs in data.items():
+        n = by_title.get(_norm_title(title))
+        if n is None or question_count(n, 'closed') > 0: continue
+        add_questions(n, [{'text': q['text'], 'options': q['options'], 'answer': q['answer'], 'explanation': q.get('explanation', '')} for q in qs], kind='closed')
+        added[title] = len(qs)
+    return added
+
+
 def get_sections(n):
     """{'heroes':..., 'important':..., 'plot':...}. Eski (botdagi /asar_malumot) matni bo'lsa va bo'limlar bo'sh bo'lsa,
     u «Muhim ma'lumotlar» sifatida ko'rsatiladi."""

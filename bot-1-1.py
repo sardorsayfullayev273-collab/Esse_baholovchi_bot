@@ -6201,7 +6201,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 _fid=bk_.free_id()
                 if adm: items=[dict(x,free=(x['n']==_fid)) for x in items]
                 else:   # v40: nimalar borligini hamma ko'radi (soni), ichiga kirish huquqi alohida tekshiriladi
-                    items=[{'n':x['n'],'title':x['title'],'author':x['author'],'pics':x['pics'],'files':x['files'],'pdf_new':x.get('pdf_new',False),'has_info':x['has_info'],'qn':x['qn'],'free':(x['n']==_fid)} for x in items]
+                    items=[{'n':x['n'],'title':x['title'],'author':x['author'],'pics':x['pics'],'files':x['files'],'pdf_new':x.get('pdf_new',False),'has_info':x['has_info'],'qn':x['qn'],'qc':x.get('qc',x['qn']),'fid':((bk_.file_list(x['n']) or [{}])[0].get('id') if x['files'] else 0),'free':(x['n']==_fid)} for x in items]
                 _gid=bk_.general_id(create=bool(adm))
                 _gen=({'n':_gid,'qn':bk_.question_count(_gid),'open':bool(adm or mem or (self._general_open() and has)),'public':bool(self._general_open() or mem)} if (_gid and (ready or adm)) else None)
                 self._json({'ok':True,'sec':'asar','title':cfg['title'],'item_name':cfg['item'],'ready':ready,'is_admin':adm,'has_access':has,'extra':bool(has),'price':mp.BOOKS_UZS,'items':items,'general':_gen}); return
@@ -6300,7 +6300,9 @@ class HealthHandler(BaseHTTPRequestHandler):
                 self.send_response(200); self.send_header('Content-Type','image/jpeg'); self.send_header('Content-Length',str(len(data))); self.send_header('Cache-Control','private, max-age=3600'); self.send_header('Access-Control-Allow-Origin','*'); self.end_headers(); self.wfile.write(data); return
             if self.path=='/api/simple/tests':
                 _me=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
-                self._json({'ok':True,'tests':[{**{k:v for k,v in t.items() if k!='created_by'},'mine':(_me is not None and t.get('created_by')==_me),**{k:v for k,v in tr_.info('simple',t['code']).items() if k in ('closes_at','closed')}} for t in st_.list_all()]}); return
+                _sl=[{**{k:v for k,v in t.items() if k!='created_by'},'mine':(_me is not None and t.get('created_by')==_me),**{k:v for k,v in tr_.info('simple',t['code']).items() if k in ('closes_at','closed')}} for t in st_.list_all()]
+                if self.headers.get('X-App-Token') and not self._is_admin(_me): _sl=[t for t in _sl if not t.get('closed') and (t.get('n') or 0)>0]   # v176
+                self._json({'ok':True,'tests':_sl}); return
             if self.path.startswith('/api/simple/test/'):
                 t=st_.get(self.path.rsplit('/',1)[-1])
                 if not t: self._json({'ok':False,'error':'Test topilmadi'},404); return
@@ -6384,11 +6386,21 @@ class HealthHandler(BaseHTTPRequestHandler):
             if self.path.startswith('/api/mock/'):
                 _uu=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 _r=mk_.handle_get(self.path,_uu,self._is_admin(_uu))
-                if _r is not None: self._json(_r[0],_r[1]); return
+                if _r is not None:
+                    if self.path=='/api/mock/list' and self.headers.get('X-App-Token') and not self._is_admin(_uu) and isinstance(_r[0],dict):   # v176: tugagan mocklar ilovada ko'rinmaydi
+                        _r=({**_r[0],'mocks':[m for m in (_r[0].get('mocks') or []) if m.get('status')!='closed']},_r[1])
+                    self._json(_r[0],_r[1]); return
             if self.path=='/api/national/tests':
                 tests=[{'code':t['code'],'title':t['title'],'subject':t['subject'],'duration_min':t['duration_min'],'created_at':t['created_at'],'official':t['official'],'attempts':t['attempts'],**{k:v for k,v in tr_.info('ms',t['code']).items() if k in ('closes_at','closed')},'mine':bool((_mm:=tr_.get_meta('ms',t['code'])) and self._user() and _mm.get('created_by')==self._user())} for t in mx.list_tests_ex(ADMIN_ID)]
                 _mc=mk_.mock_codes()
                 tests=[x for x in tests if x['code'] not in _mc or self._is_admin(self._user())]
+                if self.headers.get('X-App-Token') and not self._is_admin(self._user()):   # v176: faqat ilova — muddati tugagan va savolsiz testlar ko'rinmaydi
+                    def _hasq(c):
+                        try:
+                            t_=get_test(c); qs_=(t_ or {}).get('questions') or []
+                            return sum(1 for q in qs_ if (q.get('text') or q.get('option_texts') or q.get('match_options'))) >= 20
+                        except Exception: return False
+                    tests=[x for x in tests if not x.get('closed') and _hasq(x['code'])]
                 self._json({'ok':True,'tests':tests}); return
             if self.path=='/api/national/prep/resources':
                 public=[]
@@ -9219,6 +9231,17 @@ async def books_video_handler(update, context):
         await m.reply_text(f"⚠️ Videoni saqlab bo‘lmadi: {e}")
     raise ApplicationHandlerStop
 
+def _diag_seed():
+    """v176: books/diag_seed.json — «Diagnostik test-1» (BBA namunaviy test) bo'lmasa bir marta yaratiladi."""
+    try:
+        _p=os.path.join(os.path.dirname(os.path.abspath(__file__)),"books","diag_seed.json")
+        if not os.path.exists(_p): return
+        d=json.load(open(_p,encoding="utf-8"))
+        if any((t.get("title") or "").strip()==d["title"] for t in list_tests()): return
+        code=create_test(d["title"],d["questions"],ADMIN_ID,subject=d.get("subject","Ona tili va adabiyot"),duration=int(d.get("duration",180)),publish=1)
+        logger.info("diag seed created: %s",code)
+    except Exception as e: logger.warning("diag seed failed: %s",e)
+
 def _asar_autofill():
     """v174: books/asar_content.json dagi tayyor matnlar bo'sh bo'limlarga o'zi to'ldiriladi (band bo'limga tegmaydi)."""
     try:
@@ -9226,6 +9249,10 @@ def _asar_autofill():
         if os.path.exists(_p):
             done,_sk,_ms=bk_.import_content(_p,force=False)
             if done: logger.info("asar autofill: %s",len(done))
+        _q=os.path.join(os.path.dirname(os.path.abspath(__file__)),"books","asar_questions.json")
+        if os.path.exists(_q):
+            _ad=bk_.import_questions(_q)
+            if _ad: logger.info("asar questions: %s",_ad)
     except Exception as e: logger.warning("asar autofill failed: %s",e)
 
 async def asar_toldir_cmd(update, context):
@@ -9925,7 +9952,7 @@ def main():
     try:
         if cc_ctl is not None: cc_ctl.init()   # v109
     except Exception: logger.exception("class_ctl init")
-    st_.init_simple_db(); tr_.init_results_db(); gt_.init_growth_db(); lh_.init(); g92_.init(); (ex_.init() if ex_ else None); (cc_.init() if cc_ else None); (ta_.init() if ta_ else None); (ach_.init() if ach_ else None); (at_.init() if at_ else None); ac_.init_cost_db(); bk_.init_books_db(); rs_.init(); qz_.init(); _vd_boot(); bk_.seed_from_dir(BOOKS_DIR); _asar_autofill(); threading.Thread(target=_qz_loop, daemon=True).start()
+    st_.init_simple_db(); tr_.init_results_db(); gt_.init_growth_db(); lh_.init(); g92_.init(); (ex_.init() if ex_ else None); (cc_.init() if cc_ else None); (ta_.init() if ta_ else None); (ach_.init() if ach_ else None); (at_.init() if at_ else None); ac_.init_cost_db(); bk_.init_books_db(); rs_.init(); qz_.init(); _vd_boot(); bk_.seed_from_dir(BOOKS_DIR); _asar_autofill(); _diag_seed(); threading.Thread(target=_qz_loop, daemon=True).start()
     try: ms_.seed(bk_)   # v72: Mashq bo'limlariga tayyor mavzu va testlar (bir marta)
     except Exception: logger.exception('mashq_seed')
     try: mx.cache_init()
