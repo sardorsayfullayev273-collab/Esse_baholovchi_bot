@@ -174,6 +174,84 @@ def finish(uid, admin, tid, score, total):
     return {"ok": True}
 
 
+# ---------------------------------------------------------------- Qal'a himoyasi (o'yin)
+FREE_LV = 3
+
+
+def _asar_path():
+    base = os.path.dirname(os.path.abspath(__file__))
+    for p in (os.path.join(base, "books", "asar_questions.json"), os.path.join(base, "asar_questions.json")):
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def _clean(t):
+    if isinstance(t, (list, tuple)):
+        t = "\n".join(str(x) for x in t)
+    return str(t or "").replace("**", "").replace(",,", "\n").strip()
+
+
+def _pool_nazar():
+    out = []
+    for s in _data().get("sections", []):
+        for t in s.get("tests", []):
+            if t.get("passage"):
+                continue
+            for q in t.get("questions", []):
+                o = q.get("options") or []
+                a = q.get("answer")
+                if len(o) < 2 or not isinstance(a, int) or not (0 <= a < len(o)):
+                    continue
+                out.append({"q": _clean(q.get("text", "")), "m": _clean(q.get("matn", "")), "o": [_clean(t) for t in o], "a": a, "e": _clean(q.get("izoh", "")), "c": "nazar"})
+    return out
+
+
+def _pool_asar():
+    p = _asar_path()
+    if not p:
+        return []
+    try:
+        with open(p, encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception:
+        return []
+    out = []
+    for work, arr in (d.items() if isinstance(d, dict) else []):
+        for q in arr or []:
+            o = q.get("options") or []
+            a = q.get("answer")
+            if isinstance(a, str) and len(a) == 1 and a.upper() in "ABCDEF":
+                a = "ABCDEF".index(a.upper())
+            if len(o) < 2 or not isinstance(a, int) or not (0 <= a < len(o)):
+                continue
+            out.append({"q": _clean(q.get("text", "")), "m": "", "o": [_clean(t) for t in o], "a": a, "e": _clean(q.get("explanation", "")), "c": "asar", "w": work})
+    return out
+
+
+def game(uid, admin, body):
+    import random
+    try:
+        lv = int(body.get("lv") or 1)
+    except Exception:
+        lv = 1
+    cat = str(body.get("cat") or "all")
+    prem = _premium(uid, admin)
+    if lv > FREE_LV and not prem:
+        raise MtErr(403, "Bu daraja Premium obunachilar uchun.", {"locked": True})
+    qs = []
+    if cat in ("nazar", "all"):
+        p = _pool_nazar(); random.shuffle(p); qs += p[:(80 if cat == "nazar" else 40)]
+    if cat in ("asar", "all"):
+        p = _pool_asar(); random.shuffle(p); qs += p[:(80 if cat == "asar" else 30)]
+    return {"ok": True, "premium": prem, "free_lv": FREE_LV, "qs": qs}
+
+
+def gstate(uid, admin):
+    return {"ok": True, "premium": _premium(uid, admin), "free_lv": FREE_LV,
+            "n_nazar": len(_pool_nazar()), "n_asar": len(_pool_asar())}
+
+
 def handle(path, body, uid, admin):
     body = body if isinstance(body, dict) else {}
     try:
@@ -182,6 +260,8 @@ def handle(path, body, uid, admin):
         if a == "sec": return 200, section(uid, admin, str(body.get("id") or ""))
         if a == "test": return 200, test_get(uid, admin, str(body.get("id") or ""))
         if a == "check": return 200, check(uid, admin, str(body.get("id") or ""), body.get("i"), body.get("a"))
+        if a == "game": return 200, game(uid, admin, body)
+        if a == "gstate": return 200, gstate(uid, admin)
         if a == "finish": return 200, finish(uid, admin, str(body.get("id") or ""), body.get("score"), body.get("total"))
         return 404, {"ok": False, "error": "Topilmadi."}
     except MtErr as e:
