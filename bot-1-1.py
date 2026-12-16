@@ -168,6 +168,7 @@ ADMIN_ID = int(os.getenv("ADMIN_ID", "1953416343"))
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "Sardor_Sayfullayev777").lstrip("@").strip()
 ADMIN_CONTACT_URL = os.getenv("ADMIN_CONTACT_URL", "https://t.me/Sardor_Sayfullayev777")
 DB_PATH = os.getenv("BOT_DB_PATH", "esse_bot.sqlite3")
+APK_ONLY_DIAG = os.getenv("APK_ONLY_DIAG", "1") != "0"   # v182: ilovada o'quvchilarga faqat «Diagnostik test-N» ko'rinadi
 EMBLEM_PATH = os.getenv("EMBLEM_PATH", "emblem.png")
 
 # PDF himoyasi: Telegram Bot API orqali yuklab olish chegarasi 20 MB.
@@ -6305,7 +6306,7 @@ class HealthHandler(BaseHTTPRequestHandler):
             if self.path=='/api/simple/tests':
                 _me=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 _sl=[{**{k:v for k,v in t.items() if k!='created_by'},'mine':(_me is not None and t.get('created_by')==_me),**{k:v for k,v in tr_.info('simple',t['code']).items() if k in ('closes_at','closed')}} for t in st_.list_all()]
-                if self.headers.get('X-App-Token') and not self._is_admin(_me): _sl=[t for t in _sl if not t.get('closed') and (t.get('n') or 0)>0]   # v176
+                if self.headers.get('X-App-Token') and not self._is_admin(_me): _sl=[] if APK_ONLY_DIAG else [t for t in _sl if not t.get('closed') and (t.get('n') or 0)>0]   # v176/v182: ilovada oddiy testlar yo'q
                 self._json({'ok':True,'tests':_sl}); return
             if self.path.startswith('/api/simple/test/'):
                 t=st_.get(self.path.rsplit('/',1)[-1])
@@ -6392,7 +6393,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 _r=mk_.handle_get(self.path,_uu,self._is_admin(_uu))
                 if _r is not None:
                     if self.path=='/api/mock/list' and self.headers.get('X-App-Token') and not self._is_admin(_uu) and isinstance(_r[0],dict):   # v176: tugagan mocklar ilovada ko'rinmaydi
-                        _r=({**_r[0],'mocks':[m for m in (_r[0].get('mocks') or []) if m.get('status')!='closed']},_r[1])
+                        _r=({**_r[0],'mocks':([] if APK_ONLY_DIAG else [m for m in (_r[0].get('mocks') or []) if m.get('status')!='closed'])},_r[1])
                     self._json(_r[0],_r[1]); return
             if self.path=='/api/national/tests':
                 tests=[{'code':t['code'],'title':t['title'],'subject':t['subject'],'duration_min':t['duration_min'],'created_at':t['created_at'],'official':t['official'],'attempts':t['attempts'],**{k:v for k,v in tr_.info('ms',t['code']).items() if k in ('closes_at','closed')},'mine':bool((_mm:=tr_.get_meta('ms',t['code'])) and self._user() and _mm.get('created_by')==self._user())} for t in mx.list_tests_ex(ADMIN_ID)]
@@ -6404,7 +6405,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                             t_=get_test(c); qs_=(t_ or {}).get('questions') or []
                             return sum(1 for q in qs_ if (q.get('text') or q.get('option_texts') or q.get('match_options'))) >= 20
                         except Exception: return False
-                    tests=[x for x in tests if not x.get('closed') and _hasq(x['code'])]
+                    tests=[x for x in tests if not x.get('closed') and _hasq(x['code']) and (not APK_ONLY_DIAG or str(x.get('title') or '').strip().lower().startswith('diagnostik test'))]   # v182
                 self._json({'ok':True,'tests':tests}); return
             if self.path=='/api/national/prep/resources':
                 public=[]

@@ -77,13 +77,21 @@ def _prog(uid):
 
 def home(uid, admin):
     pr = _prog(uid)
-    out = []
-    for s in _data().get("sections", []):
-        ts = s["tests"]
-        out.append({"id": s["id"], "title": s["title"], "icon": s["icon"], "color": s["color"], "desc": s["desc"],
-                    "tests": len(ts), "q": sum(len(t["questions"]) for t in ts),
-                    "done": sum(1 for t in ts if t["id"] in pr), "theory": len(s.get("theory") or [])})
-    return {"ok": True, "premium": _premium(uid, admin), "sections": out}
+    d = _data()
+    secs = d.get("sections", [])
+    parts = []
+    for p in d.get("parts", []):
+        items = []
+        for s in secs:
+            if s.get("part") != p["id"]:
+                continue
+            ts = s["tests"]
+            items.append({"id": s["id"], "title": s["title"], "icon": s["icon"], "color": s["color"], "desc": s["desc"],
+                          "kind": s.get("kind", "tests"), "cover": s.get("cover"),
+                          "tests": len(ts), "q": sum(len(t["questions"]) for t in ts),
+                          "done": sum(1 for t in ts if t["id"] in pr), "theory": len(s.get("theory") or [])})
+        parts.append({"id": p["id"], "title": p["title"], "desc": p["desc"], "icon": p["icon"], "cover": p.get("cover"), "pos": p.get("pos"), "items": items})
+    return {"ok": True, "premium": _premium(uid, admin), "parts": parts}
 
 
 def section(uid, admin, sid):
@@ -96,7 +104,7 @@ def section(uid, admin, sid):
         tl.append({"id": t["id"], "title": t["title"], "sub": t.get("sub", ""), "n": len(t["questions"]),
                    "locked": bool(not prem and not t.get("free")), "free": bool(t.get("free")),
                    "big": bool(t.get("passage")), "best": b[0] if b else None, "total": b[1] if b else None})
-    return {"ok": True, "id": s["id"], "title": s["title"], "icon": s["icon"], "color": s["color"], "desc": s["desc"],
+    return {"ok": True, "id": s["id"], "part": s.get("part"), "kind": s.get("kind", "tests"), "title": s["title"], "icon": s["icon"], "color": s["color"], "desc": s["desc"],
             "premium": prem, "theory": s.get("theory") or [], "gallery": s.get("gallery") or [], "tests": tl}
 
 
