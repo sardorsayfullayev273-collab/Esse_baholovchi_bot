@@ -36,7 +36,8 @@
       if (!d.ok) { show('<div class="mtErr">' + E(d.error || 'Xatolik') + '</div>'); return; }
       S.home = d;
       var h = '<div class="mtHero"><small>Sardor Sayfullayev</small><h2>Mumtoz tahlil maktabi</h2><p>Nazariya, mashqlar va rasmiy imtihon topshiriqlari.</p>' +
-        '<span class="mtChip' + (d.premium ? ' on' : '') + '">' + (d.premium ? '👑 Premium: barcha testlar ochiq' : '🎁 Har bo‘limda 1 ta test bepul') + '</span></div>';
+        (d.premium ? '' : '<span class="mtChip">🎁 Har bo‘limda 1 ta test bepul</span>') + '</div>';
+      if (!d.parts || !d.parts.length) { show('<div class="mtErr">Bo‘limlar topilmadi. Serverga books/mt_data.json va app_mt.py yangi holda yuklanganini tekshiring.</div>'); return; }
       h += d.parts.map(function (p, i) {
         var n = 0, q = 0; p.items.forEach(function (x) { n += x.tests; q += x.q; });
         return '<button type="button" class="mtPart p' + (i + 1) + '" data-p="' + p.id + '">' + cov(p.cover, 'big', p.pos) +
@@ -78,7 +79,7 @@
   }
   function tests(d) {
     var prem = d.premium;
-    return '<p class="mtNote">' + (prem ? 'Premium: barcha testlar ochiq.' : '🎁 1-test bepul. Qolganlari Premium obunachilar uchun 🔒') + '</p>' + d.tests.map(function (t, i) {
+    return '<p class="mtNote">' + (prem ? '' : '🎁 1-test bepul. Qolganlari Premium obunachilar uchun 🔒') + '</p>' + d.tests.map(function (t, i) {
       return '<button type="button" class="mtT' + (t.locked ? ' lk' : '') + '" data-id="' + t.id + '" data-lk="' + (t.locked ? 1 : 0) + '"><span class="mtN">' + (i + 1) + '</span><div><b>' + E(t.title) + (t.free ? ' <u>BEPUL</u>' : '') + (t.big ? ' <s>📜 g‘azal</s>' : '') + '</b><small>' + E(t.sub || '') + ' • ' + t.n + ' savol' + '</small></div>' +
         (t.locked ? '<em>🔒</em>' : t.best != null ? '<em class="ok">✅ ' + t.best + '/' + t.total + '</em>' : '<em>›</em>') + '</button>';
     }).join('');
