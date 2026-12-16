@@ -1,0 +1,127 @@
+/* v179 — Mumtoz tahlil maktabi (faqat ilova rejimi) */
+html.apkmode .mtPg{padding-bottom:90px}
+html.apkmode .mtLoad,html.apkmode .mtErr,html.apkmode .mtNote{color:var(--mut,#5e677b);font-size:14px;padding:12px 4px}
+html.apkmode .mtErr{color:#b3261e}
+html.apkmode .mtHero{background:linear-gradient(135deg,#071441,#0f2e8d 70%,#2c53b6);color:#fff;border-radius:20px;padding:18px 18px 16px;margin:6px 0 14px;box-shadow:0 12px 28px rgba(7,20,65,.28);position:relative;overflow:hidden}
+html.apkmode .mtHero:after{content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#e0a00044,transparent 70%)}
+html.apkmode .mtHero small{color:#f3c84b;letter-spacing:.6px;font-weight:700;font-size:12px;text-transform:uppercase}
+html.apkmode .mtHero h2{margin:4px 0 6px;font-size:22px;color:#fff}
+html.apkmode .mtHero p{margin:0 0 10px;opacity:.88;font-size:14px;line-height:1.4}
+html.apkmode .mtChip{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600}
+html.apkmode .mtChip.on{background:#e0a000;color:#1a1200;border-color:#e0a000}
+html.apkmode .mtGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html.apkmode .mtSec{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:0;border-radius:18px;padding:14px 13px 12px;background:#fff;box-shadow:0 1px 3px rgba(9,29,92,.08),0 8px 20px rgba(9,29,92,.08);border-top:4px solid var(--c,#0f2e8d);color:var(--ink,#0c132c);cursor:pointer;min-height:132px}
+html.apkmode .mtSec:active{transform:scale(.98)}
+html.apkmode .mtSec i{font-style:normal;font-size:26px;line-height:1}
+html.apkmode .mtSec b{font-size:15px;line-height:1.2;margin-top:4px}
+html.apkmode .mtSec span{font-size:12px;color:var(--mut,#5e677b);line-height:1.3}
+html.apkmode .mtSec em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--c,#0f2e8d);margin-top:auto;padding-top:6px}
+html.apkmode .mtOld{display:block;width:100%;text-align:left;margin-top:14px;border:1.5px dashed #9fb0d8;background:#f6f8fd;border-radius:16px;padding:12px 14px;color:var(--ink,#0c132c)}
+html.apkmode .mtOld span{display:block;font-size:12.5px;color:var(--mut,#5e677b);margin-top:3px}
+html.apkmode .mtPrem{display:block;width:100%;margin-top:12px;border:0;border-radius:16px;padding:14px;font-weight:800;font-size:15px;background:linear-gradient(135deg,#f3c84b,#e0a000);color:#2a1d00;box-shadow:0 8px 20px rgba(224,160,0,.35)}
+html.apkmode .mtSH{display:flex;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:12px 14px;border-left:5px solid var(--c);box-shadow:0 6px 18px rgba(9,29,92,.08);margin:4px 0 12px}
+html.apkmode .mtSH i{font-style:normal;font-size:30px}
+html.apkmode .mtSH b{display:block;font-size:17px;color:var(--ink,#0c132c)}
+html.apkmode .mtSH span{font-size:12.5px;color:var(--mut,#5e677b)}
+html.apkmode .mtTabs{display:flex;gap:6px;background:#e4e9f3;border-radius:14px;padding:4px;margin-bottom:12px;position:sticky;top:0;z-index:5}
+html.apkmode .mtTabs button{flex:1;border:0;background:transparent;border-radius:10px;padding:9px 4px;font-weight:700;font-size:13px;color:#43506b}
+html.apkmode .mtTabs button.on{background:#fff;color:#0f2e8d;box-shadow:0 2px 8px rgba(9,29,92,.14)}
+/* testlar ro'yxati */
+html.apkmode .mtT{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:0;border-radius:16px;padding:12px 13px;margin-bottom:9px;box-shadow:0 1px 3px rgba(9,29,92,.08),0 6px 16px rgba(9,29,92,.06);color:var(--ink,#0c132c)}
+html.apkmode .mtT.lk{opacity:.82;background:#f4f5f9}
+html.apkmode .mtN{flex:none;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f2e8d,#2c53b6);color:#fff;font-weight:800}
+html.apkmode .mtT.lk .mtN{background:#98a3bb}
+html.apkmode .mtT div{flex:1;min-width:0}
+html.apkmode .mtT b{display:block;font-size:15px}
+html.apkmode .mtT b u{text-decoration:none;background:#1f9d57;color:#fff;border-radius:6px;font-size:10px;padding:2px 6px;margin-left:4px;vertical-align:2px}
+html.apkmode .mtT b s{text-decoration:none;background:#fff1cf;color:#8a5d00;border-radius:6px;font-size:10.5px;padding:2px 6px;margin-left:2px}
+html.apkmode .mtT small{font-size:12px;color:var(--mut,#5e677b)}
+html.apkmode .mtT em{font-style:normal;font-size:18px;color:#0f2e8d}
+html.apkmode .mtT em.ok{font-size:12.5px;font-weight:800;color:#1f9d57}
+/* nazariya */
+html.apkmode .mtSrch{width:100%;box-sizing:border-box;border:1.5px solid #d2d9e5;border-radius:14px;padding:11px 14px;font-size:15px;margin-bottom:10px;background:#fff}
+html.apkmode .mtCd{background:#fff;border-radius:18px;padding:14px 14px 12px;margin-bottom:11px;box-shadow:0 1px 3px rgba(9,29,92,.08),0 8px 20px rgba(9,29,92,.07)}
+html.apkmode details.mtCd{padding:0}
+html.apkmode details.mtCd summary{list-style:none;padding:13px 14px;font-size:15px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+html.apkmode details.mtCd summary:after{content:"＋";color:#0f2e8d;font-weight:800}
+html.apkmode details.mtCd[open] summary:after{content:"–"}
+html.apkmode details.mtCd[open]{padding-bottom:12px}
+html.apkmode details.mtCd>*:not(summary){margin-left:14px;margin-right:14px}
+html.apkmode .mtCh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;border-bottom:2px solid #e0a000;padding-bottom:7px}
+html.apkmode .mtCh b{font-size:17px;color:#0b1f66}
+html.apkmode .mtCh em{font-style:normal;font-size:11.5px;font-weight:700;background:#eef2fb;color:#0f2e8d;border-radius:99px;padding:3px 10px;white-space:nowrap}
+html.apkmode .mtP{margin:6px 0;line-height:1.55;font-size:15px;color:#1b2440}
+html.apkmode .mtKv{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+html.apkmode .mtKv div{display:flex;gap:10px;background:#f5f7fc;border-radius:12px;padding:8px 11px;align-items:baseline}
+html.apkmode .mtKv span{flex:none;width:30%;max-width:118px;font-size:12px;font-weight:800;color:#8a5d00;text-transform:uppercase;letter-spacing:.3px}
+html.apkmode .mtKv b{font-weight:600;font-size:14.5px;line-height:1.45;color:#1b2440}
+html.apkmode .mtTb{overflow-x:auto;margin:8px 0}
+html.apkmode .mtTb table{width:100%;border-collapse:collapse;font-size:13.5px}
+html.apkmode .mtTb th,html.apkmode .mtTb td{border:1px solid #d9e0ee;padding:7px 8px;text-align:left}
+html.apkmode .mtTb tr:first-child th{background:#0f2e8d;color:#fff}
+html.apkmode .mtTb tr:not(:first-child) th{background:#f1f4fb}
+html.apkmode .mtSteps{margin:8px 0;padding-left:0;list-style:none;counter-reset:s}
+html.apkmode .mtSteps li{counter-increment:s;position:relative;padding:8px 10px 8px 42px;background:#f5f7fc;border-radius:12px;margin-bottom:6px;font-size:14.5px;line-height:1.45}
+html.apkmode .mtSteps li:before{content:counter(s);position:absolute;left:9px;top:8px;width:24px;height:24px;border-radius:50%;background:#0f2e8d;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+html.apkmode .mtVerse{background:linear-gradient(180deg,#fffaf0,#fff6e0);border:1px solid #f0dfb5;border-left:4px solid #e0a000;border-radius:14px;padding:10px 14px;margin:9px 0;font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.6;color:#3a2a05}
+html.apkmode .mtVerse small{display:block;font:700 11px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.5px;color:#a8780a;margin-bottom:4px}
+html.apkmode .mtVerse.sm{font-size:16.5px;margin:6px 0 8px}
+html.apkmode .mtVerse b{background:#ffe38a;border-radius:4px;padding:0 3px;color:#1f1500}
+html.apkmode .mtVerse .mtTab,html.apkmode .mtVerse .mtNt{font:14px/1.5 system-ui,sans-serif;color:#3a3a3a;margin:8px 0 0}
+html.apkmode .mtIm{width:100%;border-radius:12px;margin-top:8px;box-shadow:0 4px 14px rgba(7,20,65,.2)}
+html.apkmode .mtGl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html.apkmode .mtGl button{position:relative;border:0;padding:0;border-radius:12px;overflow:hidden;background:#071441;box-shadow:0 3px 10px rgba(7,20,65,.25)}
+html.apkmode .mtGl img{display:block;width:100%}
+html.apkmode .mtGl span{position:absolute;left:6px;top:6px;background:#e0a000;color:#1a1200;font-weight:800;font-size:11px;border-radius:8px;padding:2px 7px}
+html.apkmode .mtVw{position:fixed;inset:0;z-index:99999;background:#030c29;display:flex;flex-direction:column}
+html.apkmode .mtVwT,html.apkmode .mtVwB{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;color:#fff}
+html.apkmode .mtVwT button,html.apkmode .mtVwB button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:12px;padding:9px 16px;font-size:15px;font-weight:700}
+html.apkmode .mtVwS{flex:1;overflow:auto;display:flex;align-items:center;-webkit-overflow-scrolling:touch}
+html.apkmode .mtVwS img{width:100%;flex:none}
+html.apkmode .mtVwS img.z{width:230%;max-width:none}
+/* test */
+html.apkmode .mtTh{margin:4px 0 8px}
+html.apkmode .mtTh b{display:block;font-size:19px;color:#0b1f66}
+html.apkmode .mtTh span{font-size:13px;color:var(--mut,#5e677b)}
+html.apkmode .mtBar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;background:var(--bg,#f3f5f8);padding:8px 0}
+html.apkmode .mtBar>div{flex:1;height:8px;border-radius:99px;background:#d6dcea;overflow:hidden}
+html.apkmode .mtBar i{display:block;height:100%;background:linear-gradient(90deg,#e0a000,#1f9d57);transition:width .3s}
+html.apkmode .mtBar span{font-size:12.5px;font-weight:800;color:#0f2e8d;min-width:46px;text-align:right}
+html.apkmode .mtPs{position:sticky;top:34px;z-index:5;background:#fffaf0;border:1px solid #f0dfb5;border-radius:16px;margin:2px 0 12px;box-shadow:0 8px 20px rgba(120,80,0,.18)}
+html.apkmode .mtPsH{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #f0dfb5}
+html.apkmode .mtPsH b{color:#6b4a00;font-size:14px}
+html.apkmode .mtPsH button{border:0;background:#e0a000;color:#1a1200;border-radius:10px;padding:5px 12px;font-weight:800;font-size:12px}
+html.apkmode .mtPsB{max-height:38vh;overflow:auto;padding:8px 12px 10px;-webkit-overflow-scrolling:touch}
+html.apkmode .mtPs.c .mtPsB{display:none}
+html.apkmode .mtBy{display:flex;gap:9px;margin:7px 0}
+html.apkmode .mtBy span{flex:none;width:22px;height:22px;border-radius:50%;background:#e0a000;color:#1a1200;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;margin-top:3px}
+html.apkmode .mtBy p{margin:0;font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.55;color:#3a2a05}
+html.apkmode .mtLg{margin-top:8px;border-top:1px dashed #e0c98a;padding-top:6px;font-size:13px;color:#4a3a15}
+html.apkmode .mtLg b{display:block;margin-bottom:3px}
+html.apkmode .mtLg span{display:block;line-height:1.45}
+html.apkmode .mtQ{background:#fff;border-radius:18px;padding:13px 13px 12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(9,29,92,.08),0 8px 20px rgba(9,29,92,.07)}
+html.apkmode .mtQn{font-size:11.5px;font-weight:800;color:#8a5d00;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+html.apkmode .mtQt{font-size:16px;line-height:1.5;font-weight:600;color:#10183a;margin:2px 0 10px}
+html.apkmode .mtQt b{background:#ffe38a;border-radius:4px;padding:0 3px}
+html.apkmode .mtOps{display:flex;flex-direction:column;gap:8px}
+html.apkmode .mtOps button{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1.5px solid #d6dcea;background:#f8faff;border-radius:13px;padding:10px 11px;font-size:15px;line-height:1.4;color:#10183a;width:100%}
+html.apkmode .mtOps button i{flex:none;width:26px;height:26px;border-radius:50%;background:#e4e9f3;font-style:normal;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;color:#0f2e8d}
+html.apkmode .mtOps button:active{background:#eaf0ff}
+html.apkmode .mtOps button.ok{border-color:#1f9d57;background:#e6f7ec}
+html.apkmode .mtOps button.ok i{background:#1f9d57;color:#fff}
+html.apkmode .mtOps button.bad{border-color:#d83a2a;background:#fdecea}
+html.apkmode .mtOps button.bad i{background:#d83a2a;color:#fff}
+html.apkmode .mtOps button:disabled{opacity:1}
+html.apkmode .mtEx{margin-top:10px;border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.45}
+html.apkmode .mtEx.g{background:#e6f7ec;color:#14532d}
+html.apkmode .mtEx.r{background:#fdecea;color:#7a1c13}
+html.apkmode .mtEx p{margin:6px 0 0;font-size:13.5px;color:#333}
+html.apkmode .mtDone{background:linear-gradient(135deg,#071441,#0f2e8d);color:#fff;border-radius:20px;padding:20px 16px;text-align:center;margin:6px 0 20px;display:flex;flex-direction:column;gap:9px}
+html.apkmode .mtSc{font-size:54px;font-weight:900;line-height:1;color:#f3c84b}
+html.apkmode .mtSc small{font-size:24px;color:#fff;opacity:.8}
+html.apkmode .mtDone b{font-size:18px}
+html.apkmode .mtDone span{opacity:.85;font-size:14px}
+html.apkmode .mtDone button{border:0;border-radius:14px;padding:12px;font-weight:800;font-size:14.5px;background:rgba(255,255,255,.14);color:#fff}
+html.apkmode .mtDone button.pri{background:#e0a000;color:#1a1200}
+html.apkmode .mtDone button.nx{background:#fff;color:#0f2e8d}
+html.apkmode.dk .mtSec,html.apkmode.dk .mtCd,html.apkmode.dk .mtT,html.apkmode.dk .mtQ,html.apkmode.dk .mtSH{background:#131825;color:#e6e9f1}

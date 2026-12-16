@@ -149,9 +149,9 @@
   // ---------- ilova ko'rinishi (v141): bosh sahifa, menyu, profil — apkui.js ----------
   function loadUI() {
     try { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#0a2a78'); } catch (e) {}
-    ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).concat(['blue.css', 'pay.css', 'essekit.css', 'bookkit.css']).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + (f === 'essekit.css' || f === 'bookkit.css' ? '?v=176' : f === 'pay.css' ? '?v=172' : '?v=166'); document.head.appendChild(l); });
+    ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).concat(['blue.css', 'pay.css', 'essekit.css', 'bookkit.css', 'mtkit.css']).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + (f === 'essekit.css' || f === 'bookkit.css' ? '?v=176' : f === 'pay.css' ? '?v=172' : f === 'mtkit.css' ? '?v=179' : '?v=166'); document.head.appendChild(l); });
     // v173: skriptlar parallel yuklanadi (tezroq), tartib saqlanadi (async=false)
-    ['apkui.js?v=165', 'apkx.js?v=176', 'essekit.js?v=176', 'bookkit.js?v=178', 'testpro.js?v=165', 'pay.js?v=172', 'lang.js?v=165'].concat(WEB ? ['web.js?v=165'] : []).forEach(function (f) { var sc = document.createElement('script'); sc.src = f; sc.async = false; document.body.appendChild(sc); });
+    ['apkui.js?v=165', 'apkx.js?v=176', 'essekit.js?v=176', 'bookkit.js?v=178', 'mtkit.js?v=179', 'testpro.js?v=165', 'pay.js?v=172', 'lang.js?v=165'].concat(WEB ? ['web.js?v=165'] : []).forEach(function (f) { var sc = document.createElement('script'); sc.src = f; sc.async = false; document.body.appendChild(sc); });
   }
   var ADMIN_URL = 'https://t.me/Sardor_Sayfullayev777';
   var MY_CODE = (/MilliySertifikatApp\/(\d+)/.exec(navigator.userAgent || '') || [0, 0])[1] | 0;
