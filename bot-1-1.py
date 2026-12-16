@@ -9986,6 +9986,9 @@ def main():
                 aes_.init()
             if apay_ is not None:
                 apay_.configure(mx.db, notify=_vd_notify, admin_id=ADMIN_ID); apay_.init()   # v165
+            try:
+                import app_mt as amt_; amt_.configure(mx.db); amt_.init()   # v179
+            except Exception: logger.exception('app_mt init')
     except Exception: logger.exception('apk auth init')
     try:   # v140: ilova sozlamasi (admin boshqaradi)
         if cfg_ is not None: cfg_.configure(mx.db); cfg_.init()

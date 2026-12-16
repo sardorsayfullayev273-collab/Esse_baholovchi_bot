@@ -1,0 +1,158 @@
+"""v179: Mumtoz tahlil maktabi — bo'limlar, nazariya va testlar (ilova a'zolari uchun).
+Ma'lumot: books/mt_data.json. Har bir bo'limda 1-test bepul, qolganlari Premium.
+Marshrut: /api/ax/mt/*  (app_extra.handle orqali)."""
+import os, json, time
+
+_C = {"db": None}
+_CACHE = {"mt": 0, "data": None}
+_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "books", "mt_data.json")
+
+
+class MtErr(Exception):
+    def __init__(self, status, msg, extra=None):
+        self.status, self.msg, self.extra = status, msg, extra or {}
+
+
+def configure(get_db):
+    _C["db"] = get_db
+
+
+def init():
+    with _C["db"]() as c:
+        c.execute("CREATE TABLE IF NOT EXISTS mt_prog(user_id INTEGER, tid TEXT, best INTEGER, total INTEGER, tries INTEGER DEFAULT 0, at TEXT, PRIMARY KEY(user_id, tid))")
+        c.commit()
+
+
+def _data():
+    try:
+        m = os.path.getmtime(_PATH)
+    except OSError:
+        return {"sections": []}
+    if _CACHE["data"] is None or m != _CACHE["mt"]:
+        with open(_PATH, encoding="utf-8") as f:
+            _CACHE["data"] = json.load(f)
+        _CACHE["mt"] = m
+    return _CACHE["data"]
+
+
+def _sec(sid):
+    for s in _data().get("sections", []):
+        if s["id"] == sid:
+            return s
+    raise MtErr(404, "Bo‘lim topilmadi.")
+
+
+def _test(tid):
+    for s in _data().get("sections", []):
+        for t in s["tests"]:
+            if t["id"] == tid:
+                return s, t
+    raise MtErr(404, "Test topilmadi.")
+
+
+def _premium(uid, admin):
+    if admin:
+        return True
+    try:
+        import app_pay
+        if app_pay.is_premium(uid):
+            return True
+    except Exception:
+        pass
+    try:
+        import akademiya
+        return bool(akademiya.has_access(uid, False))
+    except Exception:
+        return False
+
+
+def _prog(uid):
+    try:
+        with _C["db"]() as c:
+            rows = c.execute("SELECT tid,best,total FROM mt_prog WHERE user_id=?", (int(uid),)).fetchall()
+        return {r[0]: (r[1], r[2]) for r in rows}
+    except Exception:
+        return {}
+
+
+def home(uid, admin):
+    pr = _prog(uid)
+    out = []
+    for s in _data().get("sections", []):
+        ts = s["tests"]
+        out.append({"id": s["id"], "title": s["title"], "icon": s["icon"], "color": s["color"], "desc": s["desc"],
+                    "tests": len(ts), "q": sum(len(t["questions"]) for t in ts),
+                    "done": sum(1 for t in ts if t["id"] in pr), "theory": len(s.get("theory") or [])})
+    return {"ok": True, "premium": _premium(uid, admin), "sections": out}
+
+
+def section(uid, admin, sid):
+    s = _sec(sid)
+    prem = _premium(uid, admin)
+    pr = _prog(uid)
+    tl = []
+    for t in s["tests"]:
+        b = pr.get(t["id"])
+        tl.append({"id": t["id"], "title": t["title"], "sub": t.get("sub", ""), "n": len(t["questions"]),
+                   "locked": bool(not prem and not t.get("free")), "free": bool(t.get("free")),
+                   "big": bool(t.get("passage")), "best": b[0] if b else None, "total": b[1] if b else None})
+    return {"ok": True, "id": s["id"], "title": s["title"], "icon": s["icon"], "color": s["color"], "desc": s["desc"],
+            "premium": prem, "theory": s.get("theory") or [], "gallery": s.get("gallery") or [], "tests": tl}
+
+
+def _gate(uid, admin, t):
+    if not t.get("free") and not _premium(uid, admin):
+        raise MtErr(403, "Bu test Premium obunachilar uchun.", {"locked": True})
+
+
+def test_get(uid, admin, tid):
+    s, t = _test(tid)
+    _gate(uid, admin, t)
+    qs = [{"n": q["n"], "text": q["text"], "options": q["options"], "matn": q.get("matn")} for q in t["questions"]]
+    return {"ok": True, "id": t["id"], "sec": s["id"], "sec_title": s["title"], "title": t["title"], "sub": t.get("sub", ""),
+            "passage": t.get("passage"), "questions": qs}
+
+
+def check(uid, admin, tid, i, a):
+    s, t = _test(tid)
+    _gate(uid, admin, t)
+    try:
+        i = int(i); a = int(a)
+    except Exception:
+        raise MtErr(400, "Noto‘g‘ri so‘rov.")
+    if i < 0 or i >= len(t["questions"]):
+        raise MtErr(400, "Noto‘g‘ri savol.")
+    q = t["questions"][i]
+    return {"ok": True, "right": q["answer"], "correct": a == q["answer"], "izoh": q.get("izoh")}
+
+
+def finish(uid, admin, tid, score, total):
+    s, t = _test(tid)
+    _gate(uid, admin, t)
+    total = len(t["questions"]); score = max(0, min(int(score or 0), total))
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with _C["db"]() as c:
+        r = c.execute("SELECT best FROM mt_prog WHERE user_id=? AND tid=?", (int(uid), tid)).fetchone()
+        if r is None:
+            c.execute("INSERT INTO mt_prog(user_id,tid,best,total,tries,at) VALUES(?,?,?,?,1,?)", (int(uid), tid, score, total, now))
+        else:
+            c.execute("UPDATE mt_prog SET best=?, total=?, tries=tries+1, at=? WHERE user_id=? AND tid=?", (max(score, r[0] or 0), total, now, int(uid), tid))
+        c.commit()
+    return {"ok": True}
+
+
+def handle(path, body, uid, admin):
+    body = body if isinstance(body, dict) else {}
+    try:
+        a = path.split("?")[0][len("/api/ax/mt/"):]
+        if a == "home": return 200, home(uid, admin)
+        if a == "sec": return 200, section(uid, admin, str(body.get("id") or ""))
+        if a == "test": return 200, test_get(uid, admin, str(body.get("id") or ""))
+        if a == "check": return 200, check(uid, admin, str(body.get("id") or ""), body.get("i"), body.get("a"))
+        if a == "finish": return 200, finish(uid, admin, str(body.get("id") or ""), body.get("score"), body.get("total"))
+        return 404, {"ok": False, "error": "Topilmadi."}
+    except MtErr as e:
+        d = {"ok": False, "error": e.msg}; d.update(e.extra); return e.status, d
+    except Exception:
+        return 500, {"ok": False, "error": "Server xatosi."}
