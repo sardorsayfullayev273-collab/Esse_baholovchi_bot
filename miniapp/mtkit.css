@@ -125,3 +125,20 @@ html.apkmode .mtDone button{border:0;border-radius:14px;padding:12px;font-weight
 html.apkmode .mtDone button.pri{background:#e0a000;color:#1a1200}
 html.apkmode .mtDone button.nx{background:#fff;color:#0f2e8d}
 html.apkmode.dk .mtSec,html.apkmode.dk .mtCd,html.apkmode.dk .mtT,html.apkmode.dk .mtQ,html.apkmode.dk .mtSH{background:#131825;color:#e6e9f1}
+/* v181 — naqshli fonlar */
+html.apkmode .mtPg{background:#071441 url(img/mt_dark.jpg) center top/100% 100% no-repeat fixed;border-radius:0;padding-left:18px;padding-right:18px;min-height:100vh}
+html.apkmode .mtPg .mtLoad,html.apkmode .mtPg .mtNote{color:#d5def7}
+html.apkmode .mtPg .mtErr{background:#fff;border-radius:12px;padding:12px}
+html.apkmode .mtHero{background:rgba(5,16,60,.55);border:1px solid #e0a00099;backdrop-filter:blur(2px)}
+html.apkmode .mtSH{background:#fffaf0 url(img/mt_cream.jpg) center/cover;border:1px solid #e0c98a;border-left:5px solid var(--c)}
+html.apkmode .mtCd{background:linear-gradient(180deg,#fffdf6,#fff8e8);border:1px solid #ecd9a6}
+html.apkmode .mtPs{background:#fffaf0 url(img/mt_cream.jpg) center top/cover}
+html.apkmode .mtBar{background:transparent}
+html.apkmode .mtBar span{color:#f3c84b}
+html.apkmode .mtBar>div{background:rgba(255,255,255,.2)}
+html.apkmode .mtTh b{color:#fff}html.apkmode .mtTh span{color:#c9d4f3}
+html.apkmode .mtTabs{background:rgba(255,255,255,.14)}
+html.apkmode .mtTabs button{color:#e6ecff}
+html.apkmode .mtTabs button.on{background:#fff;color:#0f2e8d}
+html.apkmode .mtQ{background:#fffdf7;border:1px solid #ecd9a6}
+html.apkmode .mtPs{background:linear-gradient(180deg,#fffdf6,#fff6df)}

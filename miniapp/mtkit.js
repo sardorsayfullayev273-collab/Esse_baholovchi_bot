@@ -164,7 +164,7 @@
     if (a === 'home') return home();
     if (a === 'sec') { return S.sec ? (S.tab = 'ts', renderSec()) : home(); }
     if (a === 'th') { S.tab = 'th'; return renderSec(); }
-    if (a === 'old') { return typeof OLD === 'function' ? OLD() : home(); }
+    if (a === 'old') { LEG = true; setTimeout(function () { LEG = false; }, 2500); return typeof OLD === 'function' ? OLD() : home(); }
     if (a === 'prem') return window.openSection && window.openSection('apkPrem');
     if (a === 'retry') return openTest(S.test.id);
     if (a === 'pst') { var ps = $('mtPs'); ps.classList.toggle('c'); t.textContent = ps.classList.contains('c') ? 'Ochish' : 'Yig‘ish'; return; }
@@ -184,11 +184,16 @@
   }
 
   /* ------------------------------------------------ kirish nuqtasi: «Mumtoz tahlil maktabi» kartasi */
+  var LEG = false, WRAPPED = false;
   var HOOKED = false, F = function () { boot(); window.openSection(ROOT_ID); home(); };
   function hook() {
     if (window.openAkad === F) return;
     if (!HOOKED) { OLD = typeof window.openAkad === 'function' ? window.openAkad : null; HOOKED = true; }
     window.openAkad = F; window.mtOpen = F;
+    if (!WRAPPED && typeof window.openSection === 'function') {
+      WRAPPED = true; var _os = window.openSection;
+      window.openSection = function (id) { if (id === 'akad' && !LEG) { boot(); var r = _os.call(this, ROOT_ID); home(); return r; } return _os.apply(this, arguments); };
+    }
   }
   hook(); setTimeout(hook, 800); setTimeout(hook, 2500); setTimeout(hook, 6000);
 })();
