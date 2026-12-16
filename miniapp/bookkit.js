@@ -317,9 +317,11 @@
       body = '<p class="bkTip2">Asarni tanlang — rasmli konspekt ochiladi.</p><div class="bkShelf" id="bkShelf">' + its.map(function (it) { return '<button type="button" class="bkBook" data-n="' + it.n + '"><div class="bkBt" id="bkt' + it.n + '"><span>⏳</span></div><b>' + E(it.title) + '</b><small>🖼 ' + ((it.pics || 0) + 1) + ' sahifa</small>' + (canOpen(it) ? '' : '<i class="bkLk">🔒</i>') + '</button>'; }).join('') + '</div>';
     } else if (ST.tab === 'pdf') {
       var lastD = null; try { lastD = JSON.parse(localStorage.getItem('ms_last_doc') || 'null'); } catch (e) {}
-      body = '<p class="bkTip2">Asarning to‘liq matni — kitob kabi o‘qiladi.</p><div class="bkRows" id="bkRows">' + its.map(function (it, i) {
+      var hasP = function (x) { return !!(x.fid || x.files); };
+      var pits = its.slice().sort(function (a, b) { return (hasP(b) ? 1 : 0) - (hasP(a) ? 1 : 0); });
+      body = '<p class="bkTip2">Asarning to‘liq matni — kitob kabi o‘qiladi.</p><div class="bkRows" id="bkRows">' + pits.map(function (it, i) {
         var rs = lastD && lastD.o && lastD.o.kind === 'bf' && +lastD.o.id === +it.fid && lastD.p > 1 ? '↩ ' + lastD.p + '-sahifadan davom etish' : '';
-        return '<button type="button" class="bkRow" data-n="' + it.n + '" data-f="' + (it.fid || 0) + '"><i>' + (i + 1) + '</i><div><b>' + E(it.title) + '</b><small>' + (it.author ? E(it.author) : '') + '</small><span class="bkBd">' + (it.fid ? '<em class="on">📕 Kitob (PDF)</em>' : '<em>📕 tez orada</em>') + (rs ? '<em class="on">' + rs + '</em>' : '') + '</span></div>' + (canOpen(it) ? '<u>›</u>' : '<u>🔒</u>') + '</button>';
+        return '<button type="button" class="bkRow" data-n="' + it.n + '" data-f="' + (it.fid || (it.files ? -1 : 0)) + '"><i>' + (i + 1) + '</i><div><b>' + E(it.title) + '</b><small>' + (it.author ? E(it.author) : '') + '</small><span class="bkBd">' + (hasP(it) ? '<em class="on">📕 Kitob (PDF)</em>' : '<em>📕 tez orada</em>') + (rs ? '<em class="on">' + rs + '</em>' : '') + '</span></div>' + (canOpen(it) ? '<u>›</u>' : '<u>🔒</u>') + '</button>';
       }).join('') + '</div>';
     } else {
       var nq = its.reduce(function (t, x) { return t + (canOpen(x) ? (x.qc || x.qn || 0) : 0); }, 0), nh = its.filter(function (x) { return canOpen(x) && x.has_info; }).length, locked = !(B.has_access || B.is_admin);
@@ -343,7 +345,11 @@
         var b = e.target.closest('.bkRow'); if (!b) return; var n = +b.getAttribute('data-n'), f = +b.getAttribute('data-f'), it = its.filter(function (x) { return x.n === n; })[0];
         if (!f) { say('Bu asarning kitobi tez orada qo‘shiladi.'); return; }
         if (!canOpen(it)) { say('🔒 Kitoblar obunachilar uchun.'); return; }
-        if (window.apkOpenDoc) window.apkOpenDoc({ kind: 'bf', id: f }); else say('Kitobni ochib bo‘lmadi.');
+        if (!window.apkOpenDoc) { say('Kitobni ochib bo‘lmadi.'); return; }
+        if (f > 0) { window.apkOpenDoc({ kind: 'bf', id: f }); return; }
+        window.apiFetch(window.apiUrl('/api/books/detail/' + n), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
+          var fl = (r && r.files) || []; if (fl.length) window.apkOpenDoc({ kind: 'bf', id: fl[0].id }); else say('Bu asarning kitobi tez orada qo‘shiladi.');
+        }).catch(function () { say('Server bilan bog‘lanishda xatolik.'); });
       };
     } else {
       CTX.back = renderSec;
@@ -369,7 +375,11 @@
   function getHeroes(cb) {
     if (HER && Date.now() - HERt < 300000) return cb(HER);
     var h = secHost(); if (h) $('bkBody').innerHTML = '<div class="word">⏳ Yuklanmoqda...</div>';
-    window.apiFetch(window.apiUrl('/api/books/heroes'), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
+    var viaDetail = function () {   // eski server: har asar tafsilotidan
+      var its = ((typeof BK !== 'undefined' && BK && BK.items) || []).filter(function (x) { return x.has_info && canOpen(x); });
+      return Promise.all(its.map(function (x) { return window.apiFetch(window.apiUrl('/api/books/detail/' + x.n), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { return { title: x.title, heroes: (d && d.sections && d.sections.heroes) || '' }; }).catch(function () { return { title: x.title, heroes: '' }; }); })).then(function (a) { return { items: a }; });
+    };
+    window.apiFetch(window.apiUrl('/api/books/heroes'), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('old'); return r.json(); }).then(function (r) { if (!r || !r.items) throw new Error('old'); return r; }).catch(viaDetail).then(function (r) {
       var pool = []; ((r && r.items) || []).forEach(function (it) { pool = pool.concat(heroParse(it.heroes, it.title)); });
       var nb = {}; pool.forEach(function (x) { nb[x.b] = 1; });
       if (pool.length < 4 || Object.keys(nb).length < 2) { say('Mashq uchun ma‘lumotlar yetarli emas.'); renderSec(); return; }
@@ -422,8 +432,8 @@
     cnt = cnt || 15;
     var rich = typeof window.rich === 'function' ? window.rich : E, L = 'ABCDEF';
     xbox().innerHTML = '<div class="word">⏳ Yuklanmoqda...</div>';
-    window.apiFetch(window.apiUrl('/api/books/mix?n=' + cnt), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
-      var qs = (r && r.items) || []; if (!qs.length) { say((r && r.error) || 'Savollar topilmadi.'); renderSec(); return; }
+    window.apiFetch(window.apiUrl('/api/books/mix?n=' + cnt), { cache: 'no-store' }).then(function (r) { var st = r.status; return r.json().then(function (j) { j.__st = st; return j; }, function () { return { __st: st }; }); }).then(function (r) {
+      var qs = (r && r.items) || []; if (!qs.length) { say(r && r.__st === 404 ? 'Server hali yangilanmagan (bot-1-1.py). Yangilangach aralash test ishlaydi.' : ((r && r.error) || 'Hozircha savollar topilmadi.')); renderSec(); return; }
       runner({ title: cnt > 15 ? '🏆 Katta marafon' : '🔀 Aralash test', items: qs.map(function (x) { return { ctx: '📖 «' + E(x.title) + '»', q: rich(x.text), opts: x.options.map(function (o) { return rich(o); }) }; }),
         check: function (i, k) { return window.apiFetch(window.apiUrl('/api/books/qcheck'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n: qs[i].n, number: qs[i].number, answer: L[k] }) }).then(function (r) { return r.json(); }).then(function (r) { if (!r || !r.ok) throw new Error('x'); return { ok: r.is_ok, right: L.indexOf(r.correct), expl: r.explanation ? rich(r.explanation) : '' }; }); },
         onEnd: function (pct) { bestSet(cnt > 15 ? 'mix30' : 'mix', pct); }, again: function () { runMix(cnt); } });
