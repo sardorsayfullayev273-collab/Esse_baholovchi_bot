@@ -25,39 +25,55 @@
     return '<button class="back" type="button" data-a="' + back + '">‹ ' + title + '</button>' + (sub || '');
   }
 
-  /* ------------------------------------------------ BOSH SAHIFA */
+  /* ------------------------------------------------ BOSH SAHIFA: 3 qism */
+  function cov(file, cls, pos) {
+    return '<div class="mtCv ' + (cls || '') + '">' + (file ? '<img src="img/' + file + '" alt="" loading="lazy" onerror="this.remove()"' + (pos ? ' style="object-position:' + pos + '"' : '') + '>' : '') + '</div>';
+  }
   function home() {
     S.test = null;
-    show('<div class="mtHero"><small>Sardor Sayfullayev</small><h2>Mumtoz tahlil maktabi</h2><p>Nazariya, namunaviy testlar va imtihon savollari — bo‘lim-bo‘lim.</p></div><div class="mtLoad">⏳ Yuklanmoqda…</div>');
+    show('<div class="mtHero"><small>Sardor Sayfullayev</small><h2>Mumtoz tahlil maktabi</h2><p>Nazariya, mashqlar va rasmiy imtihon topshiriqlari.</p></div><div class="mtLoad">⏳ Yuklanmoqda…</div>');
     req('home').then(function (d) {
       if (!d.ok) { show('<div class="mtErr">' + E(d.error || 'Xatolik') + '</div>'); return; }
       S.home = d;
-      var h = '<div class="mtHero"><small>Sardor Sayfullayev</small><h2>Mumtoz tahlil maktabi</h2><p>Nazariya, namunaviy testlar va imtihon savollari — bo‘lim-bo‘lim.</p>' +
+      var h = '<div class="mtHero"><small>Sardor Sayfullayev</small><h2>Mumtoz tahlil maktabi</h2><p>Nazariya, mashqlar va rasmiy imtihon topshiriqlari.</p>' +
         '<span class="mtChip' + (d.premium ? ' on' : '') + '">' + (d.premium ? '👑 Premium: barcha testlar ochiq' : '🎁 Har bo‘limda 1 ta test bepul') + '</span></div>';
-      h += '<div class="mtGrid">' + d.sections.map(function (s) {
-        return '<button type="button" class="mtSec" data-s="' + s.id + '" style="--c:' + s.color + '"><i>' + s.icon + '</i><b>' + E(s.title) + '</b><span>' + E(s.desc) + '</span><em>' + s.tests + ' test • ' + s.q + ' savol' + (s.done ? ' • ✅ ' + s.done + '/' + s.tests : '') + '</em></button>';
-      }).join('') + '</div>';
-      if (typeof OLD === 'function') h += '<button type="button" class="mtOld" data-a="old"><b>🎓 Pullik kurs: Sardor Sayfullayev</b><span>G‘azal tabdili trenajyori va san’atlar amaliyoti (obuna bilan)</span></button>';
+      h += d.parts.map(function (p, i) {
+        var n = 0, q = 0; p.items.forEach(function (x) { n += x.tests; q += x.q; });
+        return '<button type="button" class="mtPart p' + (i + 1) + '" data-p="' + p.id + '">' + cov(p.cover, 'big', p.pos) +
+          '<div class="mtPartT"><i>' + p.icon + '</i><b>' + E(p.title) + '</b><span>' + E(p.desc) + '</span>' + (n ? '<em>' + n + ' test • ' + q + ' savol</em>' : '<em>' + p.items.length + ' bo‘lim</em>') + '</div><u>›</u></button>';
+      }).join('');
       if (!d.premium) h += '<button type="button" class="mtPrem" data-a="prem">👑 Premium olish — barcha testlar ochiladi</button>';
       show(h);
     });
   }
+  function openPart(pid) {
+    var d = S.home; if (!d) return home();
+    var p = d.parts.filter(function (x) { return x.id === pid; })[0]; if (!p) return home();
+    S.part = pid;
+    var h = '<button class="back" type="button" data-a="home">‹ Mumtoz tahlil maktabi</button><div class="mtPh">' + cov(p.cover, 'wide', p.pos) + '<div><i>' + p.icon + '</i><b>' + E(p.title) + '</b><span>' + E(p.desc) + '</span></div></div>';
+    h += '<div class="mtList">' + p.items.map(function (s, i) {
+      var meta = s.kind === 'theory' ? (s.theory + ' ta mavzu') : (s.tests + ' test • ' + s.q + ' savol' + (s.done ? ' • ✅ ' + s.done + '/' + s.tests : ''));
+      return '<button type="button" class="mtRow" data-s="' + s.id + '" style="--c:' + s.color + '">' + cov(s.cover, 'sq') + '<div><b>' + E(s.title) + '</b><span>' + E(s.desc) + '</span><em>' + meta + '</em></div><u>›</u></button>';
+    }).join('') + '</div>';
+    show(h);
+  }
 
   /* ------------------------------------------------ BO'LIM */
   function openSec(id, tab) {
-    show('<button class="back" type="button" data-a="home">‹ Mumtoz tahlil maktabi</button><div class="mtLoad">⏳ Yuklanmoqda…</div>');
+    show('<button class="back" type="button" data-a="part">‹ Orqaga</button><div class="mtLoad">⏳ Yuklanmoqda…</div>');
     req('sec', { id: id }).then(function (d) {
-      if (!d.ok) { show('<button class="back" type="button" data-a="home">‹ Orqaga</button><div class="mtErr">' + E(d.error || 'Xatolik') + '</div>'); return; }
-      S.sec = d; S.tab = tab || (S.tab === 'ts' ? 'ts' : 'th'); renderSec();
+      if (!d.ok) { show('<button class="back" type="button" data-a="part">‹ Orqaga</button><div class="mtErr">' + E(d.error || 'Xatolik') + '</div>'); return; }
+      S.sec = d; S.tab = d.kind === 'theory' ? (tab || 'th') : 'ts'; renderSec();
     });
   }
   function renderSec() {
-    var d = S.sec, tabs = [['th', '📘 Nazariya'], ['ts', '📝 Testlar (' + d.tests.length + ')']];
-    if (d.gallery && d.gallery.length) tabs.push(['gl', '🖼 Infografika']);
-    var h = '<button class="back" type="button" data-a="home">‹ Mumtoz tahlil maktabi</button>' +
-      '<div class="mtSH" style="--c:' + d.color + '"><i>' + d.icon + '</i><div><b>' + E(d.title) + '</b><span>' + E(d.desc) + '</span></div></div>' +
-      '<div class="mtTabs">' + tabs.map(function (t) { return '<button type="button" data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
-    h += '<div class="mtBody">' + (S.tab === 'th' ? theory(d) : S.tab === 'ts' ? tests(d) : gallery(d)) + '</div>';
+    var d = S.sec, th = d.kind === 'theory';
+    var h = '<button class="back" type="button" data-a="part">‹ ' + (S.part === 'th' ? 'Nazariya' : S.part === 'ex' ? 'Mashqlar' : 'Rasmiy testlar') + '</button>' +
+      '<div class="mtSH" style="--c:' + d.color + '"><i>' + d.icon + '</i><div><b>' + E(d.title) + '</b><span>' + E(d.desc) + '</span></div></div>';
+    if (th && d.gallery && d.gallery.length) {
+      h += '<div class="mtTabs">' + [['th', '📘 Nazariya'], ['gl', '🖼 Infografika']].map(function (t) { return '<button type="button" data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    }
+    h += '<div class="mtBody">' + (th ? (S.tab === 'gl' ? gallery(d) : theory(d)) : tests(d)) + '</div>';
     show(h);
   }
   function tests(d) {
@@ -69,20 +85,28 @@
   }
   function theory(d) {
     var th = d.theory || []; if (!th.length) return '<p class="mtNote">Nazariya tez orada.</p>';
-    var acc = th.length > 12 && (d.id === 'san' || d.id === 'tab');
-    var h = acc ? '<input class="mtSrch" type="search" placeholder="🔍 Qidirish…" autocomplete="off">' : '';
+    var acc = d.id === 'san' || d.id === 'tab';
+    var h = d.id === 'san' ? '<input class="mtSrch" type="search" placeholder="🔍 San’at nomini qidiring…" autocomplete="off">' : '';
     return h + '<div id="mtTh">' + th.map(function (c, i) { return card(c, i, acc); }).join('') + '</div>';
+  }
+  function verse(lines, title, cls) {
+    return '<div class="mtVerse ' + (cls || '') + '">' + (title ? '<small>' + E(title) + '</small>' : '') + lines.map(function (l) { return '<div>' + B(l) + '</div>'; }).join('') + '</div>';
   }
   function card(c, i, acc) {
     var b = '';
-    (c.p || []).forEach(function (p) { b += '<p class="mtP">' + B(p) + '</p>'; });
+    (c.p || []).forEach(function (p) { b += '<div class="mtRule"><span>Ta’rif</span><p>' + B(p) + '</p></div>'; });
     if (c.kv) b += '<div class="mtKv">' + c.kv.map(function (r) { return '<div><span>' + E(r[0]) + '</span><b>' + B(r[1]) + '</b></div>'; }).join('') + '</div>';
     if (c.table) b += '<div class="mtTb"><table><tr>' + c.table.head.map(function (x) { return '<th>' + E(x) + '</th>'; }).join('') + '</tr>' + c.table.rows.map(function (r) { return '<tr>' + r.map(function (x, k) { return k ? '<td>' + E(x) + '</td>' : '<th>' + E(x) + '</th>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
     if (c.steps) b += '<ol class="mtSteps">' + c.steps.map(function (x) { return '<li>' + B(x) + '</li>'; }).join('') + '</ol>';
-    if (c.ex) { var ls = c.ex.lines || c.ex.bayt || []; b += '<div class="mtVerse"><small>' + E(c.ex.title || 'Misol') + '</small>' + ls.map(function (l) { return '<div>' + B(l) + '</div>'; }).join('') + (c.ex.tabdil ? '<p class="mtTab"><b>Tabdil:</b> ' + E(c.ex.tabdil) + '</p>' : '') + (c.ex.note ? '<p class="mtNt">' + E(c.ex.note) + '</p>' : '') + '</div>'; }
+    if (c.ex) b += verse(c.ex.lines || [], c.ex.title || 'Misol') + (c.ex.note ? '<p class="mtNt">' + E(c.ex.note) + '</p>' : '');
+    if (c.exs) c.exs.forEach(function (x, k) {
+      b += '<div class="mtTbd"><div class="mtTbdH">Misol ' + (k + 1) + '</div>' + verse(x.bayt, 'Bayt', 'sm') + '<div class="mtArr">↓ tabdil</div><div class="mtPro">' + E(x.tabdil) + '</div></div>';
+    });
     if (c.img) b += '<img class="mtIm" loading="lazy" src="img/' + c.img + '" data-g="' + c.img + '" alt="">';
-    if (acc) return '<details class="mtCd" data-k="' + E((c.h || '').toLowerCase()) + '"><summary><b>' + E(c.h) + '</b></summary>' + b + '</details>';
-    return '<section class="mtCd"><div class="mtCh"><b>' + E(c.h) + '</b>' + (c.tag ? '<em>' + E(c.tag) + '</em>' : '') + '</div>' + b + '</section>';
+    var num = String(c.h || '').match(/^(\d+)\.\s*(.*)$/), name = num ? num[2] : c.h;
+    var badge = '<span class="mtNum">' + (num ? num[1] : (i + 1)) + '</span>';
+    if (acc) return '<details class="mtCd" data-k="' + E((c.h || '').toLowerCase()) + '"><summary>' + badge + '<b>' + E(name) + '</b></summary><div class="mtCb">' + b + '</div></details>';
+    return '<section class="mtCd"><div class="mtCh">' + badge + '<b>' + E(c.h) + '</b>' + (c.tag ? '<em>' + E(c.tag) + '</em>' : '') + '</div>' + b + '</section>';
   }
   function gallery(d) {
     return '<p class="mtNote">Rasmni bosing — kattalashadi. Chapga-o‘ngga o‘ting.</p><div class="mtGl">' + d.gallery.map(function (g, i) { return '<button type="button" data-v="' + i + '"><img loading="lazy" src="img/' + g + '" alt=""><span>' + (i + 1) + '</span></button>'; }).join('') + '</div>';
@@ -160,10 +184,12 @@
   function onClick(e) {
     var m = main(), t = e.target.closest('[data-v]') || e.target.closest('button,img,summary'); if (!t || !m.contains(t)) return;
     var a = t.dataset.a;
-    if (t.dataset.s) { S.tab = 'th'; return openSec(t.dataset.s); }
+    if (t.dataset.p) return openPart(t.dataset.p);
+    if (t.dataset.s) { return openSec(t.dataset.s); }
+    if (a === 'part') return S.part ? openPart(S.part) : home();
     if (a === 'home') return home();
-    if (a === 'sec') { return S.sec ? (S.tab = 'ts', renderSec()) : home(); }
-    if (a === 'th') { S.tab = 'th'; return renderSec(); }
+    if (a === 'sec') { return S.sec ? renderSec() : home(); }
+    if (a === 'th') { var MP = { xsan: 'san', xtab: 'tab', xjanr: 'janr', xqita: 'qita', q42: 'san', q43: 'qita', q44: 'janr', gaz: 'tab' }; S.part = 'th'; return openSec(MP[S.sec && S.sec.id] || (S.sec && S.sec.id) || 'tab'); }
     if (a === 'old') { LEG = true; setTimeout(function () { LEG = false; }, 2500); return typeof OLD === 'function' ? OLD() : home(); }
     if (a === 'prem') return window.openSection && window.openSection('apkPrem');
     if (a === 'retry') return openTest(S.test.id);
