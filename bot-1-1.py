@@ -9219,6 +9219,15 @@ async def books_video_handler(update, context):
         await m.reply_text(f"⚠️ Videoni saqlab bo‘lmadi: {e}")
     raise ApplicationHandlerStop
 
+def _asar_autofill():
+    """v174: books/asar_content.json dagi tayyor matnlar bo'sh bo'limlarga o'zi to'ldiriladi (band bo'limga tegmaydi)."""
+    try:
+        _p=os.path.join(os.path.dirname(os.path.abspath(__file__)),"books","asar_content.json")
+        if os.path.exists(_p):
+            done,_sk,_ms=bk_.import_content(_p,force=False)
+            if done: logger.info("asar autofill: %s",len(done))
+    except Exception as e: logger.warning("asar autofill failed: %s",e)
+
 async def asar_toldir_cmd(update, context):
     """/asar_toldir — books/asar_content.json dan asarlarning qahramonlar / voqealar rivoji / muhim manbalar bo'limlarini to'ldiradi
     (faqat bo'sh joylarni; band bo'limni o'zgartirmaydi). /asar_toldir force — band bo'limlarni ham yangilaydi. Testlarga tegmaydi."""
@@ -9916,7 +9925,7 @@ def main():
     try:
         if cc_ctl is not None: cc_ctl.init()   # v109
     except Exception: logger.exception("class_ctl init")
-    st_.init_simple_db(); tr_.init_results_db(); gt_.init_growth_db(); lh_.init(); g92_.init(); (ex_.init() if ex_ else None); (cc_.init() if cc_ else None); (ta_.init() if ta_ else None); (ach_.init() if ach_ else None); (at_.init() if at_ else None); ac_.init_cost_db(); bk_.init_books_db(); rs_.init(); qz_.init(); _vd_boot(); bk_.seed_from_dir(BOOKS_DIR); threading.Thread(target=_qz_loop, daemon=True).start()
+    st_.init_simple_db(); tr_.init_results_db(); gt_.init_growth_db(); lh_.init(); g92_.init(); (ex_.init() if ex_ else None); (cc_.init() if cc_ else None); (ta_.init() if ta_ else None); (ach_.init() if ach_ else None); (at_.init() if at_ else None); ac_.init_cost_db(); bk_.init_books_db(); rs_.init(); qz_.init(); _vd_boot(); bk_.seed_from_dir(BOOKS_DIR); _asar_autofill(); threading.Thread(target=_qz_loop, daemon=True).start()
     try: ms_.seed(bk_)   # v72: Mashq bo'limlariga tayyor mavzu va testlar (bir marta)
     except Exception: logger.exception('mashq_seed')
     try: mx.cache_init()
