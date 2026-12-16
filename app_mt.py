@@ -25,9 +25,22 @@ def init():
 
 def _find():
     base = os.path.dirname(os.path.abspath(__file__))
-    for p in (_PATH, os.path.join(base, "mt_data.json"), os.path.join(base, "miniapp", "mt_data.json"), os.path.join(base, "books", "books", "mt_data.json")):
-        if os.path.exists(p):
-            return p
+    if os.path.exists(_PATH):
+        return _PATH
+    # fayl boshqa papkada turgan bo'lsa ham topiladi (masalan Books/books/ yoki ildiz)
+    roots = [base, os.path.dirname(base), os.getcwd()]
+    seen = set()
+    for r in roots:
+        if not r or r in seen or not os.path.isdir(r):
+            continue
+        seen.add(r)
+        d0 = r.rstrip(os.sep).count(os.sep)
+        for dp, dn, fn in os.walk(r):
+            if dp.count(os.sep) - d0 >= 3:
+                dn[:] = []
+            dn[:] = [x for x in dn if x not in (".git", "node_modules", "img", "__pycache__")]
+            if "mt_data.json" in fn:
+                return os.path.join(dp, "mt_data.json")
     return None
 
 
