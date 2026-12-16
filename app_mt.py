@@ -23,13 +23,21 @@ def init():
         c.commit()
 
 
+def _find():
+    base = os.path.dirname(os.path.abspath(__file__))
+    for p in (_PATH, os.path.join(base, "mt_data.json"), os.path.join(base, "miniapp", "mt_data.json"), os.path.join(base, "books", "books", "mt_data.json")):
+        if os.path.exists(p):
+            return p
+    return None
+
+
 def _data():
-    try:
-        m = os.path.getmtime(_PATH)
-    except OSError:
+    p = _find()
+    if not p:
         return {"sections": []}
+    m = os.path.getmtime(p)
     if _CACHE["data"] is None or m != _CACHE["mt"]:
-        with open(_PATH, encoding="utf-8") as f:
+        with open(p, encoding="utf-8") as f:
             _CACHE["data"] = json.load(f)
         _CACHE["mt"] = m
     return _CACHE["data"]
