@@ -9274,8 +9274,14 @@ async def books_video_handler(update, context):
 def _diag_seed():
     """v176: books/diag_seed.json — «Diagnostik test-1» (BBA namunaviy test) bo'lmasa bir marta yaratiladi."""
     try:
-        _p=os.path.join(os.path.dirname(os.path.abspath(__file__)),"books","diag_seed.json")
-        if not os.path.exists(_p): return
+        _b=os.path.dirname(os.path.abspath(__file__)); _p=None
+        for _c in (os.path.join(_b,"books","diag_seed.json"),os.path.join(_b,"diag_seed.json"),os.path.join(_b,"miniapp","diag_seed.json"),os.path.join(_b,"..","books","diag_seed.json"),os.path.join(os.getcwd(),"books","diag_seed.json")):
+            if os.path.exists(_c): _p=_c; break
+        if not _p:
+            for _r,_ds,_fs in os.walk(os.path.join(_b,"..")):
+                if "diag_seed.json" in _fs: _p=os.path.join(_r,"diag_seed.json"); break
+                if _r.count(os.sep)-_b.count(os.sep)>3: _ds[:]=[]
+        if not _p: logger.warning("diag seed: diag_seed.json topilmadi (Books/books/ ichiga yuklang)"); return
         d=json.load(open(_p,encoding="utf-8"))
         if any((t.get("title") or "").strip()==d["title"] and t.get("published") for t in list_tests()): return
         code=create_test(d["title"],d["questions"],ADMIN_ID,subject=d.get("subject","Ona tili va adabiyot"),duration=int(d.get("duration",180)),publish=1)

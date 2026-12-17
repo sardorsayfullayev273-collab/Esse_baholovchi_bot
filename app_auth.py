@@ -39,7 +39,7 @@ def init():
         c.execute("CREATE INDEX IF NOT EXISTS app_token_u ON app_token(user_id)")
         c.execute("CREATE TABLE IF NOT EXISTS app_code(code TEXT PRIMARY KEY, user_id INTEGER NOT NULL, exp REAL NOT NULL)")
         c.execute("CREATE TABLE IF NOT EXISTS app_fail(k TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0, until REAL NOT NULL DEFAULT 0)")
-        for col, typ in (("expires_at", "TEXT"), ("blocked", "INTEGER NOT NULL DEFAULT 0"), ("note", "TEXT"), ("plan_until", "TEXT"), ("plan", "TEXT")):   # v141: admin beradigan hisob: muddat, blok, izoh
+        for col, typ in (("expires_at", "TEXT"), ("blocked", "INTEGER NOT NULL DEFAULT 0"), ("note", "TEXT"), ("plan_until", "TEXT"), ("plan", "TEXT"), ("last_login", "TEXT"), ("logins", "INTEGER NOT NULL DEFAULT 0")):   # v141: admin beradigan hisob: muddat, blok, izoh
             try: c.execute("ALTER TABLE app_account ADD COLUMN %s %s" % (col, typ))
             except Exception: pass
         c.commit()
@@ -162,7 +162,10 @@ def login(login, password, device=""):
         c.execute("DELETE FROM app_fail WHERE k=?", (key,))
         err = _status_err(r[4], r[5])
         if err: c.commit(); raise AuthErr(403, err)
-        tok = _issue(c, r[0], device); c.commit()
+        tok = _issue(c, r[0], device)
+        try: c.execute("UPDATE app_account SET last_login=?, logins=COALESCE(logins,0)+1 WHERE user_id=?", (_iso(), int(r[0])))
+        except Exception: pass
+        c.commit()
     return {"ok": True, "token": tok, "uid": int(r[0]), "login": lg, "kind": r[3], "expires_at": r[4]}
 
 
@@ -246,14 +249,14 @@ def _row(r, ndev=0, last=None):
         try: left = (datetime.fromisoformat(exp) - _now()).days + 1
         except Exception: left = None
     return {"uid": int(r[0]), "login": r[1], "kind": r[2], "created": r[3], "expires_at": exp, "days_left": left,
-            "blocked": bool(r[5]), "note": r[6] or "", "devices": ndev, "last": last,
+            "blocked": bool(r[5]), "note": r[6] or "", "devices": ndev, "last": (max([x for x in (last, r[8] if len(r) > 8 else None) if x] or [None]) ), "last_login": (r[8] if len(r) > 8 else None), "logins": (r[9] if len(r) > 9 and r[9] else 0),
             "active": (not r[5]) and (not exp or exp > _iso()), "premium": bool(exp and exp > _iso()) or (r[2] == "paid" and not r[4])}
 
 
 def admin_list(q=""):
     q = str(q or "").strip().lower()
     with _C["db"]() as c:
-        rows = c.execute("SELECT user_id, login, kind, created_at, expires_at, blocked, note, plan_until FROM app_account WHERE kind IN ('paid','solo') ORDER BY created_at DESC LIMIT 2000").fetchall()
+        rows = c.execute("SELECT user_id, login, kind, created_at, expires_at, blocked, note, plan_until, last_login, logins FROM app_account WHERE kind IN ('paid','solo') ORDER BY created_at DESC LIMIT 2000").fetchall()
         tk = {int(u): (n, l) for u, n, l in c.execute("SELECT user_id, COUNT(*), MAX(last_at) FROM app_token GROUP BY user_id").fetchall()}
     out = []
     for r in rows:
