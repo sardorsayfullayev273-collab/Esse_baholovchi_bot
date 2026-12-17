@@ -87,13 +87,18 @@
   function theory(d) {
     var th = d.theory || []; if (!th.length) return '<p class="mtNote">Nazariya tez orada.</p>';
     var acc = d.id === 'san' || d.id === 'tab';
-    var h = d.id === 'san' ? '<input class="mtSrch" type="search" placeholder="🔍 San’at nomini qidiring…" autocomplete="off">' : '';
+    var note = d.premium ? '' : '<p class="mtNote">🎁 Dastlabki ' + th.filter(function (x) { return !x.lock; }).length + ' ta mavzu bepul. Qolganlari Premium obunachilar uchun 🔒</p>';
+    var h = note + (d.id === 'san' ? '<input class="mtSrch" type="search" placeholder="🔍 San’at nomini qidiring…" autocomplete="off">' : '');
     return h + '<div id="mtTh">' + th.map(function (c, i) { return card(c, i, acc); }).join('') + '</div>';
   }
   function verse(lines, title, cls) {
     return '<div class="mtVerse ' + (cls || '') + '">' + (title ? '<small>' + E(title) + '</small>' : '') + lines.map(function (l) { return '<div>' + B(l) + '</div>'; }).join('') + '</div>';
   }
   function card(c, i, acc) {
+    if (c.lock) {
+      var nm = String(c.h || ''), nn = nm.match(/^(\d+)\.\s*(.*)$/);
+      return '<button type="button" class="mtCd mtLk" data-a="prem" data-k="' + E(nm.toLowerCase()) + '"><span class="mtNum">' + (nn ? nn[1] : (i + 1)) + '</span><b>' + E(nn ? nn[2] : nm) + '</b><u>🔒</u></button>';
+    }
     var b = '';
     (c.p || []).forEach(function (p) { b += '<div class="mtRule"><span>Ta’rif</span><p>' + B(p) + '</p></div>'; });
     if (c.kv) b += '<div class="mtKv">' + c.kv.map(function (r) { return '<div><span>' + E(r[0]) + '</span><b>' + B(r[1]) + '</b></div>'; }).join('') + '</div>';

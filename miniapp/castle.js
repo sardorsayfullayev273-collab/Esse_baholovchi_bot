@@ -52,6 +52,14 @@
     if (!x.q || o.length < 2 || !(a >= 0 && a < o.length)) return null;
     return { q: String(x.q), m: String(x.m || ''), o: o, a: a, e: String(x.e || ''), c: x.c || 'nazar', d: 2 };
   }
+  function hardOf(q) { return String(q.q || '').length + 1.6 * String(q.m || '').length + 0.35 * (q.o || []).reduce(function (t, x) { return t + String(x).length; }, 0); }
+  /* 1-bosqich — eng oson (qisqa, matnsiz) savollar; bosqich oshgani sari qiyinlashadi */
+  function byLevel(c, lv, maxlv) {
+    c = c.slice(); if (c.length < 12) return shuffle(c);
+    c.sort(function (a, b) { return hardOf(a) - hardOf(b); });
+    var n = c.length, f = Math.max(0, Math.min(1, (lv - 1) / ((maxlv || 10) - 1))), w = Math.max(10, Math.floor(n * 0.45)), st = Math.floor((n - w) * f);
+    return shuffle(c.slice(st, st + w));
+  }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
   /* ------------------------------------------------ DOM */
@@ -334,7 +342,7 @@
       var en = [], i;
       for (i = 0; i < P.n; i++) en.push({ spawn: i * P.gap + (i >= 4 ? Math.floor(i / 4) * 2.5 : 0) + 1.2, d: 0, lane: [-1, 0, 1][(i * 7 + lv) % 3] * (i % 2 ? 0.6 : 1), hp: 1, max: 1, alive: false, dead: 0, col: (i + lv) % 4, boss: false, pend: 0, ph: Math.random() * 6, wave: Math.floor(i / 4) + 1, sh: 0, spawned: false });
       en[en.length - 1].boss = true; en[en.length - 1].hp = en[en.length - 1].max = P.bossHp; en[en.length - 1].lane = 0; en[en.length - 1].col = 1;
-      G = { lv: lv, cat: cat || 'all', P: P, hearts: MAXHEART, en: en, t: 0, ammo: [], proj: [], parts: [], streak: 0, best: 0, correct: 0, wrong: 0, mist: [], deck: shuffle(cands), di: 0, q: null, locked: false, freeze: false, qs: 0, over: 0, shake: 0, flash: 0, wave: 0, kills: 0, endT: 0 };
+      G = { lv: lv, cat: cat || 'all', P: P, hearts: MAXHEART, en: en, t: 0, ammo: [], proj: [], parts: [], streak: 0, best: 0, correct: 0, wrong: 0, mist: [], deck: byLevel(cands, lv), di: 0, q: null, locked: false, freeze: false, qs: 0, over: 0, shake: 0, flash: 0, wave: 0, kills: 0, endT: 0 };
       $('csMenu').classList.remove('on'); $('csRes').classList.remove('on');
       $('csTt').firstChild.nodeValue = 'Qal‘a himoyasi'; $('csSub').textContent = lv + '-daraja';
       $('csPn').style.display = ''; $('csField').style.display = '';
@@ -574,6 +582,6 @@
     var head = m.querySelector('.pgHead');
     if (head && head.nextSibling) m.insertBefore(b, head.nextSibling); else m.insertBefore(b, m.firstChild);
   }
-  window.__csQ = { loadPool: loadPool, api: api, srvQ: srvQ, norm: norm, book: book, rrect: rrect };
+  window.__csQ = { byLevel: byLevel, loadPool: loadPool, api: api, srvQ: srvQ, norm: norm, book: book, rrect: rrect };
   inject(); setInterval(inject, 1200);
 })();

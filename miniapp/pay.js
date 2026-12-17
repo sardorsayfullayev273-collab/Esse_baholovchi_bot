@@ -31,6 +31,9 @@
     });
   }
   U.payState = function () { return P.st; }; U.payRefresh = load;
+  /* v195: true/false; holat hali yuklanmagan bo'lsa null (shunda qulflamaymiz) */
+  U.isPrem = function () { if (isAdmin()) return true; return P.st ? !!P.st.premium : null; };
+  U.locked = function () { return U.isPrem() === false; };
   setInterval(function () { if (!document.hidden && P.st && P.st.req && P.st.req.status === 'new') load(); }, 20000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && P.st) load(); });
 

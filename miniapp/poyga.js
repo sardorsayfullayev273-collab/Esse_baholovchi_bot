@@ -90,7 +90,7 @@
         if (c.length < 8) c = pool;
         if (!c.length) return { err: 'Savollar topilmadi.' };
         if (lv <= 3) { var easy = c.filter(function (q) { return q.d <= 2; }); if (easy.length >= 30) c = easy; }
-        return { deck: shuffle(c) };
+        return { deck: CQ.byLevel ? CQ.byLevel(c, lv, 10) : shuffle(c) };
       });
     }
 

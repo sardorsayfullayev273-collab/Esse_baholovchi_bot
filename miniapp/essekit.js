@@ -63,7 +63,7 @@
   }
   function cover(b, s) {
     var n = b.ch.length, d = doneCount(b, s), pct = Math.round(d / n * 100);
-    return '<button type="button" class="ekBk" data-b="' + b.id + '">' + cv3(b, '', pct >= 100) + '<div class="ekBt">' + esc(b.sub || '') + '</div><div class="ekPb"><i style="width:' + pct + '%"></i></div><small>' + (d + '/' + n + ' o‘qildi') + '</small></button>';
+    return '<button type="button" class="ekBk' + (esLocked(b.id) ? ' lkB' : '') + '" data-b="' + b.id + '">' + (esLocked(b.id) ? '<span class="lkBg">🔒</span>' : (APKU && APKU.locked && APKU.locked() ? '<span class="lkBg fr">BEPUL</span>' : '')) + cv3(b, '', pct >= 100) + '<div class="ekBt">' + esc(b.sub || '') + '</div><div class="ekPb"><i style="width:' + pct + '%"></i></div><small>' + (d + '/' + n + ' o‘qildi') + '</small></button>';
   }
   var LF = 'all';
   function renderLib(el) {
@@ -95,7 +95,7 @@
         if (c && c.hasAttribute('data-c')) { openRead(c.getAttribute('data-b'), +c.getAttribute('data-c')); return; }
         if (c) { openBook(c.getAttribute('data-b')); return; }
         if (e.target.closest('#ekCont')) { openRead(s.last.b, s.last.c); return; }
-        if (e.target.closest('#ekPdf')) { try { window.apkOpenDoc({ kind: 'eguide', id: 1 }); } catch (x) { say('Ochib bo‘lmadi.'); } return; }
+        if (e.target.closest('#ekPdf')) { if (esLocked('pdf')) return esPay(); try { window.apkOpenDoc({ kind: 'eguide', id: 1 }); } catch (x) { say('Ochib bo‘lmadi.'); } return; }
         if (e.target.closest('#ekVid')) { openSection('apkVideos'); return; }
       };
       $('ekQ').oninput = function () {
@@ -111,7 +111,10 @@
 
   /* ---------- kitob sahifasi ---------- */
   var CUR = { b: null, c: 0 };
-  function openBook(id) { CUR.b = id; openSection('apkBook'); }
+  var FREE_ESSE = { kop: 1 };   // v195: bepul ochiq bitta qo'llanma («Eng ko'p xatolar»); qolganlari Premium
+  function esLocked(id) { return !!(window.APKU && APKU.locked && APKU.locked() && !FREE_ESSE[id]); }
+  function esPay() { try { say('🔒 Bu qo‘llanma Premium obunachilar uchun.'); } catch (x) {} if (window.APKU && APKU.paywall) APKU.paywall('sec', 'essewin'); }
+  function openBook(id) { if (esLocked(id)) return esPay(); CUR.b = id; openSection('apkBook'); }
   function renderBook() {
     var el = body('apkBook'); el.innerHTML = '<div class="axEmpty">⏳ Yuklanmoqda…</div>';
     loadLib().then(function () {
@@ -136,7 +139,7 @@
   }
 
   /* ---------- o'qish sahifasi ---------- */
-  function openRead(b, c) { CUR.b = b; CUR.c = c; openSection('apkRead'); }
+  function openRead(b, c) { if (esLocked(b)) return esPay(); CUR.b = b; CUR.c = c; openSection('apkRead'); }
   var FONTS = [16, 18, 20.5, 23];
   function applyRd(el) { var s = st(); el.setAttribute('data-bg', s.bg); el.style.setProperty('--ekfs', FONTS[s.font] + 'px'); el.classList.toggle('sans', !s.serif); }
   /* ---- ovoz (tinglash) ---- */
@@ -582,7 +585,7 @@
     renderLib($('ekLibW')); if (U.eSamples) U.eSamples($('ekSmW'));
   }
   U.eLearn = renderLearn;
-  var TOFF = 0;
+  var TOFF = 0, WV = 'main';
   function renderWrite(el) {
     el.innerHTML = '<div class="axEmpty">⏳ Yuklanmoqda…</div>';
     loadEx().then(function (ex) {
@@ -590,11 +593,30 @@
       var h0 = 0, T = today(); for (var i = 0; i < T.length; i++) h0 = (h0 * 31 + T.charCodeAt(i)) % 100003;
       var s = st(), WKK = ['intro', 'reason', 'proof', 'para', 'concl'];
       var tp = tops[(h0 + TOFF) % tops.length];
+      var lk = !!(window.APKU && APKU.locked && APKU.locked());
+      if (WV === 'rules') {
+        el.innerHTML = '<button type="button" class="eBack" id="wvB">‹ Yozish</button><div class="wvHead"><i>🧱</i><div><b>Qoida asosida yozishni o‘rganing</b><small>Esse qismlarini bosqichma-bosqich mashq qiling</small></div></div><div class="wrList">' + WKK.map(function (k) { var w = WK[k], n = ex.write.filter(function (x) { return x.kind === k; }).length, d = ex.write.filter(function (x) { return x.kind === k && (s.wd || {})[x.id]; }).length; return '<button type="button" data-k="' + k + '"><i>' + w[2] + '</i><span><b>' + w[0] + '</b><small>' + esc(w[1]) + '</small></span><em>' + d + '/' + n + '</em></button>'; }).join('') + '</div>';
+        $('wvB').onclick = function () { WV = 'main'; renderWrite(el); };
+        el.querySelector('.wrList').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; WS = { kind: b.getAttribute('data-k'), list: null, i: 0 }; openSection('apkWork'); };
+        return;
+      }
+      if (WV === 'topics') {
+        el.innerHTML = '<button type="button" class="eBack" id="wvB">‹ Yozish</button><div class="wvHead"><i>🎯</i><div><b>Ehtimoliy esse mavzulari</b><small>Mavzuni tanlang va esse yozing — AI tekshiradi</small></div></div><div id="wvT" class="axEmpty">⏳ Yuklanmoqda…</div>';
+        $('wvB').onclick = function () { WV = 'main'; renderWrite(el); };
+        jget('esse/topics.json').then(function (d) {
+          var it = (d && (d.items || d)) || []; it = it.map(function (x) { return typeof x === 'string' ? { t: x } : x; }).filter(function (x) { return x && x.t; });
+          var w = $('wvT'); if (!w) return;
+          if (!it.length) { w.innerHTML = '<div style="font-size:42px">🎯</div><b>Tez orada</b><br><small>Ehtimoliy esse mavzulari tez orada shu yerda paydo bo‘ladi.</small>'; return; }
+          w.className = 'wvTopics'; w.innerHTML = it.map(function (x, i) { return '<button type="button" data-i="' + i + '"><em>' + (i + 1) + '</em><span>' + esc(x.t) + '</span><u>Yozish ›</u></button>'; }).join('');
+          w.onclick = function (ev) { var b = ev.target.closest('[data-i]'); if (!b) return; var t = it[+b.getAttribute('data-i')].t; try { U.essayWithTopic(t); } catch (er) { openSection('apkEssay'); } };
+        }).catch(function () { var w = $('wvT'); if (w) w.innerHTML = '<b>Tez orada</b><br><small>Mavzular tez orada qo‘shiladi.</small>'; });
+        return;
+      }
       el.innerHTML = '<div class="wrTopic"><small>BUGUNGI MAVZU</small><p id="wrT">' + esc(tp) + '</p><div class="wrRow"><button type="button" class="a" id="wrGo">Shu mavzuda yozish</button><button type="button" id="wrNx">Boshqa mavzu ↻</button></div></div>' +
-        '<div id="ewChk"></div><h3 class="ekSh">Amaliy topshiriqlar</h3><div class="wrList">' + WKK.map(function (k) { var w = WK[k], n = ex.write.filter(function (x) { return x.kind === k; }).length, d = ex.write.filter(function (x) { return x.kind === k && (s.wd || {})[x.id]; }).length; return '<button type="button" data-k="' + k + '"><i>' + w[2] + '</i><span><b>' + w[0] + '</b><small>' + esc(w[1]) + '</small></span><em>' + d + '/' + n + '</em></button>'; }).join('') + '</div>';
+        '<div id="ewChk"></div><div class="wvCards"><button type="button" data-v="rules" class="' + (lk ? 'lkC' : '') + '"><i>🧱</i><b>' + (lk ? '🔒 ' : '') + 'Qoida asosida yozishni o‘rganing</b><small>Kirish, sabab, dalil, xatboshi, xulosa</small></button><button type="button" data-v="topics"><i>🎯</i><b>Ehtimoliy esse mavzulari</b><small>Mavzuni tanlang — esse yozing</small></button></div>';
       $('wrGo').onclick = function () { try { U.essayWithTopic(tp); } catch (e) { openSection('apkEssay'); } };
       $('wrNx').onclick = function () { TOFF++; renderWrite(el); };
-      el.querySelector('.wrList').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; WS = { kind: b.getAttribute('data-k'), list: null, i: 0 }; openSection('apkWork'); };
+      el.querySelector('.wvCards').onclick = function (e) { var b = e.target.closest('[data-v]'); if (!b) return; var v = b.getAttribute('data-v'); if (v === 'rules' && lk) { try { say('🔒 Bu bo‘lim Premium obunachilar uchun.'); } catch (x) {} if (APKU.paywall) APKU.paywall('sec', 'essewin'); return; } WV = v; renderWrite(el); };
       if (U.eCheck) U.eCheck($('ewChk'));
     }).catch(function () { fail(el); });
   }
