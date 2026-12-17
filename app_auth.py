@@ -262,22 +262,41 @@ def admin_list(q=""):
     return out
 
 
-def admin_create(login, password="", days=365, note=""):
+def admin_create(login, password="", days=365, note="", premium=False):
     lg = _norm_login(login); pw = str(password or "").strip() or _gen_pw(); pw = _check_pw(pw)
     try: days = int(days or 0)
     except Exception: days = 0
     if days < 0 or days > 3650: raise AuthErr(400, "Muddat 0–3650 kun bo‘lsin (0 — cheksiz).")
-    exp = _iso(_now() + timedelta(days=days)) if days else None
+    exp = _iso(_now() + timedelta(days=days)) if (days and premium) else None   # v192: bepul hisobda muddat yo'q
+    kind = "paid" if premium else "solo"
     salt = secrets.token_hex(16)
     with _C["db"]() as c:
         if c.execute("SELECT 1 FROM app_account WHERE login=?", (lg,)).fetchone(): raise AuthErr(409, "Bu login band. Boshqasini tanlang.")
         seq = c.execute("INSERT INTO app_seq DEFAULT VALUES").lastrowid; uid = APP_ID_BASE + int(seq)
         c.execute("INSERT INTO app_account(user_id,login,salt,pw_hash,kind,created_at,expires_at,blocked,note) VALUES(?,?,?,?,?,?,?,0,?)",
-                  (uid, lg, salt, _hash(pw, salt), "paid", _iso(), exp, str(note or "")[:200])); c.commit()
+                  (uid, lg, salt, _hash(pw, salt), kind, _iso(), exp, str(note or "")[:200])); c.commit()
     if _C["on_solo"]:
         try: _C["on_solo"](uid, lg)
         except Exception: pass
-    return {"ok": True, "uid": uid, "login": lg, "password": pw, "expires_at": exp}
+    return {"ok": True, "uid": uid, "login": lg, "password": pw, "expires_at": exp, "premium": bool(premium)}
+
+
+def admin_premium(uid, on, days=365):
+    """v192: hisobni Premium qilish yoki bepul holatga qaytarish."""
+    uid = int(uid)
+    try: days = int(days or 0)
+    except Exception: days = 0
+    if days < 0 or days > 3650: raise AuthErr(400, "Muddat 0–3650 kun bo‘lsin (0 — cheksiz).")
+    with _C["db"]() as c:
+        r = c.execute("SELECT kind FROM app_account WHERE user_id=?", (uid,)).fetchone()
+        if not r: raise AuthErr(404, "Foydalanuvchi topilmadi.")
+        if on:
+            exp = _iso(_now() + timedelta(days=days)) if days else None
+            c.execute("UPDATE app_account SET kind='paid', expires_at=? WHERE user_id=?", (exp, uid))
+        else:
+            c.execute("UPDATE app_account SET kind='solo', expires_at=NULL, plan_until=NULL WHERE user_id=?", (uid,))
+        c.commit()
+    return {"ok": True, "premium": bool(on)}
 
 
 def _paid_row(c, uid):
@@ -331,7 +350,8 @@ def handle_admin(path, body):
     """Faqat admin uchun (bot-1-1.py tekshiradi): /api/app/admin/{list,create,reset,extend,block,delete,kick} -> (status, dict)."""
     try:
         if path == "/api/app/admin/list": return 200, {"ok": True, "items": admin_list(body.get("q")), "max_devices": MAX_DEVICES}
-        if path == "/api/app/admin/create": return 200, admin_create(body.get("login"), body.get("password"), body.get("days", 365), body.get("note"))
+        if path == "/api/app/admin/create": return 200, admin_create(body.get("login"), body.get("password"), body.get("days", 365), body.get("note"), bool(body.get("premium")))
+        if path == "/api/app/admin/premium": return 200, admin_premium(body.get("uid"), bool(body.get("on")), body.get("days", 365))
         if path == "/api/app/admin/reset": return 200, admin_reset(body.get("uid"), body.get("password"))
         if path == "/api/app/admin/extend": return 200, admin_extend(body.get("uid"), body.get("days"))
         if path == "/api/app/admin/block": return 200, admin_block(body.get("uid"), bool(body.get("blocked", True)))

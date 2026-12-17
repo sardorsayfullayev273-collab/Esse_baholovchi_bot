@@ -276,7 +276,7 @@ def bulk_create(rows, days):
         res = None
         for _ in range(12):
             lg = (base + str(random.randint(10, 99)))[:24] if (not r.get("login") or _ > 0) else base
-            try: res = aa.admin_create(lg, "", _int(r.get("days"), _int(days, 365), 0, 3650), name); break
+            try: res = aa.admin_create(lg, "", _int(r.get("days"), _int(days, 365), 0, 3650), name, True); break
             except aa.AuthErr as e:
                 if e.status != 409: out.append({"name": name, "error": e.msg}); res = False; break
         if res is None: out.append({"name": name, "error": "Bo‘sh login topilmadi."})
