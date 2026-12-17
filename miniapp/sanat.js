@@ -19,7 +19,7 @@
     function open() {
       stopTimer(); MG.open('San‘at ustasi', 'calm', 'bayt');
       setBody('<div class="mgLoad">Yuklanmoqda…</div>');
-      Promise.all([DATA ? Promise.resolve(DATA) : fetch('bayt_data.json?v=192').then(function (r) { return r.json(); }), STATE.prem === null ? MG.prem() : Promise.resolve(STATE.prem)])
+      Promise.all([DATA ? Promise.resolve(DATA) : (window.__mg_offJ ? window.__mg_offJ('bayt_data.json', 192) : fetch('bayt_data.json?v=192').then(function (r) { return r.json(); })), STATE.prem === null ? MG.prem() : Promise.resolve(STATE.prem)])
         .then(function (r) { DATA = r[0]; menu(); }).catch(function () { setBody('<div class="mgErr">Ma‘lumotni yuklab bo‘lmadi. Internetni tekshiring.</div>'); });
     }
     function menu() {

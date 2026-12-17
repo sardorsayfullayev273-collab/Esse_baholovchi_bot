@@ -23,7 +23,13 @@
     if (q.length > 420 || o.some(function (t) { return t.length > 160 || !t.trim(); })) return null;
     return { q: q.trim(), o: o, a: a, e: String(x.e || x.izoh || x.explain || '').trim(), c: String(x.c || x.cat || defc || 'aralash'), d: x.d || 2 };
   }
-  function getJ(f) { return fetch(f + '?v=187').then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); }
+  function offJ(f, v) {   /* v197: offlayn nusxa — internet bo'lmasa oxirgi yuklangan nusxa ishlatiladi */
+    var k = 'ofl:' + f;
+    return fetch(f + '?v=' + v).then(function (r) { if (!r.ok) throw new Error(f); return r.text(); })
+      .then(function (t) { var j = JSON.parse(t); try { localStorage.setItem(k, t); } catch (e) {} return j; })
+      .catch(function (e) { var t = null; try { t = localStorage.getItem(k); } catch (x) {} if (t) { try { return JSON.parse(t); } catch (y) {} } throw e; });
+  }
+  function getJ(f) { return offJ(f, 187); }
   function loadPool() {
     if (POOL) return Promise.resolve(POOL);
     if (POOLP) return POOLP;

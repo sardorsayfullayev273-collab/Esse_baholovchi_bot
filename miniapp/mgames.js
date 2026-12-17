@@ -126,7 +126,14 @@
 
   /* ======================================================= UMUMIY OYNA */
   var ROOT = null, STATE = { prem: null, free: 2 };
-  function getJ(f) { return fetch(f + '?v=190').then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); }
+  function offJ(f, v) {   /* v197: offlayn nusxa — internet bo'lmasa oxirgi yuklangan nusxa ishlatiladi */
+    var k = 'ofl:' + f;
+    return fetch(f + '?v=' + v).then(function (r) { if (!r.ok) throw new Error(f); return r.text(); })
+      .then(function (t) { var j = JSON.parse(t); try { localStorage.setItem(k, t); } catch (e) {} return j; })
+      .catch(function (e) { var t = null; try { t = localStorage.getItem(k); } catch (x) {} if (t) { try { return JSON.parse(t); } catch (y) {} } throw e; });
+  }
+  function getJ(f) { return offJ(f, 190); }
+  window.__mg_offJ = offJ;
   function api(path) {
     if (typeof window.apiFetch !== 'function' || typeof window.apiUrl !== 'function') return Promise.resolve({ _none: true });
     return window.apiFetch(window.apiUrl('/api/ax/mt/' + path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(function (r) { return r.json(); }).catch(function () { return {}; });

@@ -560,13 +560,14 @@
     b.innerHTML = '<div class="esWait"><img class="esMs" alt="" src="img/3d/m_read.webp"><div class="esOrb"><i></i><i></i><i></i></div><h3 id="esStep">' + steps[0] + '</h3><p>Odatda 20–60 soniya. Sahifani yopmasangiz bo‘ldi.</p></div>';
     (function tick() {
       if (ES.view !== 'wait') return;
-      var st = $('esStep'); if (st) st.textContent = steps[Math.min(3, Math.floor((Date.now() - t0) / 9000))];
+      var st = $('esStep'); if (st && !/^Navbatda/.test(st.textContent)) st.textContent = steps[Math.min(3, Math.floor((Date.now() - t0) / 9000))];
       post('/api/ax/essay/job', { id: ES.job }).then(function (r) {
         if (ES.view !== 'wait') return;
         if (!r || !r.ok) { if (r && r.error) { ES.view = 'write'; ES.job = 0; essayWrite(); say(r.error); return; } ES.timer = setTimeout(tick, 3000); return; }
         if (r.status === 'ok') { ES.res = r; ES.view = 'result'; ES.job = 0; essayResult(r); try { window.APKU.celebrate && window.APKU.celebrate(); } catch (e) {} return; }
         if (r.status === 'fail') { ES.view = 'write'; ES.job = 0; essayWrite(); say(r.error || 'Xatolik.'); return; }
-        ES.timer = setTimeout(tick, 2500);
+        if (r.status === 'run' && r.ahead > 0) { var q = $('esStep'); if (q) q.textContent = 'Navbatda: oldingizda ' + r.ahead + ' ta esse • taxminan ' + (r.eta_min || 1) + ' daqiqa'; }
+        var el = Date.now() - t0; ES.timer = setTimeout(tick, el < 60000 ? 2500 : el < 180000 ? 4500 : 7000);   // uzoq kutilsa so'rovlar siyraklashadi
       });
     })();
   }
@@ -1097,7 +1098,7 @@
   U.homeHooks.push(function () { try { updHi(); renderPlan(); renderHomeX(); loadNotices(false); renderMascot(); U.scoreRefresh(); } catch (e) {} });
   setInterval(function () { if ($('apkPlayer') && $('apkPlayer').classList.contains('hidden') && V.timer) stopPlayer(true); }, 3000);
 
-  var BUILD = 'v197';
+  var BUILD = 'v198';
   function stampVer() {
     var vb = $('verBar'); if (!vb) return;
     function put() { if (!vb.querySelector('.axBuild')) vb.insertAdjacentHTML('beforeend', '<br><span class="axBuild">Ilova qatlami: ' + BUILD + '</span>'); }
