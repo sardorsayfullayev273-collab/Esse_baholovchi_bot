@@ -567,7 +567,7 @@
 
   /* ------------------------------------------------ Mashq sahifasiga kirish kartasi */
   function inject() {
-    var m = $('mashq'); if (!m || m.querySelector('.csEntry')) return;
+    var m = $('mashq'); if (!m || m.querySelector('.csEntry:not(.pgBig)')) return;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'csEntry';
     b.innerHTML = '<img src="img/mt_art.jpg" alt="" onerror="this.remove()"><div class="csEt"><small>O‘YIN</small><b>Qal‘a himoyasi</b><span>Savolga javob bering, qal‘ani dushmandan asrang.</span><em>O‘ynash ›</em></div>';
     b.onclick = openCastle;

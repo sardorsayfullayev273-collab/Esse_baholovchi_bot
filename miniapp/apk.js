@@ -17,6 +17,14 @@
     if (!WEB) return;                                                   // oddiy brauzer — hech narsa o'zgarmaydi
   }
   document.documentElement.classList.add('apkmode');
+  /* v194: eski (bot) ko'rinishi miltillamasin — ilova tayyor bo'lguncha logotip ko'rsatiladi */
+  var apkReady = function () { document.documentElement.classList.add('apkready'); };
+  try {
+    var _pre = document.createElement('style'); _pre.id = 'apkPre';
+    _pre.textContent = 'html.apkmode:not(.apkready) body>.app,html.apkmode:not(.apkready) .nav,html.apkmode:not(.apkready) nav{visibility:hidden!important}html.apkmode:not(.apkready),html.apkmode:not(.apkready) body{background:#0a2a78!important}html.apkmode:not(.apkready):before{content:"A+";position:fixed;left:0;right:0;top:40%;text-align:center;color:#ffe08a;font:800 72px Georgia,serif;z-index:99999;animation:apkPul 1.2s ease-in-out infinite}html.apkmode:not(.apkready):after{content:"Yuklanmoqda…";position:fixed;left:0;right:0;top:calc(40% + 92px);text-align:center;color:#c9d4f5;font:600 14px sans-serif;z-index:99999}@keyframes apkPul{50%{opacity:.55}}';
+    document.head.appendChild(_pre);
+  } catch (e) {}
+  setTimeout(apkReady, 7000);
   if (WEB) document.documentElement.classList.add('webapp');
   try { var _pf = JSON.parse(localStorage.getItem('ms_prefs') || '{}'); if (_pf.theme === 'dark' || (_pf.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('apkdark'); if (_pf.font) document.documentElement.style.zoom = [1, 1.1, 1.2][_pf.font | 0] || 1; } catch (e) {}   // v141: ilova ko'rinishi (apkui.css/js) faqat shu rejimda
   var K = 'ms_app_token', KP = 'ms_app_prof', KA = 'ms_api_base';
@@ -78,7 +86,8 @@
     btn: { width: '100%', padding: '14px', margin: '10px 0 4px', border: '0', borderRadius: '14px', background: '#0c297d', color: '#fff', fontSize: '16px', fontWeight: '700' } };
   var overlay = null;
   function closeAuth() { if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay); overlay = null; }
-  function showAuth(msg) {   // v165: premium kirish oynasi (auth.js); yuklanmasa — eski oddiy oyna
+  function showAuth(msg) {
+    setTimeout(function () { try { apkReady(); } catch (e) {} }, 400);   // v165: premium kirish oynasi (auth.js); yuklanmasa — eski oddiy oyna
     if (overlay) { setMsg(msg); return; }
     var ctx = { msg: msg || '', api: api, adminUrl: function () { return ADMIN_URL; }, openExt: openExt,
       done: function (r, name) {
@@ -149,9 +158,10 @@
   // ---------- ilova ko'rinishi (v141): bosh sahifa, menyu, profil — apkui.js ----------
   function loadUI() {
     try { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#0a2a78'); } catch (e) {}
-    ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).concat(['blue.css', 'pay.css', 'essekit.css', 'bookkit.css', 'mtkit.css', 'castle.css', 'mgames.css', 'poyga.css']).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + (f === 'essekit.css' || f === 'bookkit.css' ? '?v=176' : f === 'pay.css' ? '?v=172' : f === 'mtkit.css' ? '?v=183' : f === 'castle.css' ? '?v=189' : f === 'mgames.css' ? '?v=192' : f === 'poyga.css' ? '?v=192' : '?v=166'); document.head.appendChild(l); });
+    ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).concat(['blue.css', 'pay.css', 'essekit.css', 'bookkit.css', 'mtkit.css', 'castle.css', 'mgames.css', 'poyga.css']).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + (f === 'apkui.css' ? '?v=195' : f === 'essekit.css' || f === 'bookkit.css' ? '?v=176' : f === 'pay.css' ? '?v=172' : f === 'mtkit.css' ? '?v=183' : f === 'castle.css' ? '?v=195' : f === 'mgames.css' ? '?v=195' : f === 'poyga.css' ? '?v=192' : '?v=166'); document.head.appendChild(l); });
+    var left = 12 + (WEB ? 1 : 0);
     // v173: skriptlar parallel yuklanadi (tezroq), tartib saqlanadi (async=false)
-    ['apkui.js?v=193', 'apkx.js?v=176', 'essekit.js?v=176', 'bookkit.js?v=178', 'mtkit.js?v=185', 'castle.js?v=192', 'mgames.js?v=192', 'poyga.js?v=192', 'sanat.js?v=192', 'testpro.js?v=165', 'pay.js?v=172', 'lang.js?v=165'].concat(WEB ? ['web.js?v=165'] : []).forEach(function (f) { var sc = document.createElement('script'); sc.src = f; sc.async = false; document.body.appendChild(sc); });
+    ['apkui.js?v=195', 'apkx.js?v=195', 'essekit.js?v=176', 'bookkit.js?v=178', 'mtkit.js?v=185', 'castle.js?v=195', 'mgames.js?v=195', 'poyga.js?v=192', 'sanat.js?v=192', 'testpro.js?v=165', 'pay.js?v=172', 'lang.js?v=165'].concat(WEB ? ['web.js?v=165'] : []).forEach(function (f) { var sc = document.createElement('script'); sc.src = f; sc.async = false; sc.onload = sc.onerror = function () { if (--left <= 0) setTimeout(apkReady, 350); }; document.body.appendChild(sc); });
   }
   var ADMIN_URL = 'https://t.me/Sardor_Sayfullayev777';
   var MY_CODE = (/MilliySertifikatApp\/(\d+)/.exec(navigator.userAgent || '') || [0, 0])[1] | 0;

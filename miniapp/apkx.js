@@ -81,6 +81,7 @@
     var b = body('apkVideos'); loading(b);
     setHeadR('apkVideos', isAdmin() ? '<button type="button" class="axPlus">＋ Dars</button>' : '');
     var pl = $('apkVideos').querySelector('.axPlus'); if (pl) pl.onclick = function () { videoForm(null); };
+    if (!isAdmin()) { b.innerHTML = '<div class="axEmpty eF" style="padding:46px 18px"><div style="font-size:46px">🎬</div><b style="font-size:20px;display:block;margin:8px 0 4px">Tez orada</b><small>Videodarslar tez orada shu yerda paydo bo‘ladi.</small></div>'; return; }
     post('/api/ax/vid/list', {}).then(function (r) {
       if (!r || !r.ok) return err(b, r);
       V.items = r.items;
@@ -1022,6 +1023,7 @@
   }
   function scPct(s) { return Math.max(3, Math.min(100, Math.round(s.score / 75 * 100))); }
   function scoreMini() {
+    var g0 = $('apkScore'); if (g0) g0.remove(); return;
     var g = document.querySelector('#home .grid'); if (!g) return;
     loadScore(function (s) {
       var c = $('apkScore');
@@ -1095,7 +1097,7 @@
   U.homeHooks.push(function () { try { updHi(); renderPlan(); renderHomeX(); loadNotices(false); renderMascot(); U.scoreRefresh(); } catch (e) {} });
   setInterval(function () { if ($('apkPlayer') && $('apkPlayer').classList.contains('hidden') && V.timer) stopPlayer(true); }, 3000);
 
-  var BUILD = 'v193';
+  var BUILD = 'v195';
   function stampVer() {
     var vb = $('verBar'); if (!vb) return;
     function put() { if (!vb.querySelector('.axBuild')) vb.insertAdjacentHTML('beforeend', '<br><span class="axBuild">Ilova qatlami: ' + BUILD + '</span>'); }

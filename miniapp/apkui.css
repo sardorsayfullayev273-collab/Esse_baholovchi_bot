@@ -82,3 +82,14 @@
 .auChips button{border:1px solid #cfe3d9;background:#fff;border-radius:999px;padding:7px 11px;font-size:13px;font-weight:600;color:#0c4232}
 .auChips button.on{background:#0f7a55;color:#fff;border-color:#0f7a55}
 .auChips button i{font-style:normal;opacity:.75;font-size:12px}
+
+/* v195 — Mashq: faqat o'yinlar + tayyorgarlik balli; pastki bloklar yashirin (baza saqlanadi) */
+.apkmode #mashq>:not(.pgHead):not(.csEntry):not(.mgRow):not(#apkScoreFull){display:none!important}
+.apkmode #mashq .pgHead p{display:none}
+.apkmode .gdBox{display:none!important}
+.apkmode #apkScore{display:none!important}
+/* pastki menyu: 3 ta bo'lim teng taqsimlanadi */
+.apkmode .nav{grid-template-columns:repeat(3,1fr)!important}
+.apkmode .nav>button:not([data-k="home"]):not([data-k="mashq"]):not([data-k="profil"]){display:none!important}
+.csEntry.pgBig{margin-top:0}
+.csEntry.pgBig:after{background:linear-gradient(90deg,rgba(5,14,44,.88) 0%,rgba(5,14,44,.55) 46%,rgba(5,14,44,0) 72%)}

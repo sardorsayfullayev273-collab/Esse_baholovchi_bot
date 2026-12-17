@@ -76,3 +76,10 @@
 .csMatn{background:rgba(255,255,255,.07);border-left:3px solid #d9a93a;border-radius:8px;padding:8px 11px;margin:0 0 8px;font-style:italic;font-size:14px;line-height:1.45;color:#ffe9b0;max-height:24vh;overflow:auto}
 .csPrem{width:100%;margin-top:14px;background:linear-gradient(90deg,#e0a000,#f6d77a);color:#1a1200;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
 .csLb small{white-space:nowrap}
+
+/* v188: Mashq sahifasidan «Bugungi reja» va «Zaif mavzular xaritasi» olib tashlandi */
+#mashq #hubPlan,#mashq #hubMap,#mashq #apkPlan,#mashq #apkRoadMini{display:none!important}
+
+/* v189: maydon balandligi o'zgarmaydi, savol paneli ichida aylantiriladi */
+.csField{flex:0 0 42%!important}
+.csPanel{flex:1 1 0!important;min-height:0;max-height:none!important}

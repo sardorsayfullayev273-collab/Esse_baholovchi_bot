@@ -376,10 +376,19 @@
   window.openBayt = bayt; window.openJuft = juft;
   function inject() {
     var m = $('mashq'); if (!m || m.querySelector('.mgRow')) return;
+    Array.prototype.forEach.call(m.querySelectorAll('.pgBig'), function (x) { x.remove(); });
+    var anchor = m.querySelector('.csEntry:not(.pgBig)') || m.querySelector('.pgHead');
+    var big = null, pg = GAMES.filter(function (g) { return g[0] === 'poyga'; })[0];
+    if (pg) {
+      big = document.createElement('button'); big.type = 'button'; big.className = 'csEntry pgBig';
+      big.innerHTML = '<img src="img/pg_karta.jpg?v=195" alt="" onerror="this.remove()"><div class="csEt"><small>O‘YIN</small><b>Poyga</b><span>Bo‘rilardan qoching, savollarga javob berib A+ qal‘aga yeting.</span><em>O‘ynash ›</em></div>';
+      big.onclick = function () { pg[4](); };
+    }
     var row = document.createElement('div'); row.className = 'mgRow';
-    row.innerHTML = GAMES.map(function (g) { return '<button type="button" class="mgEnt" data-g="' + g[0] + '"><i>' + g[1] + '</i><b>' + E(g[2]) + '</b><span>' + E(g[3]) + '</span></button>'; }).join('');
-    var anchor = m.querySelector('.csEntry') || m.querySelector('.pgHead');
-    if (anchor && anchor.nextSibling) m.insertBefore(row, anchor.nextSibling); else m.appendChild(row);
+    row.innerHTML = GAMES.filter(function (g) { return g[0] !== 'poyga'; }).map(function (g) { return '<button type="button" class="mgEnt" data-g="' + g[0] + '"><i>' + g[1] + '</i><b>' + E(g[2]) + '</b><span>' + E(g[3]) + '</span></button>'; }).join('');
+    var ref = anchor && anchor.nextSibling;
+    if (anchor) { if (big) m.insertBefore(big, ref); m.insertBefore(row, big ? big.nextSibling : ref); }
+    else { if (big) m.appendChild(big); m.appendChild(row); }
     Array.prototype.forEach.call(row.querySelectorAll('.mgEnt'), function (b) { b.onclick = function () { GAMES.forEach(function (g) { if (g[0] === b.dataset.g) g[4](); }); }; });
   }
   window.__mg = { cert: cert, MS: MS, LS: LS, E: E, shuffle: shuffle, say: say, open: open, close: close, body: body, info: info, goPrem: goPrem, stars: stars, STATE: STATE, prem: prem, sub: sub, unsub: unsub, registerGame: function (g) { var k = -1; GAMES.forEach(function (x, i) { if (x[0] === g[0]) k = i; }); if (k >= 0) GAMES[k] = g; else GAMES.push(g); var r = document.querySelector('.mgRow'); if (r) r.remove(); inject(); } };
