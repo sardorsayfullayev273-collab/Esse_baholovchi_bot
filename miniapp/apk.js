@@ -151,7 +151,7 @@
     try { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#0a2a78'); } catch (e) {}
     ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).concat(['blue.css', 'pay.css', 'essekit.css', 'bookkit.css', 'mtkit.css', 'castle.css', 'mgames.css', 'poyga.css']).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + (f === 'essekit.css' || f === 'bookkit.css' ? '?v=176' : f === 'pay.css' ? '?v=172' : f === 'mtkit.css' ? '?v=183' : f === 'castle.css' ? '?v=189' : f === 'mgames.css' ? '?v=192' : f === 'poyga.css' ? '?v=192' : '?v=166'); document.head.appendChild(l); });
     // v173: skriptlar parallel yuklanadi (tezroq), tartib saqlanadi (async=false)
-    ['apkui.js?v=192', 'apkx.js?v=176', 'essekit.js?v=176', 'bookkit.js?v=178', 'mtkit.js?v=185', 'castle.js?v=192', 'mgames.js?v=192', 'poyga.js?v=192', 'sanat.js?v=192', 'testpro.js?v=165', 'pay.js?v=172', 'lang.js?v=165'].concat(WEB ? ['web.js?v=165'] : []).forEach(function (f) { var sc = document.createElement('script'); sc.src = f; sc.async = false; document.body.appendChild(sc); });
+    ['apkui.js?v=193', 'apkx.js?v=176', 'essekit.js?v=176', 'bookkit.js?v=178', 'mtkit.js?v=185', 'castle.js?v=192', 'mgames.js?v=192', 'poyga.js?v=192', 'sanat.js?v=192', 'testpro.js?v=165', 'pay.js?v=172', 'lang.js?v=165'].concat(WEB ? ['web.js?v=165'] : []).forEach(function (f) { var sc = document.createElement('script'); sc.src = f; sc.async = false; document.body.appendChild(sc); });
   }
   var ADMIN_URL = 'https://t.me/Sardor_Sayfullayev777';
   var MY_CODE = (/MilliySertifikatApp\/(\d+)/.exec(navigator.userAgent || '') || [0, 0])[1] | 0;

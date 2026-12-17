@@ -154,7 +154,7 @@
       '<section class="auCard"><b>Yangi foydalanuvchi</b>' +
       '<input id="auLogin" placeholder="Login (lotin harf, raqam, 4–24 belgi)" autocapitalize="none" autocomplete="off">' +
       '<input id="auPass" placeholder="Parol (bo‘sh qoldirsangiz o‘zi yaratiladi)" autocomplete="off">' +
-      '<div class="auRow2"><input id="auDays" placeholder="Muddat (kun)" inputmode="numeric" value="365"><input id="auNote" placeholder="Izoh (ism, to‘lov sanasi)"></div>' +
+      '<div class="auRow2"><select id="auPrem"><option value="0">Bepul hisob</option><option value="1">Premium bilan</option></select><input id="auDays" placeholder="Premium muddati (kun)" inputmode="numeric" value="30"></div><div class="auRow2"><input id="auNote" placeholder="Izoh (ism, to‘lov sanasi)"></div>' +
       '<button class="auGo" id="auCreate" type="button">Hisob yaratish</button><div id="auResult"></div></section>' +
       '<section class="auCard"><div id="auChips" class="auChips"></div><input id="auQ" placeholder="🔍 Login yoki izoh bo‘yicha qidirish"><div id="auList"><div class="auEmpty">Yuklanmoqda…</div></div></section>';
     var appEl = document.querySelector('.app') || document.body; appEl.insertBefore(m, appEl.querySelector('nav') || null);
@@ -185,7 +185,7 @@
         var exp = u.expires_at ? ('Muddat: ' + fmtDate(u.expires_at) + (u.days_left != null && u.active ? ' (' + u.days_left + ' kun)' : '')) : 'Muddat: cheksiz';
         return '<div class="auItem" data-u="' + u.uid + '" data-l="' + esc(u.login) + '"><div class="auHead"><b>' + esc(u.login) + '</b>' + tag + '</div>' +
           '<div class="auMeta">' + exp + ' • qurilma: ' + u.devices + '/' + (r.max_devices || 2) + (u.note ? ' • ' + esc(u.note) : '') + '</div>' +
-          '<div class="auAct"><button data-a="ext">＋ Uzaytirish</button><button data-a="pw">🔑 Parol</button><button data-a="blk">' + (u.blocked ? '✅ Ochish' : '⛔ Bloklash') + '</button><button data-a="kick">📵 Chiqarish</button><button data-a="rem">📨 Eslatma</button><button class="d" data-a="del">🗑</button></div></div>';
+          '<div class="auAct"><button data-a="prem">' + (u.premium ? '👑 Premiumni olish' : '👑 Premium berish') + '</button><button data-a="ext">＋ Uzaytirish</button><button data-a="pw">🔑 Parol</button><button data-a="blk">' + (u.blocked ? '✅ Ochish' : '⛔ Bloklash') + '</button><button data-a="kick">📵 Chiqarish</button><button data-a="rem">📨 Eslatma</button><button class="d" data-a="del">🗑</button></div></div>';
       }).join('');
       L.onclick = function (e) {
         var b = e.target.closest('button[data-a]'); if (!b) return; var it = b.closest('.auItem'), uid = +it.getAttribute('data-u'), lg = it.getAttribute('data-l'), a = b.getAttribute('data-a');
@@ -194,6 +194,7 @@
         else if (a === 'blk') { var blocked = b.textContent.indexOf('Bloklash') >= 0; if (blocked && !confirm(lg + ' bloklansinmi? U darhol chiqib ketadi.')) return; post('/api/app/admin/block', { uid: uid, blocked: blocked }).then(function (x) { say(x.ok ? (blocked ? 'Bloklandi.' : 'Blok olindi.') : x.error); loadUsers(); }); }
         else if (a === 'kick') { post('/api/app/admin/kick', { uid: uid }).then(function (x) { say(x.ok ? 'Barcha qurilmalardan chiqarildi.' : x.error); loadUsers(); }); }
         else if (a === 'rem') { var uu = items.filter(function (x) { return x.uid === uid; })[0]; var tx = remindText(uu); if (navigator.share) navigator.share({ text: tx }).catch(function () {}); else { try { navigator.clipboard.writeText(tx).then(function () { say('Eslatma matni nusxalandi.'); }); } catch (e) { prompt('Nusxalang:', tx); } } }
+        else if (a === 'prem') { var uu2 = items.filter(function (x) { return x.uid === uid; })[0], on = !(uu2 && uu2.premium), dd = 0; if (on) { dd = prompt('Necha kun Premium berilsin? (0 — cheksiz)', '30'); if (dd === null) return; } else if (!confirm(lg + ' Premiumdan chiqarilsinmi?')) return; post('/api/app/admin/premium', { uid: uid, on: on, days: dd }).then(function (x) { say(x.ok ? (on ? 'Premium berildi.' : 'Bepul holatga qaytarildi.') : x.error); loadUsers(); }); }
         else if (a === 'del') { if (!confirm(lg + ' butunlay o‘chirilsinmi?')) return; post('/api/app/admin/delete', { uid: uid }).then(function (x) { say(x.ok ? 'O‘chirildi.' : x.error); loadUsers(); }); }
       };
     });
@@ -208,7 +209,7 @@
   }
   function createUser() {
     var b = $('auCreate'); b.disabled = true;
-    post('/api/app/admin/create', { login: $('auLogin').value, password: $('auPass').value, days: $('auDays').value, note: $('auNote').value }).then(function (r) {
+    post('/api/app/admin/create', { login: $('auLogin').value, password: $('auPass').value, days: $('auDays').value, note: $('auNote').value, premium: $('auPrem') && $('auPrem').value === '1' }).then(function (r) {
       b.disabled = false;
       if (r && r.ok) { showCred(r.login, r.password, r.expires_at); $('auLogin').value = ''; $('auPass').value = ''; $('auNote').value = ''; loadUsers(); }
       else say((r && r.error) || 'Xatolik');
