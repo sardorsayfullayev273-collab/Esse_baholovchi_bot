@@ -118,6 +118,21 @@ def home(uid, admin):
     return {"ok": True, "premium": _premium(uid, admin), "parts": parts}
 
 
+FREE_THEORY = 2   # v195: har bir nazariya bo'limida bepul ochiq mavzular soni (qolgani Premium)
+FREE_GALLERY = 2
+
+
+def _theory(s, prem):
+    th = s.get("theory") or []
+    if prem: return th
+    return [c if i < FREE_THEORY else {"h": c.get("h", ""), "lock": True} for i, c in enumerate(th)]
+
+
+def _gallery(s, prem):
+    g = s.get("gallery") or []
+    return g if prem else g[:FREE_GALLERY]
+
+
 def section(uid, admin, sid):
     s = _sec(sid)
     prem = _premium(uid, admin)
@@ -129,7 +144,7 @@ def section(uid, admin, sid):
                    "locked": bool(not prem and not t.get("free")), "free": bool(t.get("free")),
                    "big": bool(t.get("passage")), "best": b[0] if b else None, "total": b[1] if b else None})
     return {"ok": True, "id": s["id"], "part": s.get("part"), "kind": s.get("kind", "tests"), "title": s["title"], "icon": s["icon"], "color": s["color"], "desc": s["desc"],
-            "premium": prem, "theory": s.get("theory") or [], "gallery": s.get("gallery") or [], "tests": tl}
+            "premium": prem, "theory": _theory(s, prem), "gallery": _gallery(s, prem), "tests": tl}
 
 
 def _gate(uid, admin, t):
@@ -229,6 +244,22 @@ def _pool_asar():
     return out
 
 
+def _hard(q):
+    """Savol murakkabligi: matn/variantlar uzunligi (qisqa va matnsiz — oson)."""
+    return len(q.get("q", "")) + 1.6 * len(q.get("m", "")) + 0.35 * sum(len(x) for x in q.get("o", []))
+
+
+def _by_level(pool, lv, maxlv=10):
+    """1-bosqich — eng oson savollar; bosqich oshgani sari qiyinlashadi (oyna siljiydi, oyna ichida aralash)."""
+    import random
+    if len(pool) < 12: random.shuffle(pool); return pool
+    pool = sorted(pool, key=_hard)
+    n = len(pool); f = max(0.0, min(1.0, (lv - 1) / float(max(1, maxlv - 1))))
+    w = max(10, int(n * 0.45)); st = int((n - w) * f)
+    win = pool[st:st + w]; random.shuffle(win)
+    return win
+
+
 def game(uid, admin, body):
     import random
     try:
@@ -241,9 +272,9 @@ def game(uid, admin, body):
         raise MtErr(403, "Bu daraja Premium obunachilar uchun.", {"locked": True})
     qs = []
     if cat in ("nazar", "all"):
-        p = _pool_nazar(); random.shuffle(p); qs += p[:(80 if cat == "nazar" else 40)]
+        p = _by_level(_pool_nazar(), lv); qs += p[:(80 if cat == "nazar" else 40)]
     if cat in ("asar", "all"):
-        p = _pool_asar(); random.shuffle(p); qs += p[:(80 if cat == "asar" else 30)]
+        p = _by_level(_pool_asar(), lv); qs += p[:(80 if cat == "asar" else 30)]
     return {"ok": True, "premium": prem, "free_lv": FREE_LV, "qs": qs}
 
 

@@ -16,7 +16,7 @@ DEFAULT_PLANS = [
     {"id": "m1", "title": "1 oy", "days": 30, "price": 49000, "note": "Barcha pullik bo‘limlar 30 kun", "hot": False, "on": True},
     {"id": "till", "title": "Imtihongacha", "days": 14, "price": 30000, "note": "Imtihon kunigacha — eng qulay", "hot": True, "on": True, "till": True},
 ]
-DEFAULT_CFG = {"locked": ["apkRoad", "mock", "akad"], "free_essay": 1, "free_practice": 15}
+DEFAULT_CFG = {"locked": ["apkRoad", "mock"], "free_essay": 1, "free_practice": 15}
 LOCKABLE = ("apkRoad", "mock", "akad", "apkVideos", "apkMist", "national", "books", "gazal")
 SEC_NAMES = {"apkRoad": "A+ yo‘li", "mock": "Mock imtihon", "akad": "Mumtoz tahlil maktabi", "apkVideos": "Videodarslar", "apkMist": "Xatolar daftari", "national": "Diagnostik test", "books": "Kitoblar", "gazal": "G‘azal tahlili"}
 
@@ -72,6 +72,7 @@ def _cfg_all(c):
         if k == "plans" and isinstance(val, list) and val: out["plans"] = val
         elif k == "locked" and isinstance(val, list): out["locked"] = [s for s in val if s in LOCKABLE]
         elif k in ("free_essay", "free_practice") and isinstance(val, int): out[k] = val
+    out["locked"] = [s for s in out["locked"] if s != "akad"]   # v195: Mumtoz tahlil — bo'lim ichida qulflanadi
     return out
 
 

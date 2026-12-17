@@ -651,7 +651,11 @@ def group_add(uid, grp, order_id):
 
 def group_has(uid, grp="gazal"):
     try:
-        if int(uid) >= 7_000_000_000_000: return True   # v147: ilova a'zosi (admin bergan hisob) — barcha guruh/qo'llanma/kurslar ochiq (bitta umumiy to'lov)
+        if int(uid) >= 7_000_000_000_000:   # v195: ilova hisobi — faqat Premium bo'lsa barcha guruh/qo'llanmalar ochiq
+            try:
+                import app_pay
+                return bool(app_pay.premium_of(int(uid))[0])
+            except Exception: return False
     except Exception:
         pass
     with db() as c:

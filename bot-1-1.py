@@ -1110,9 +1110,16 @@ def _esse_video_open():
     try: return mp.setting('esse_video_open','0')=='1'
     except Exception: return False
 
+def _app_premium(uid):
+    """v195: ilova hisobi (uid >= 7e12) Premium obunasi bormi (app_pay). Xatoda — bepul deb hisoblanadi."""
+    try:
+        if apay_ is None: return False
+        return bool(apay_.premium_of(int(uid))[0])
+    except Exception: return False
+
 def growth_premium_active(user_id):
     try:
-        if user_id is not None and int(user_id)>=7_000_000_000_000: return True   # v141: ilova a'zosi (admin bergan hisob) — Premium imkoniyatlari ochiq
+        if user_id is not None and int(user_id)>=7_000_000_000_000: return _app_premium(user_id)   # v195: ilova hisobi — faqat Premium bo'lsa
     except Exception: pass
     exp=growth_premium_until(user_id)
     if not exp: return False
@@ -5887,9 +5894,12 @@ class HealthHandler(BaseHTTPRequestHandler):
             if not _free and not self._is_admin(uid) and not mx.allow('u:%s'%uid, per_min, 60): self._json({'ok':False,'error':'Juda tez-tez so‘rov yuboryapsiz. Biroz kuting.'},429); return False
         return True
     def _is_admin(self,uid): return uid is not None and int(uid)==int(ADMIN_ID)
-    def _is_member(self,uid):
-        """v141: ilova hisobi (admin bergan login-parol) — bitta umumiy to'lov bilan hamma bo'lim ochiq. Admin emas, faqat o'qish/foydalanish huquqi."""
+    def _is_app_acct(self,uid):
+        """Ilova hisobi (uid >= 7e12) — faqat shaxsni aniqlash; Premium degani emas."""
         return bool(apk_ is not None and apk_.is_member(uid))
+    def _is_member(self,uid):
+        """v195: ilova hisobi faqat Premium bo'lsagina «a'zo» (hamma bo'lim ochiq). Bepul hisob — cheklangan."""
+        return bool(self._is_app_acct(uid) and _app_premium(uid))
     def _card_sms_webhook(self, body):
         """Bank SMS (kirim) -> buyurtmaga mos kelsa avtomatik tasdiqlanadi. Xizmatni card_grant_loop beradi (xato bo'lsa qayta urinadi)."""
         given=self.headers.get('X-Pay-Secret','') or (body.get('secret','') if isinstance(body,dict) else '')
@@ -6508,7 +6518,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 except Exception: logger.exception('test import'); self._json({'ok':False,'error':'Faylni o‘qib bo‘lmadi. Matnli PDF yoki Word (.docx) yuklang.'},400); return
                 self._json(_res); return
             if self.path.startswith('/api/ax/essay/') and aes_ is not None:   # v151
-                if not (self._is_member(uid) or self._is_admin(uid)): self._json({'ok':False,'error':'Faqat ilova a‘zolari uchun.'},403); return
+                if not (self._is_app_acct(uid) or self._is_admin(uid)): self._json({'ok':False,'error':'Faqat ilova a‘zolari uchun.'},403); return
                 if not mx.allow('axes:'+str(uid),40,600): self._json({'ok':False,'error':'Juda ko‘p so‘rov.'},429); return
                 _st,_res=aes_.handle(self.path,body if isinstance(body,dict) else {},uid,self._is_admin(uid)); self._json(_res,_st); return
             if self.path.startswith('/api/ax/') and appx_ is not None:   # v146
@@ -6969,7 +6979,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                     if not self._is_admin(uid):
                         try: _qs=mx.quota_status(uid,'essay',FREE_ESSAY_DAILY)
                         except Exception: _qs={}
-                        if not (_qs.get('credits') or _qs.get('pass_until') or ep_.guide_was_sent(uid)): self._json({'ok':False,'error':'🔒 Esse qo‘llanmasi 1 ta pullik esse tekshirgandan keyin ochiladi.'},403); return
+                        if not (self._is_member(uid) or _qs.get('credits') or _qs.get('pass_until') or ep_.guide_was_sent(uid)): self._json({'ok':False,'error':'🔒 Esse qo‘llanmasi 1 ta pullik esse tekshirgandan keyin ochiladi.'},403); return
                         try:
                             if not ep_.guide_was_sent(uid): ep_.guide_mark(uid)   # bir marta ochilgach — doimiy qoladi
                         except Exception: pass

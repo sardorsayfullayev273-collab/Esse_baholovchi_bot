@@ -426,9 +426,22 @@ def _samples_get(c):
     return _loads(r[0]) if r else []
 
 
-def samples_list():
+FREE_SAMPLES = 1   # v195: bepul foydalanuvchi uchun ochiq namunalar soni
+
+
+def _is_prem(uid, admin):
+    if admin: return True
+    try:
+        import app_pay
+        return bool(app_pay.is_premium(uid))
+    except Exception: return False
+
+
+def samples_list(uid=None, admin=False):
     with _C["db"]() as c: items = _samples_get(c)
     if not isinstance(items, list): items = []
+    if not _is_prem(uid, admin):
+        items = [x if i < FREE_SAMPLES else dict({k: v for k, v in x.items() if k not in ("text", "body", "essay", "note")}, lock=True) for i, x in enumerate(items)]
     return {"ok": True, "items": items}
 
 
@@ -526,7 +539,7 @@ def handle(path, body, uid, admin):
             if a == "stats": return 200, stats_admin()
             return 404, {"ok": False, "error": "Topilmadi."}
         if p == "/api/ax/school/parts": return 200, parts_list()
-        if p == "/api/ax/esse/samples": return 200, samples_list()
+        if p == "/api/ax/esse/samples": return 200, samples_list(uid, admin)
         if p == "/api/ax/vid/list": return 200, vid_list(uid)
         if p == "/api/ax/vid/prog": return 200, vid_prog(uid, body)
         if p == "/api/ax/notice/list": return 200, notice_list()
