@@ -5851,7 +5851,8 @@ def _qz_loop():
 def _static_cc(ext):
     """v173: tez ochilish — .js/.css 10 daqiqa, rasm 1 soat, .json 1 kun keshlanadi (har ishga tushirishda 47 ta qayta tekshiruv bo'lmasin). index.html doim yangi."""
     if ext == '.json': return 'public, max-age=86400'
-    if ext in ('.webp', '.png', '.jpg', '.jpeg', '.svg', '.ico', '.woff2'): return 'public, max-age=3600'
+    if ext in ('.webp', '.png', '.jpg', '.jpeg', '.svg', '.ico', '.woff2'): return 'public, max-age=86400'   # v197: 1 kun
+    if ext in ('.mp3', '.ogg', '.m4a'): return 'public, max-age=604800'
     if ext in ('.js', '.css'): return 'public, max-age=600'
     return 'no-cache'
 
@@ -5969,7 +5970,7 @@ class HealthHandler(BaseHTTPRequestHandler):
         if sec!='asar': return False
         return self._books_full_access(_u,n)
     _STATIC_CACHE={}
-    MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.webmanifest':'application/manifest+json','.webp':'image/webp'}
+    MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.webmanifest':'application/manifest+json','.webp':'image/webp','.mp3':'audio/mpeg','.ogg':'audio/ogg','.m4a':'audio/mp4'}
     def _static_big(self, full, ext, _mt, size):
         """v68: Katta fayllar diskdan 64 KB bo'laklab beriladi; gzip nusxa diskda BIR marta tayyorlanadi. RAM da hech narsa saqlanmaydi."""
         import gzip, shutil, tempfile
@@ -5988,8 +5989,30 @@ class HealthHandler(BaseHTTPRequestHandler):
         if self.headers.get('If-None-Match','') == _etag:
             self.send_response(304); self.send_header('ETag',_etag); self.send_header('Cache-Control',_cc); self.send_header('Vary','Accept-Encoding')
             self.send_header('Access-Control-Allow-Origin','*'); self.end_headers(); return True
+        _rg=self.headers.get('Range','') if not use_gz else ''
+        if _rg.startswith('bytes=') and ',' not in _rg:   # v197: Range (qisman yuklash) — audio/video Android'da to'g'ri ishlashi va qayta aylanishi uchun
+            try:
+                _a,_z=_rg[6:].split('-',1)
+                if _a=='': _s=max(0,length-int(_z)); _e=length-1
+                else: _s=int(_a); _e=int(_z) if _z else length-1
+                _e=min(_e,length-1)
+                if _s>_e or _s>=length: raise ValueError('rg')
+            except Exception:
+                self.send_response(416); self.send_header('Content-Range','bytes */%d'%length); self.send_header('Content-Length','0'); self.end_headers(); return True
+            self.send_response(206)
+            self.send_header('Content-Type',self.MIME.get(ext,'application/octet-stream')); self.send_header('Cache-Control',_cc); self.send_header('ETag',_etag)
+            self.send_header('Accept-Ranges','bytes'); self.send_header('Content-Range','bytes %d-%d/%d'%(_s,_e,length)); self.send_header('Content-Length',str(_e-_s+1))
+            self.send_header('Access-Control-Allow-Origin','*'); self.end_headers()
+            with open(path,'rb') as f:
+                f.seek(_s); _left=_e-_s+1
+                while _left>0:
+                    _d=f.read(min(65536,_left))
+                    if not _d: break
+                    self.wfile.write(_d); _left-=len(_d)
+            return True
         self.send_response(200)
         self.send_header('Content-Type',self.MIME.get(ext,'application/octet-stream')); self.send_header('Cache-Control',_cc); self.send_header('ETag',_etag)
+        if not use_gz: self.send_header('Accept-Ranges','bytes')
         if use_gz: self.send_header('Content-Encoding','gzip'); self.send_header('Vary','Accept-Encoding')
         self.send_header('Content-Length',str(length)); self.send_header('Access-Control-Allow-Origin','*'); self.end_headers()
         with open(path,'rb') as f: shutil.copyfileobj(f, self.wfile, 65536)

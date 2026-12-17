@@ -102,7 +102,14 @@ def handle(path, body, uid, is_admin):
         out = {"ok": True, "id": r[0], "topic": r[1], "status": r[3], "created": r[6], "words": _WORDS(r[2])}
         if r[3] == "ok": out["result"] = json.loads(r[4]); out["text"] = r[2]
         if r[3] == "fail": out["error"] = r[5]
-        if r[3] == "run": out["limit"] = _limit(uid, is_admin)
+        if r[3] == "run":
+            out["limit"] = _limit(uid, is_admin)
+            try:   # v197: navbat o'rni — oldingizda nechta esse tekshirilmoqda
+                with _C["db"]() as c:
+                    ahead = c.execute("SELECT COUNT(*) FROM app_essay WHERE status='run' AND id<?", (jid,)).fetchone()[0]
+                par = max(1, int(_C.get("par", 4)))
+                out["ahead"] = int(ahead); out["eta_min"] = max(1, int(((ahead // par) + 1) * 0.8 + 0.5))
+            except Exception: pass
         return 200, out
     if p == "start":
         topic = str(body.get("topic") or "").strip()[:400]; text = str(body.get("text") or "").strip()
