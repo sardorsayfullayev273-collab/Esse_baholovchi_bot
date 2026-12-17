@@ -39,7 +39,7 @@
     /* ------------------------------------------------ progress */
     function prog() { var p = LS.g('pg_prog', null); if (!p || typeof p !== 'object') p = { done: 0, stars: {} }; if (!p.stars) p.stars = {}; return p; }
     function params(lv) {
-      var seg = 2 + Math.floor(lv / 3);
+      var seg = 3 + Math.floor(lv / 3);
       return { seg: seg, n: seg * 6, pen: 36 + lv * 1.5, drain: 1.1 + lv * 0.15, vmax: 0.46 + lv * 0.018, qt: 22 - Math.floor(lv / 3) };
     }
 
@@ -51,7 +51,7 @@
       Promise.all([STATE.prem === null ? MG.prem() : Promise.resolve(STATE.prem), loadImages()]).then(menu);
     }
     function menu() {
-      stopLoop(); MG.info(''); MS.play('chase', 'poyga');
+      stopLoop(); MG.unsub(); MG.info(''); MS.play('chase', 'poyga');
       var p = prog(), prem = !!STATE.prem;
       var h = '<div class="mgHero"><small>RIVOYAT</small><h2>🏇 Poyga</h2><p>Bo‘rilar ortingizdan quvmoqda! To‘siq oldida savolga to‘g‘ri javob bering — ot sakrab o‘tadi. Xato qilsangiz, to‘siqqa urilasiz va bo‘rilar yaqinlashadi. Yo‘lda C, C+, B, B+, A qal‘alarida dam olasiz, marra — A+ qal‘asi.</p></div>';
       h += '<div class="mgH3">Mavzu</div><div class="pgChips">' + CATS.map(function (k) { return '<button type="button" class="pgChip' + (CATSEL === k ? ' on' : '') + '" data-c="' + k + '">' + E(k === 'all' ? 'Aralash' : CATN[k]) + '</button>'; }).join('') + '</div>';
@@ -124,6 +124,7 @@
       G = { lv: lv, cat: cat, P: P, ev: ev, ei: 0, X: 0, v: 0.2, ph: 'run', t: 0, gap: 78, deck: deck, di: 0, q: null, qT: 0, qStart: 0, ok: 0, wrong: 0, streak: 0, best: 0, mist: [], parts: [], rt: 0, cas: -1, lp: null, dustT: 0, time: 0, shake: 0, flash: 0, over: false, rfr: 0, wfr: 0, tilt: 0, endT: 0 };
       fit(); hudUpd(); panelWait('🏇 Yo‘l ochiq… oldinda to‘siq!');
       try { ro = new ResizeObserver(function () { if ($('pgF')) fit(); }); ro.observe($('pgF')); } catch (e) {}
+      MG.sub(function () { stopLoop(); menu(); });
       MG.info('🔥 0'); MS.play('chase', 'poyga');
       last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
       banner(lv + '-bosqich');
@@ -163,9 +164,10 @@
       Array.prototype.forEach.call(opts, function (b, k) { b.disabled = true; if (k === q.a) b.classList.add('ok'); else if (k === i) b.classList.add('bad'); });
       var ok = i === q.a, ob = g.ev[g.ei];
       var ex = $('pgEx'); if (ex) ex.innerHTML = (ok ? '' : '<div class="pgAns">To‘g‘ri javob: <b>' + E(q.o[q.a]) + '</b></div>') + (q.e ? '<div class="pgExp">' + E(q.e) + '</div>' : '');
+      try { MS.sfx(ok ? 'ok' : 'bad'); } catch (e) {}
       if (ok) {
         g.ok++; g.streak++; g.best = Math.max(g.best, g.streak); g.gap = Math.min(100, g.gap + 9 + Math.min(8, g.streak * 2));
-        g.ph = 'leap'; g.lp = { t: 0, dur: 1.05, x0: g.X, d: (obGapPx(ob) + obW(ob) + rW() * 0.35 + W * 0.06) / W };
+        try { MS.sfx('jump'); } catch (e) {} pop('+' + (9 + Math.min(8, g.streak * 2)), '#7CFFB0'); if (g.streak === 3 || g.streak === 6 || g.streak === 10) banner('Ajoyib! 🔥' + g.streak, 'Ketma-ket to‘g‘ri javoblar'); g.ph = 'leap'; g.lp = { t: 0, dur: 1.05, x0: g.X, d: (obGapPx(ob) + obW(ob) + rW() * 0.35 + W * 0.06) / W };
       } else {
         g.wrong++; g.streak = 0; g.mist.push({ q: q.q, a: q.o[q.a], e: q.e });
         g.ph = 'crash'; g.lp = { t: 0, dur: 0.55, x0: g.X, d: Math.max(0.01, obGapPx(ob) / W) };
@@ -216,7 +218,7 @@
         g.X = C.x0 + C.d * (tc * tc); g.v = 0.5;
         if (tc >= 1) {
           ev.st = 'done'; ev.hit = true; ev.fl = { t: 0, vx: 520, vy: -430, rot: 0 };
-          g.gap -= P.pen; g.shake = 0.35; g.flash = 0.35; g.ph = 'stumble'; g.lp = { t: 0 }; g.ei++;
+          g.gap -= P.pen; try { MS.sfx('hit'); } catch (e) {} pop('−' + Math.round(P.pen), '#ff6b6b'); g.shake = 0.35; g.flash = 0.35; g.ph = 'stumble'; g.lp = { t: 0 }; g.ei++;
           banner('To‘siqqa urildi!', 'Bo‘rilar yaqinlashdi');
           for (var i = 0; i < 12; i++) spawn({ x: rX() + rW() * 0.32, y: feetY() - H * 0.05, vx: 60 + Math.random() * 160, vy: -Math.random() * 190, life: 0, max: 0.5 + Math.random() * 0.3, r: 2 + Math.random() * 3, col: '#c8a778' });
           if (g.gap <= 0) caught();
@@ -228,7 +230,7 @@
         g.v *= Math.exp(-3.2 * dt); g.X += g.v * dt;
         if (g.v < 0.025) { g.v = 0; var c = ev; c.st = 'rest'; g.cas = c.idx; g.rt = 0; g.ph = c.idx === 5 ? 'win' : 'rest'; hudUpd();
           if (c.idx === 5) { banner('A+ qal‘asi — marra!', 'Siz bo‘rilardan qutuldingiz'); g.flash = 0; }
-          else banner(NAMES[c.idx] + ' qal‘asi', 'Dam olasiz, suv ichasiz 💧'); panelWait(c.idx === 5 ? '🏆 Marra! Tabriklaymiz!' : '💧 ' + NAMES[c.idx] + ' qal‘asida dam olyapsiz…'); }
+          else { banner(NAMES[c.idx] + ' qal‘asi', 'Dam olasiz, suv ichasiz 💧'); try { MS.sfx('water'); } catch (e) {} } panelWait(c.idx === 5 ? '🏆 Marra! Tabriklaymiz!' : '💧 ' + NAMES[c.idx] + ' qal‘asida dam olyapsiz…'); }
       } else if (ph === 'rest') {
         g.rt += dt; g.gap = Math.min(100, g.gap + dt * 60);
         if (Math.random() < dt * 7) spawn({ x: rX() + (Math.random() - 0.3) * rW() * 0.6, y: feetY() - H * 0.28, vx: (Math.random() - 0.5) * 20, vy: -30 - Math.random() * 30, life: 0, max: 1.2, r: 0, txt: '💧' });
@@ -249,6 +251,7 @@
       g.ev.forEach(function (e) { if (e.fl) { e.fl.t += dt; e.fl.vy += 900 * dt; e.fl.rot += dt * 9; if (e.fl.t > 1.2) e.fl.gone = true; } });
       hudUpd();
     }
+    function pop(t, col) { var g = G; if (!g) return; g.parts.push({ x: rX() + rW() * 0.1, y: feetY() - H * 0.36, vx: 0, vy: -55, life: 0, max: 1.1, r: 0, txt: t, col: col, big: 1 }); }
     function panelHold() { /* javobdan keyin oldingi savol va izoh panelda qoladi, keyingi to'siqda almashadi */ }
     function caught() {
       var g = G; if (!g || g.ph === 'caught') return;
@@ -325,10 +328,13 @@
       // zarralar
       g.parts.forEach(function (p) {
         var a = 1 - p.life / p.max; cx.globalAlpha = clamp(a, 0, 1);
-        if (p.txt) { cx.font = px(H * 0.07) + 'px serif'; cx.textAlign = 'center'; cx.fillText(p.txt, p.x, p.y); }
+        if (p.txt) { if (p.big) { cx.font = '800 ' + px(H * 0.075) + 'px Georgia,serif'; cx.lineWidth = 4; cx.strokeStyle = 'rgba(0,0,30,.85)'; cx.textAlign = 'center'; cx.strokeText(p.txt, p.x, p.y); cx.fillStyle = p.col || '#fff'; cx.fillText(p.txt, p.x, p.y); } else { cx.font = px(H * 0.07) + 'px serif'; cx.textAlign = 'center'; cx.fillText(p.txt, p.x, p.y); } }
         else { cx.fillStyle = p.col || '#fff'; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 7); cx.fill(); }
         cx.globalAlpha = 1;
       });
+      // timqorong chaqqonlar
+      if (!g.fly) { g.fly = []; for (var fi = 0; fi < 14; fi++) g.fly.push({ x: Math.random(), y: 0.45 + Math.random() * 0.4, p: Math.random() * 6.3, s: 0.4 + Math.random() }); }
+      g.fly.forEach(function (f) { var fx = ((f.x * W - XW * 0.35 * f.s) % W + W) % W, fy2 = f.y * H + Math.sin(g.time * f.s + f.p) * H * 0.03, a = 0.35 + 0.45 * Math.sin(g.time * 2.2 * f.s + f.p); var fg = cx.createRadialGradient(fx, fy2, 0, fx, fy2, 7); fg.addColorStop(0, 'rgba(255,240,150,' + Math.max(0, a) + ')'); fg.addColorStop(1, 'rgba(255,240,150,0)'); cx.fillStyle = fg; cx.fillRect(fx - 7, fy2 - 7, 14, 14); });
       // vignetka
       var vg = cx.createRadialGradient(W / 2, H * 0.55, H * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(0,0,10,0)'); vg.addColorStop(1, 'rgba(0,0,20,.45)'); cx.fillStyle = vg; cx.fillRect(0, 0, W, H);
       if (g.flash > 0) { cx.fillStyle = 'rgba(255,40,40,' + (g.flash * 0.7) + ')'; cx.fillRect(0, 0, W, H); }
@@ -344,7 +350,9 @@
       if (g.ph === 'rest' || g.ph === 'win') jy = Math.abs(Math.sin(g.time * 3)) * H * 0.006;
       var dw = rw, dh = rh; cx.save(); cx.globalAlpha = al;
       cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(rx, fy + 1, dw * 0.36 * (1 - jy / (H * 0.6)), dh * 0.06, 0, 0, 7); cx.fill();
-      cx.translate(rx, fy - jy); cx.rotate(rot); cx.drawImage(im, fi * cw, 0, cw, im.height, -dw / 2, -dh * 0.96, dw, dh); cx.restore();
+      cx.translate(rx, fy - jy); cx.rotate(rot); cx.drawImage(im, fi * cw, 0, cw, im.height, -dw / 2, -dh * 0.96, dw, dh);
+      if (CQ.book) { var bw = dw * 0.12, bob = [0, -1.5, 0, 1.5][fi] || 0; cx.strokeStyle = '#5b3a1a'; cx.lineWidth = Math.max(1.5, dw * 0.012); cx.beginPath(); cx.moveTo(-dw / 2 + dw * 0.50, -dh * 0.96 + dh * 0.20); cx.lineTo(-dw / 2 + dw * 0.64, -dh * 0.96 + dh * 0.42); cx.stroke(); CQ.book(cx, -dw / 2 + dw * 0.49, -dh * 0.96 + dh * 0.27 + bob, bw, -0.35); }
+      cx.restore();
     }
     function drawWolves(g, rx, rw, fy) {
       var im = IM && IM.wolf; if (!im) return; var cw = im.width / 4, wh = H * 0.19, ww = wh * cw / im.height;
@@ -374,14 +382,16 @@
       var st = !win ? 0 : (m <= Math.floor(n * 0.1) ? 3 : m <= Math.floor(n * 0.3) ? 2 : 1);
       if (win) { var p = prog(); p.done = Math.max(p.done, g.lv); p.stars[g.lv] = Math.max(p.stars[g.lv] || 0, st); LS.s('pg_prog', p); }
       var lv = g.lv, mist = g.mist.slice(0, 12), best = g.best, ok = g.ok;
+      try { MS.sfx(win ? 'win' : 'lose'); } catch (e) {}
       cancelAnimationFrame(raf); raf = 0; G = null; if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; }
       MG.info('');
       var h = '<div class="mgRes"><div style="font-size:44px">' + (win ? '🏰' : many ? '🏰' : '🐺') + '</div><h2>' + (win ? 'A+ qal‘asiga yetdingiz!' : many ? 'Marraga yetdingiz, lekin…' : 'Bo‘rilar yetib oldi') + '</h2>' + (win ? '<div class="mgStars">' + MG.stars(st) + '</div>' : '<p class="mgNote" style="text-align:center">' + (many ? 'Bosqichni o‘tish uchun kamida 40% savolga to‘g‘ri javob bering.' : 'Qayta urinib ko‘ring — qal‘alarda dam olib kuch yig‘ing.') + '</p>') +
         '<div class="mgKv"><div><b>' + ok + '</b><span>to‘g‘ri</span></div><div><b>' + m + '</b><span>xato</span></div><div><b>' + best + '</b><span>eng uzun seriya</span></div></div>' +
         (mist.length ? '<div class="mgH3" style="text-align:left">Takrorlang</div>' + mist.map(function (x) { return '<details class="mgDet"><summary>' + E(x.q.length > 90 ? x.q.slice(0, 90) + '…' : x.q) + '</summary><div class="mgV">' + E(x.a) + '</div>' + (x.e ? '<div class="mgE">' + E(x.e) + '</div>' : '') + '</details>'; }).join('') : '') +
-        '<div class="mgBtns">' + (win && lv < LV ? '<button class="mgBtn" id="pgN">Keyingi bosqich ›</button>' : '') + '<button class="mgBtn g" id="pgA">Qayta o‘ynash</button><button class="mgBtn g" id="pgM">Bosqichlar</button></div></div>';
+        '<div class="mgBtns">' + (win && lv < LV ? '<button class="mgBtn" id="pgN">Keyingi bosqich ›</button>' : '') + (win ? '<button class="mgBtn" id="pgC" style="background:linear-gradient(135deg,#ffd45e,#e09a00)">🏅 A+ sertifikat</button>' : '') + '<button class="mgBtn g" id="pgA">Qayta o‘ynash</button><button class="mgBtn g" id="pgM">Bosqichlar</button></div></div>';
       setBody(h);
       if ($('pgN')) $('pgN').onclick = function () { var nx = lv + 1; if (!STATE.prem && nx > FREE) return MG.goPrem(); start(nx); };
+      if ($('pgC')) $('pgC').onclick = function () { MG.cert({ game: 'Poyga', lv: lv, stars: st }); };
       $('pgA').onclick = function () { start(lv); }; $('pgM').onclick = menu;
     }
 

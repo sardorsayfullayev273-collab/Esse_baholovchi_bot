@@ -116,10 +116,28 @@
     try { renderResume(); } catch (e) {}
     runHomeHooks();
   };
+  /* v192: qatlamlar (o'yin oynalari, ichki sahifalar) uchun «orqaga» steki */
+  var LAY = [];
+  window.BackNav = {
+    push: function (fn) { LAY.push(fn); pushNav('bn'); return fn; },
+    release: function (fn) { var i = LAY.indexOf(fn); if (i < 0) return; LAY.splice(i, 1); if (depth > 0) { ignorePop++; depth--; try { history.back(); } catch (e) { ignorePop--; } } },
+    size: function () { return LAY.length; }
+  };
+  function innerBack() {                                // bo'lim ichidagi «‹ Orqaga» tugmasi (Mumtoz maktab, kutubxona va h.k.)
+    try {
+      var pg = document.querySelector('main.page:not(.hidden)'); if (!pg) return null;
+      var bs = pg.querySelectorAll('button.back'); 
+      for (var i = 0; i < bs.length; i++) { var b = bs[i]; if (b.offsetParent !== null && !b.disabled) return b; }
+    } catch (e) {}
+    return null;
+  }
   window.addEventListener('popstate', function (e) {
     if (ignorePop > 0) { ignorePop--; return; }
     if (depth > 0) depth--;
+    if (LAY.length) { var f = LAY.pop(); try { f(); } catch (x) { console.warn(x); } return; }
     if (RD) { closeReader(true); return; }            // ochiq PDF — «orqaga» uni yopadi
+    var ib = curSec !== 'home' ? innerBack() : null;
+    if (ib) { try { history.pushState({ s: curSec }, ''); depth++; } catch (x) {} ib.click(); return; }
     var st = (e.state && e.state.s) || 'home';
     if (st === curSec) return;
     curSec = st;

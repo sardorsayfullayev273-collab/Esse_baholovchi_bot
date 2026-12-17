@@ -36,3 +36,32 @@
 .pgChips{display:flex;flex-wrap:wrap;gap:7px}
 .pgChip{background:rgba(255,255,255,.08);border:1.5px solid rgba(217,169,58,.5);color:#fff;border-radius:20px;padding:7px 13px;font-size:13px;font-family:inherit;cursor:pointer}
 .pgChip.on{background:#e0a000;color:#1a1200;border-color:#ffe08a;font-weight:800}
+/* v192: San'at ustasi */
+#mgBody.sn{padding:10px 12px 28px}
+.snTop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.snHe i{font-style:normal;font-size:19px;margin-right:2px}.snHe i.off{filter:grayscale(1);opacity:.3}
+.snPr{font-size:13px;color:#ffe08a;font-weight:800;background:rgba(255,255,255,.08);border-radius:10px;padding:3px 10px}
+.snTm{height:6px;background:rgba(255,255,255,.14);border-radius:3px;overflow:hidden;margin-bottom:10px}.snTm i{display:block;height:100%;width:100%;background:#4ade80}
+.snMasc{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.snBird{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#33489a,#101c52);border:2px solid #d9a93a;display:flex;align-items:center;justify-content:center;font-size:30px;flex:0 0 52px;animation:snFloat 2.6s ease-in-out infinite}
+.snBird.hop{animation:snHop .6s ease}.snBird.sad{animation:snSad .6s ease}
+@keyframes snFloat{50%{transform:translateY(-4px)}}@keyframes snHop{30%{transform:translateY(-14px) scale(1.12)}60%{transform:translateY(0)}80%{transform:translateY(-5px)}}@keyframes snSad{30%{transform:rotate(-14deg)}60%{transform:rotate(10deg)}}
+.snSay{position:relative;background:#fff6dc;color:#2a1c00;border-radius:14px;padding:8px 12px;font-size:13.5px;font-weight:700;flex:1}
+.snSay:before{content:'';position:absolute;left:-7px;top:16px;border:7px solid transparent;border-right-color:#fff6dc;border-left:0}
+.snSay.pop{animation:snPop .35s ease}@keyframes snPop{0%{transform:scale(.92);opacity:.5}100%{transform:none;opacity:1}}
+.snPaper{position:relative;background:linear-gradient(#fbf1d6,#f0dfb3);border:2px solid #c9993a;border-radius:16px;padding:14px 14px 16px;box-shadow:0 8px 22px rgba(0,0,0,.35),inset 0 0 30px rgba(160,110,30,.18);margin-bottom:10px;overflow:visible}
+.snPaper.good{box-shadow:0 0 0 3px #3ddc84,0 8px 22px rgba(0,0,0,.35)}.snPaper.shake{animation:snShake .45s}
+@keyframes snShake{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+.snPrm{font-size:12.5px;font-weight:800;color:#7a4a00;letter-spacing:.3px;margin-bottom:8px;text-transform:uppercase}
+.snBayt{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:17px;line-height:1.55;color:#2a1c0a;text-align:center}
+.snBayt span{display:block}.snBayt span:nth-child(2){margin-top:3px}.snBayt u{text-decoration:none;color:#0b7a45;font-weight:800;border-bottom:2px solid #0b7a45}
+.snDef{font-family:Georgia,serif;font-size:15px;line-height:1.5;color:#2a1c0a}
+.snOpts{display:grid;gap:8px}
+.snOpt{display:flex;gap:10px;align-items:center;text-align:left;background:rgba(255,255,255,.09);border:1.5px solid rgba(217,169,58,.55);color:#fff;border-radius:13px;padding:10px 12px;font-size:15px;font-family:inherit;cursor:pointer}
+.snOpt b{flex:0 0 26px;height:26px;border-radius:50%;background:#d9a93a;color:#1a1200;font-size:12px;display:flex;align-items:center;justify-content:center}
+.snOpt span{flex:1}.snOpt em{display:block;font-style:italic;font-family:Georgia,serif;font-size:13.5px;line-height:1.4}
+.snOpt.ok{background:rgba(32,160,90,.4);border-color:#3ddc84}.snOpt.bad{background:rgba(220,60,60,.4);border-color:#ff6b6b}.snOpt:disabled{cursor:default}
+.snExp{margin:10px 0;background:rgba(255,255,255,.08);border-left:3px solid #d9a93a;border-radius:0 12px 12px 0;padding:9px 12px;color:#e6ecff}
+.snExp b{color:#ffe08a;font-size:15px}.snExp p{margin:4px 0 0;font-size:13px;line-height:1.5}.snEb{margin-top:7px;font-family:Georgia,serif;font-style:italic;font-size:13.5px;color:#ffe9b0}
+.snSp{position:absolute;top:30%;font-style:normal;font-size:18px;pointer-events:none;animation:snSp 1s ease-out forwards}
+@keyframes snSp{0%{opacity:1;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.4)}}
