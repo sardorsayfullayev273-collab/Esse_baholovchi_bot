@@ -58,10 +58,10 @@
 .axPR{display:flex;align-items:center;gap:10px;margin:8px 0}.axPR>span{font-size:20px}.axPR>div{flex:1;font-size:13.5px;color:#33453b}.axPR b{font-weight:600}.axPR em{font-style:normal;font-size:12.5px;color:#5a6b61;min-width:38px;text-align:right}
 .axPR.ok em{color:#0f7a55;font-weight:700}.axAll{margin-top:8px;text-align:center;color:#0f7a55;font-weight:700}
 /* qorong'u rejim (filtr usuli) */
-html.apkdark{filter:invert(1) hue-rotate(180deg);background:#fff}
-html.apkdark img,html.apkdark video,html.apkdark iframe,html.apkdark .axTh,html.apkdark #apkAuth .logo{filter:invert(1) hue-rotate(180deg)}
+html.apkdark{filter:invert(.92) hue-rotate(180deg);background:#fff}
+html.apkdark img,html.apkdark video,html.apkdark iframe,html.apkdark .axTh,html.apkdark #apkAuth .logo,html.apkdark .nav,html.apkdark .csEntry,html.apkdark .mgEnt,html.apkdark .wvCards button,html.apkdark .rdBar{filter:invert(.92) hue-rotate(180deg) contrast(1.417)}
 html.apkdark #apkReader img{filter:none}
-html.apkdark #apkReader.rdNight img{filter:invert(1) hue-rotate(180deg)}
+html.apkdark #apkReader.rdNight img{filter:invert(.92) hue-rotate(180deg) contrast(1.417)}
 
 /* ===== v148: hisoblagich, yo'l xaritasi, xatolar daftari, test qulayliklari ===== */
 #apkExam{display:flex;align-items:center;gap:13px;margin:0 14px 12px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,#fff4d6,#ffe9b0);border:1px solid #f0d48a;color:#5c3b00;cursor:pointer}

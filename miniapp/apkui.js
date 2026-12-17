@@ -97,7 +97,9 @@
   var GONE = { more: 1, prep: 1, results: 1, foydali: 1, premium: 1, teacher: 1 };   // teacherStats — mock PDF ro'yxati ham shu konteynerda, yopmaymiz
   var _open = window.openSection, _goHome = window.goHome;
   var curSec = 'home', depth = 0, ignorePop = 0;
-  try { history.replaceState({ s: 'home' }, ''); } catch (e) {}
+  /* v196: «qo'riqchi» yozuv — hech qachon bir zumda ilovadan chiqib ketmasin: bosh sahifada ikki marta bosilsa chiqadi */
+  var exitArmed = 0, exitT = null;
+  try { history.replaceState({ g: 1 }, ''); history.pushState({ s: 'home' }, ''); } catch (e) {}
   function pushNav(id, extra) { try { history.pushState(Object.assign({ s: id }, extra || {}), ''); depth++; } catch (e) {} }
   window.openSection = function (id) {
     if (GONE[id]) { window.goHome(); return; }
@@ -132,6 +134,15 @@
     return null;
   }
   window.addEventListener('popstate', function (e) {
+    if (e.state && e.state.g) {                        // qo'riqchi yozuvga yetdik — bosh sahifa ostidagi chegara
+      ignorePop = 0; depth = 0;
+      if (exitArmed) { exitArmed = 0; try { history.back(); } catch (x) {} return; }
+      exitArmed = 1; clearTimeout(exitT); exitT = setTimeout(function () { exitArmed = 0; }, 2500);
+      try { history.pushState({ s: 'home' }, ''); } catch (x) {}
+      if (curSec !== 'home') { try { _goHome.call(window); } catch (x) {} curSec = 'home'; try { renderResume(); runHomeHooks(); } catch (x) {} }
+      else { try { say('Chiqish uchun yana bir marta bosing'); } catch (x) {} }
+      return;
+    }
     if (ignorePop > 0) { ignorePop--; return; }
     if (depth > 0) depth--;
     if (LAY.length) { var f = LAY.pop(); try { f(); } catch (x) { console.warn(x); } return; }
@@ -164,6 +175,9 @@
   }
   function renderUsers() { ensureUsersPage(); loadUsers(); }
   function fmtDate(s) { try { var d = new Date(s); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear(); } catch (e) { return ''; } }
+  function fmtDT(s) { try { return new Date(s).toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ''); } catch (e) { return ''; } }
+  function ago(s) { try { var m = Math.floor((Date.now() - new Date(s).getTime()) / 60000); if (m < 1) return 'hozir'; if (m < 60) return m + ' daq oldin'; if (m < 1440) return Math.floor(m / 60) + ' soat oldin'; return Math.floor(m / 1440) + ' kun oldin'; } catch (e) { return ''; } }
+  function dayKey(s) { try { return new Date(s).toLocaleDateString('sv-SE', { timeZone: 'Asia/Tashkent' }); } catch (e) { return ''; } }
   var UF = 'all';
   function remindText(u) {
     var d = u.expires_at ? fmtDate(u.expires_at) : '';
@@ -173,10 +187,12 @@
     post('/api/app/admin/list', { q: ($('auQ') && $('auQ').value) || '' }).then(function (r) {
       var L = $('auList'); if (!L) return;
       if (!r || !r.ok) { L.innerHTML = '<div class="auEmpty">' + esc((r && r.error) || 'Xatolik') + '</div>'; return; }
-      var all = r.items, cnt = { all: all.length, soon: 0, exp: 0, blk: 0 };
+      var all = r.items, td = dayKey(new Date().toISOString()), cnt = { all: all.length, soon: 0, exp: 0, blk: 0, nw: 0, act: 0 };
+      all.forEach(function (u) { if (u.created && dayKey(u.created) === td) cnt.nw++; if (u.last && dayKey(u.last) === td) cnt.act++; });
       all.forEach(function (u) { if (u.blocked) cnt.blk++; else if (!u.active) cnt.exp++; else if (u.days_left != null && u.days_left <= 7) cnt.soon++; });
-      var ch = $('auChips'); if (ch) ch.innerHTML = [['all', 'Hammasi'], ['soon', '⏳ Tugayotgan'], ['exp', '❌ Tugagan'], ['blk', '⛔ Bloklangan']].map(function (c) { return '<button type="button" data-f="' + c[0] + '" class="' + (UF === c[0] ? 'on' : '') + '">' + c[1] + ' <i>' + cnt[c[0]] + '</i></button>'; }).join('');
-      var items = all.filter(function (u) { return UF === 'all' ? true : UF === 'blk' ? u.blocked : UF === 'exp' ? (!u.blocked && !u.active) : (!u.blocked && u.active && u.days_left != null && u.days_left <= 7); });
+      var ch = $('auChips'); if (ch) ch.innerHTML = [['all', 'Hammasi'], ['nw', '🆕 Bugun qo‘shilgan'], ['act', '🟢 Bugun kirgan'], ['soon', '⏳ Tugayotgan'], ['exp', '❌ Tugagan'], ['blk', '⛔ Bloklangan']].map(function (c) { return '<button type="button" data-f="' + c[0] + '" class="' + (UF === c[0] ? 'on' : '') + '">' + c[1] + ' <i>' + cnt[c[0]] + '</i></button>'; }).join('');
+      var items = all.filter(function (u) { return UF === 'all' ? true : UF === 'nw' ? (u.created && dayKey(u.created) === td) : UF === 'act' ? (u.last && dayKey(u.last) === td) : UF === 'blk' ? u.blocked : UF === 'exp' ? (!u.blocked && !u.active) : (!u.blocked && u.active && u.days_left != null && u.days_left <= 7); });
+      if (UF === 'act') items.sort(function (a, b) { return String(b.last).localeCompare(String(a.last)); });
       if (UF === 'soon') items.sort(function (a, b) { return (a.days_left || 0) - (b.days_left || 0); });
       r = { items: items, max_devices: r.max_devices };
       if (!r.items.length) { L.innerHTML = '<div class="auEmpty">' + (UF === 'all' ? 'Hozircha foydalanuvchi yo‘q.' : 'Bu bo‘limda hech kim yo‘q.') + '</div>'; return; }
@@ -184,7 +200,7 @@
         var tag = u.blocked ? '<span class="auTag bad">Bloklangan</span>' : (!u.active ? '<span class="auTag bad">Muddati tugagan</span>' : (u.days_left != null && u.days_left <= 7 ? '<span class="auTag warn">' + u.days_left + ' kun qoldi</span>' : '<span class="auTag">Faol</span>'));
         var exp = u.expires_at ? ('Muddat: ' + fmtDate(u.expires_at) + (u.days_left != null && u.active ? ' (' + u.days_left + ' kun)' : '')) : 'Muddat: cheksiz';
         return '<div class="auItem" data-u="' + u.uid + '" data-l="' + esc(u.login) + '"><div class="auHead"><b>' + esc(u.login) + '</b>' + tag + '</div>' +
-          '<div class="auMeta">' + exp + ' • qurilma: ' + u.devices + '/' + (r.max_devices || 2) + (u.note ? ' • ' + esc(u.note) : '') + '</div>' +
+          '<div class="auMeta">📝 Ro‘yxatdan: <b>' + fmtDT(u.created) + '</b><br>🕒 Oxirgi kirish: <b>' + (u.last ? fmtDT(u.last) + '</b> (' + ago(u.last) + ')' : 'hali kirmagan</b>') + (u.logins ? ' • ' + u.logins + ' marta kirgan' : '') + '<br>' + exp + ' • qurilma: ' + u.devices + '/' + (r.max_devices || 2) + (u.note ? ' • ' + esc(u.note) : '') + '</div>' +
           '<div class="auAct"><button data-a="prem">' + (u.premium ? '👑 Premiumni olish' : '👑 Premium berish') + '</button><button data-a="ext">＋ Uzaytirish</button><button data-a="pw">🔑 Parol</button><button data-a="blk">' + (u.blocked ? '✅ Ochish' : '⛔ Bloklash') + '</button><button data-a="kick">📵 Chiqarish</button><button data-a="rem">📨 Eslatma</button><button class="d" data-a="del">🗑</button></div></div>';
       }).join('');
       L.onclick = function (e) {
