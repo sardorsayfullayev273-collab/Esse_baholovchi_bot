@@ -190,7 +190,7 @@ def finish(uid, admin, tid, score, total):
 
 
 # ---------------------------------------------------------------- Qal'a himoyasi (o'yin)
-FREE_LV = 3
+FREE_LV = 99   # v205: o'yinlar hammasi bepul
 
 
 def _asar_path():

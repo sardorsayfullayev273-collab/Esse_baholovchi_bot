@@ -264,23 +264,6 @@ def _decode_img(s):
 def _fmt(n): return "{:,}".format(int(n)).replace(",", " ")
 
 
-def _photo_admin(raw, caption):
-    """v206: chek rasmini adminga Telegram orqali yuboradi (alohida oqimda; xato bo'lsa jim o'tadi)."""
-    import os, threading, urllib.request, uuid
-    tok, aid = os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("BOT_TOKEN") or "", _C.get("admin_id")
-    if not tok or not aid or not raw: return
-    def _go():
-        try:
-            bd = uuid.uuid4().hex; parts = []
-            for k, v in (("chat_id", str(aid)), ("caption", caption[:900])):
-                parts.append(("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n" % (bd, k, v)).encode("utf-8"))
-            parts.append(("--%s\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"chek.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n" % bd).encode()); parts.append(bytes(raw)); parts.append(("\r\n--%s--\r\n" % bd).encode())
-            rq = urllib.request.Request("https://api.telegram.org/bot%s/sendPhoto" % tok, data=b"".join(parts), headers={"Content-Type": "multipart/form-data; boundary=" + bd})
-            urllib.request.urlopen(rq, timeout=20).read()
-        except Exception: pass
-    threading.Thread(target=_go, daemon=True).start()
-
-
 def submit(uid, b):
     uid = int(uid)
     raw = _decode_img(b.get("img"))
@@ -297,8 +280,7 @@ def submit(uid, b):
             raise PayErr(429, "Bugun juda ko‘p ariza yubordingiz. Ertaga urinib ko‘ring.")
         if c.execute("SELECT 1 FROM app_payreq WHERE img_hash=? AND status IN ('new','ok')", (h,)).fetchone():
             raise PayErr(409, "Bu chek rasmi avval yuborilgan. Yangi chek rasmini yuboring.")
-        _ar = c.execute("SELECT login, name FROM app_account WHERE user_id=?", (uid,)).fetchone() or ["", ""]
-        lg, uname = _ar[0], (_ar[1] or "")
+        lg = (c.execute("SELECT login FROM app_account WHERE user_id=?", (uid,)).fetchone() or [""])[0]
         amount, pcode, orig = int(plan["price"]), "", int(plan["price"])
         if _ncode(b.get("promo")):
             p = _promo_valid(c, uid, b.get("promo"))
@@ -312,9 +294,8 @@ def submit(uid, b):
         if pcode: c.execute("INSERT INTO app_promo_use(code, user_id, req_id, at) VALUES(?,?,?,?)", (pcode, uid, rid, _iso()))
         c.commit()
     try:
-        if _C["notify"]: _C["notify"]("💳 Yangi to‘lov arizasi #%d\n👤 %s\n📦 %s — %s so‘m (%d kun)%s\n🏦 %s%s\n\nIlova → Boshqaruv → To‘lov arizalari bo‘limida tasdiqlang." % (rid, ((uname + " • ") if uname else "") + str(lg or uid), plan["title"], _fmt(amount), plan["days"], (" 🎟 %s (asl narx %s)" % (pcode, _fmt(orig))) if pcode else "", "Click" if method == "click" else "Karta", ("\n📝 " + note) if note else ""))
+        if _C["notify"]: _C["notify"]("💳 Yangi to‘lov arizasi #%d\n👤 %s\n📦 %s — %s so‘m (%d kun)%s\n🏦 %s%s\n\nIlova → Boshqaruv → To‘lov arizalari bo‘limida tasdiqlang." % (rid, lg or uid, plan["title"], _fmt(amount), plan["days"], (" 🎟 %s (asl narx %s)" % (pcode, _fmt(orig))) if pcode else "", "Click" if method == "click" else "Karta", ("\n📝 " + note) if note else ""))
     except Exception: pass
-    _photo_admin(raw, "💳 #%d chek — %s so‘m" % (rid, _fmt(amount)))
     return {"ok": True, "id": rid}
 
 
