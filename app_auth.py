@@ -39,7 +39,7 @@ def init():
         c.execute("CREATE INDEX IF NOT EXISTS app_token_u ON app_token(user_id)")
         c.execute("CREATE TABLE IF NOT EXISTS app_code(code TEXT PRIMARY KEY, user_id INTEGER NOT NULL, exp REAL NOT NULL)")
         c.execute("CREATE TABLE IF NOT EXISTS app_fail(k TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0, until REAL NOT NULL DEFAULT 0)")
-        for col, typ in (("expires_at", "TEXT"), ("blocked", "INTEGER NOT NULL DEFAULT 0"), ("note", "TEXT"), ("plan_until", "TEXT"), ("plan", "TEXT"), ("last_login", "TEXT"), ("logins", "INTEGER NOT NULL DEFAULT 0")):   # v141: admin beradigan hisob: muddat, blok, izoh
+        for col, typ in (("expires_at", "TEXT"), ("blocked", "INTEGER NOT NULL DEFAULT 0"), ("note", "TEXT"), ("plan_until", "TEXT"), ("plan", "TEXT"), ("name", "TEXT"), ("last_login", "TEXT"), ("logins", "INTEGER NOT NULL DEFAULT 0")):   # v141: admin beradigan hisob: muddat, blok, izoh
             try: c.execute("ALTER TABLE app_account ADD COLUMN %s %s" % (col, typ))
             except Exception: pass
         c.commit()
@@ -60,6 +60,24 @@ def phone_norm(x):
     d = re.sub(r"\D", "", raw)
     if len(d) == 9: d = "998" + d
     return d if re.fullmatch(r"998\d{9}", d) else None
+
+
+def clean_name(x, required=True):
+    """v201: ism — 2–40 belgi, harflar, bo'shliq, apostrof, tire. Bo'sh bo'lsa (required) xato."""
+    n = re.sub(r"\s+", " ", str(x or "").strip())
+    if not n:
+        if required: raise AuthErr(400, "Ismingizni kiriting.")
+        return ""
+    if len(n) < 2 or len(n) > 40 or not re.fullmatch(r"[^\W\d_](?:[^\W\d_]|[ '’ʻʼ‘`.\-]){1,39}", n):
+        raise AuthErr(400, "Ismni harflar bilan yozing (2–40 belgi).")
+    return n
+
+
+def short_name(n):
+    """Boshqalarga ko'rinadigan ko'rinish: 'Sardor Sayfullayev' -> 'Sardor S.'"""
+    p = str(n or "").split()
+    if not p: return ""
+    return p[0] if len(p) == 1 else "%s %s." % (p[0], p[-1][0].upper())
 
 
 def _norm_login(x):
@@ -104,8 +122,9 @@ def _issue(c, uid, device):
     return tok
 
 
-def register(login, password, code="", device=""):
+def register(login, password, code="", device="", name=""):
     login = _norm_login(login); password = _check_pw(password); code = str(code or "").strip()
+    name = clean_name(name, required=not code)   # v201: o'zi ro'yxatdan o'tishda ism majburiy
     with _C["db"]() as c:
         if code:
             uid = _take_code(c, code)
@@ -121,18 +140,18 @@ def register(login, password, code="", device=""):
         salt = secrets.token_hex(16); ph = _hash(password, salt)
         if uid is None:
             seq = c.execute("INSERT INTO app_seq DEFAULT VALUES").lastrowid; uid = APP_ID_BASE + int(seq)
-            c.execute("INSERT INTO app_account(user_id,login,salt,pw_hash,kind,created_at) VALUES(?,?,?,?,?,?)", (uid, login, salt, ph, kind, _iso()))
+            c.execute("INSERT INTO app_account(user_id,login,salt,pw_hash,kind,created_at,name) VALUES(?,?,?,?,?,?,?)", (uid, login, salt, ph, kind, _iso(), name))
             fresh = True
         elif own:   # bog'langan hisob: kod bilan parolni/loginni yangilash (parolni unutgan holat)
-            c.execute("UPDATE app_account SET login=?, salt=?, pw_hash=? WHERE user_id=?", (login, salt, ph, uid))
+            c.execute("UPDATE app_account SET login=?, salt=?, pw_hash=?, name=COALESCE(NULLIF(?,''), name) WHERE user_id=?", (login, salt, ph, name, uid))
             c.execute("DELETE FROM app_token WHERE user_id=?", (uid,)); fresh = False
         else:
-            c.execute("INSERT INTO app_account(user_id,login,salt,pw_hash,kind,created_at) VALUES(?,?,?,?,?,?)", (uid, login, salt, ph, kind, _iso())); fresh = True
+            c.execute("INSERT INTO app_account(user_id,login,salt,pw_hash,kind,created_at,name) VALUES(?,?,?,?,?,?,?)", (uid, login, salt, ph, kind, _iso(), name)); fresh = True
         tok = _issue(c, uid, device); c.commit()
     if fresh and kind == "solo" and _C["on_solo"]:
         try: _C["on_solo"](uid, login)
         except Exception: pass
-    return {"ok": True, "token": tok, "uid": uid, "login": login, "kind": kind}
+    return {"ok": True, "token": tok, "uid": uid, "login": login, "kind": kind, "name": name}
 
 
 def _status_err(expires_at, blocked):
@@ -152,7 +171,7 @@ def login(login, password, device=""):
     key = "acc:" + lg
     with _C["db"]() as c:
         if _locked(c, key): raise AuthErr(429, "Juda ko‘p xato urinish. 15 daqiqadan keyin qayta urinib ko‘ring.")
-        r = c.execute("SELECT user_id, salt, pw_hash, kind, expires_at, blocked FROM app_account WHERE login=?", (lg,)).fetchone()
+        r = c.execute("SELECT user_id, salt, pw_hash, kind, expires_at, blocked, name FROM app_account WHERE login=?", (lg,)).fetchone()
         good = bool(r) and hmac.compare_digest(_hash(str(password or ""), r[1]), r[2])
         if not good:
             if not r: _hash("x", "00" * 16)   # vaqt farqi bilan login mavjudligini bildirmaslik
@@ -166,7 +185,7 @@ def login(login, password, device=""):
         try: c.execute("UPDATE app_account SET last_login=?, logins=COALESCE(logins,0)+1 WHERE user_id=?", (_iso(), int(r[0])))
         except Exception: pass
         c.commit()
-    return {"ok": True, "token": tok, "uid": int(r[0]), "login": lg, "kind": r[3], "expires_at": r[4]}
+    return {"ok": True, "token": tok, "uid": int(r[0]), "login": lg, "kind": r[3], "expires_at": r[4], "name": r[6] or "", "needs_name": not (r[6] or "").strip()}
 
 
 def verify_token(tok):
@@ -208,7 +227,7 @@ def devices(uid):
 def handle_public(path, body, ip=""):
     """Tokensiz yo'llar: /api/app/register, /api/app/login -> (status, dict)."""
     try:
-        if path == "/api/app/register": return 200, register(body.get("login"), body.get("password"), body.get("code"), body.get("device"))
+        if path == "/api/app/register": return 200, register(body.get("login"), body.get("password"), body.get("code"), body.get("device"), body.get("name"))
         if path == "/api/app/login": return 200, login(body.get("login"), body.get("password"), body.get("device"))
     except AuthErr as e: return e.status, {"ok": False, "error": e.msg}
     return 404, {"ok": False, "error": "Topilmadi."}
@@ -218,8 +237,12 @@ def handle_auth(path, body, uid, token=""):
     """Token yoki Telegram bilan kirganlar uchun: /api/app/me, /logout, /passwd -> (status, dict)."""
     try:
         if path == "/api/app/me":
-            with _C["db"]() as c: r = c.execute("SELECT login, kind, expires_at FROM app_account WHERE user_id=?", (int(uid),)).fetchone()
-            return 200, {"ok": True, "uid": int(uid), "login": r[0] if r else None, "kind": r[1] if r else None, "expires_at": r[2] if r else None, "devices": devices(uid), "has_account": bool(r)}
+            with _C["db"]() as c: r = c.execute("SELECT login, kind, expires_at, name FROM app_account WHERE user_id=?", (int(uid),)).fetchone()
+            return 200, {"ok": True, "uid": int(uid), "name": (r[3] or "") if r else "", "needs_name": bool(r) and not (r[3] or "").strip(), "login": r[0] if r else None, "kind": r[1] if r else None, "expires_at": r[2] if r else None, "devices": devices(uid), "has_account": bool(r)}
+        if path == "/api/app/name":   # v201: ismni o'rnatish/yangilash
+            nm = clean_name(body.get("name"))
+            with _C["db"]() as c: c.execute("UPDATE app_account SET name=? WHERE user_id=?", (nm, int(uid))); c.commit()
+            return 200, {"ok": True, "name": nm}
         if path == "/api/app/logout":
             if token: logout(token)
             return 200, {"ok": True}
@@ -250,23 +273,23 @@ def _row(r, ndev=0, last=None):
         except Exception: left = None
     return {"uid": int(r[0]), "login": r[1], "kind": r[2], "created": r[3], "expires_at": exp, "days_left": left,
             "blocked": bool(r[5]), "note": r[6] or "", "devices": ndev, "last": (max([x for x in (last, r[8] if len(r) > 8 else None) if x] or [None]) ), "last_login": (r[8] if len(r) > 8 else None), "logins": (r[9] if len(r) > 9 and r[9] else 0),
-            "active": (not r[5]) and (not exp or exp > _iso()), "premium": bool(exp and exp > _iso()) or (r[2] == "paid" and not r[4])}
+            "name": (r[10] if len(r) > 10 else "") or "", "active": (not r[5]) and (not exp or exp > _iso()), "premium": bool(exp and exp > _iso()) or (r[2] == "paid" and not r[4])}
 
 
 def admin_list(q=""):
     q = str(q or "").strip().lower()
     with _C["db"]() as c:
-        rows = c.execute("SELECT user_id, login, kind, created_at, expires_at, blocked, note, plan_until, last_login, logins FROM app_account WHERE kind IN ('paid','solo') ORDER BY created_at DESC LIMIT 2000").fetchall()
+        rows = c.execute("SELECT user_id, login, kind, created_at, expires_at, blocked, note, plan_until, last_login, logins, name FROM app_account WHERE kind IN ('paid','solo') ORDER BY created_at DESC LIMIT 2000").fetchall()
         tk = {int(u): (n, l) for u, n, l in c.execute("SELECT user_id, COUNT(*), MAX(last_at) FROM app_token GROUP BY user_id").fetchall()}
     out = []
     for r in rows:
-        if q and q not in (r[1] or "") and q not in (r[6] or "").lower(): continue
+        if q and q not in (r[1] or "") and q not in (r[6] or "").lower() and q not in (r[10] or "").lower(): continue
         n, l = tk.get(int(r[0]), (0, None)); out.append(_row(r, n, l))
     return out
 
 
-def admin_create(login, password="", days=365, note="", premium=False):
-    lg = _norm_login(login); pw = str(password or "").strip() or _gen_pw(); pw = _check_pw(pw)
+def admin_create(login, password="", days=365, note="", premium=False, name=""):
+    lg = _norm_login(login); name = clean_name(name, required=False); pw = str(password or "").strip() or _gen_pw(); pw = _check_pw(pw)
     try: days = int(days or 0)
     except Exception: days = 0
     if days < 0 or days > 3650: raise AuthErr(400, "Muddat 0–3650 kun bo‘lsin (0 — cheksiz).")
@@ -276,8 +299,8 @@ def admin_create(login, password="", days=365, note="", premium=False):
     with _C["db"]() as c:
         if c.execute("SELECT 1 FROM app_account WHERE login=?", (lg,)).fetchone(): raise AuthErr(409, "Bu login band. Boshqasini tanlang.")
         seq = c.execute("INSERT INTO app_seq DEFAULT VALUES").lastrowid; uid = APP_ID_BASE + int(seq)
-        c.execute("INSERT INTO app_account(user_id,login,salt,pw_hash,kind,created_at,expires_at,blocked,note) VALUES(?,?,?,?,?,?,?,0,?)",
-                  (uid, lg, salt, _hash(pw, salt), kind, _iso(), exp, str(note or "")[:200])); c.commit()
+        c.execute("INSERT INTO app_account(user_id,login,salt,pw_hash,kind,created_at,expires_at,blocked,note,name) VALUES(?,?,?,?,?,?,?,0,?,?)",
+                  (uid, lg, salt, _hash(pw, salt), kind, _iso(), exp, str(note or "")[:200], name)); c.commit()
     if _C["on_solo"]:
         try: _C["on_solo"](uid, lg)
         except Exception: pass
@@ -353,7 +376,7 @@ def handle_admin(path, body):
     """Faqat admin uchun (bot-1-1.py tekshiradi): /api/app/admin/{list,create,reset,extend,block,delete,kick} -> (status, dict)."""
     try:
         if path == "/api/app/admin/list": return 200, {"ok": True, "items": admin_list(body.get("q")), "max_devices": MAX_DEVICES}
-        if path == "/api/app/admin/create": return 200, admin_create(body.get("login"), body.get("password"), body.get("days", 365), body.get("note"), bool(body.get("premium")))
+        if path == "/api/app/admin/create": return 200, admin_create(body.get("login"), body.get("password"), body.get("days", 365), body.get("note"), bool(body.get("premium")), body.get("name"))
         if path == "/api/app/admin/premium": return 200, admin_premium(body.get("uid"), bool(body.get("on")), body.get("days", 365))
         if path == "/api/app/admin/reset": return 200, admin_reset(body.get("uid"), body.get("password"))
         if path == "/api/app/admin/extend": return 200, admin_extend(body.get("uid"), body.get("days"))

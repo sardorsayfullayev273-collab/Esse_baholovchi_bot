@@ -516,6 +516,9 @@ def handle(path, body, uid, admin):
         if uid is None: return 401, {"ok": False, "error": "Kirish kerak."}
         member = int(uid) >= APP_ID_BASE
         if not (member or admin): return 403, {"ok": False, "error": "Bu bo‘lim faqat ilova a’zolari uchun."}
+        if p.startswith("/api/ax/dc/"):   # v199: Kunlik chempionat
+            import app_dc
+            return app_dc.handle(p, body, uid, admin)
         if p.startswith("/api/ax/mt/"):   # v179: Mumtoz tahlil maktabi bo'limlari
             import app_mt
             return app_mt.handle(p, body, uid, admin)

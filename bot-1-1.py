@@ -10058,6 +10058,9 @@ def main():
             try:
                 import app_mt as amt_; amt_.configure(mx.db); amt_.init()   # v179
             except Exception: logger.exception('app_mt init')
+            try:
+                import app_dc as adc_; adc_.configure(mx.db); adc_.init()   # v199: Kunlik chempionat
+            except Exception: logger.exception('app_dc init')
     except Exception: logger.exception('apk auth init')
     try:   # v140: ilova sozlamasi (admin boshqaradi)
         if cfg_ is not None: cfg_.configure(mx.db); cfg_.init()
