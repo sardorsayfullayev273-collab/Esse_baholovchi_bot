@@ -8,7 +8,7 @@ Yo'llar: /api/ax/pay/* (ilova a'zosi), /api/ax/pay/admin/* (faqat admin). Server
 import base64, hashlib, json, re
 from datetime import datetime, timedelta, timezone
 
-_C = {"db": None, "notify": None, "admin_id": None}
+_C = {"db": None, "notify": None, "admin_id": None, "card": None}
 APP_ID_BASE = 7_000_000_000_000
 TZ_H = 5   # Toshkent UTC+5
 MAX_IMG = 900_000
@@ -26,8 +26,8 @@ class PayErr(Exception):
     def __init__(self, status, msg): super().__init__(msg); self.status = status; self.msg = msg
 
 
-def configure(get_db, notify=None, admin_id=None):
-    _C["db"] = get_db; _C["notify"] = notify
+def configure(get_db, notify=None, admin_id=None, card=None):
+    _C["db"] = get_db; _C["notify"] = notify; _C["card"] = card
     try: _C["admin_id"] = int(admin_id) if admin_id else None
     except Exception: _C["admin_id"] = None
 
@@ -217,6 +217,9 @@ def state(uid):
     with _C["db"]() as c:
         cfg = _cfg_all(c); prem, until, forever = premium_of(uid, c)
         card, owner = _kv(c, "pay_card"), _kv(c, "pay_owner")
+        if not card and _C["card"]:   # v207: botdagi /karta buyrug'i bilan saqlangan karta
+            try: card, owner = _C["card"]()
+            except Exception: pass
         cu, cp = _kv(c, "contact_user"), _kv(c, "contact_phone")
         used_p = _practice_today(c, uid)
         ess = c.execute("SELECT COUNT(*) FROM app_essay WHERE user_id=? AND status IN ('ok','run')", (uid,)).fetchone()[0]

@@ -10054,7 +10054,7 @@ def main():
                     gate=(apay_.essay_gate if apay_ is not None else None))   # v165: bepul darajada esse soni cheklangan
                 aes_.init()
             if apay_ is not None:
-                apay_.configure(mx.db, notify=_vd_notify, admin_id=ADMIN_ID); apay_.init()   # v165
+                apay_.configure(mx.db, notify=_vd_notify, admin_id=ADMIN_ID, card=mp.card_info); apay_.init()   # v165
             try:
                 import app_mt as amt_; amt_.configure(mx.db); amt_.init()   # v179
             except Exception: logger.exception('app_mt init')
