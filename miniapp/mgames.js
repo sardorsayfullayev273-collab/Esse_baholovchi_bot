@@ -132,7 +132,7 @@
   window.MS = MS;
 
   /* ======================================================= UMUMIY OYNA */
-  var ROOT = null, STATE = { prem: null, free: 2 };
+  var ROOT = null, STATE = { prem: null, free: 99 };
   function offJ(f, v) {   /* v197: offlayn nusxa — internet bo'lmasa oxirgi yuklangan nusxa ishlatiladi */
     var k = 'ofl:' + f;
     return fetch(f + '?v=' + v).then(function (r) { if (!r.ok) throw new Error(f); return r.text(); })
@@ -245,7 +245,7 @@
       var pm = !STATE.prem && i > STATE.free, lock = i > p.done + 1 && !pm, s = p.stars[i] || 0;
       h += '<button type="button" class="mgLb' + (lock ? ' lock' : '') + (i === p.done + 1 ? ' cur' : '') + '" data-l="' + i + '" data-p="' + (pm ? 1 : 0) + '">' + (pm ? '👑' : lock ? '🔒' : i) + '<small>' + (pm ? 'Premium' : lock ? '' : '★★★'.slice(0, s) + '☆☆☆'.slice(0, 3 - s)) + '</small></button>';
     }
-    h += '</div>' + (STATE.prem ? '' : '<button type="button" class="mgPrem" id="mgPrem">👑 Premium: barcha bosqichlar ochiladi</button>') + '<p class="mgNote">Har bosqichda 5 ta bayt. Bepul: 1–' + STATE.free + '-bosqich. Pastroq bosqichlarda baytlar qisqa, yuqorida uzunroq.</p>';
+    h += '</div>' + '' + '<p class="mgNote">Har bosqichda 5 ta bayt. Barcha bosqichlar bepul. Pastroq bosqichlarda baytlar qisqa, yuqorida uzunroq.</p>';
     body(h);
     info('');
     if ($('mgPrem')) $('mgPrem').onclick = goPrem;
@@ -322,8 +322,8 @@
   function jfMenu() {
     info(''); unsub(); clearInterval(JF.timer);
     var h = '<div class="mgHero"><small>XOTIRA • O‘YIN</small><h2>Juftlik topish</h2><p>Kartalarni oching va juftini toping. Kam urinish — ko‘p yulduz.</p></div><div class="mgH3">Mavzu</div><div class="mgCats">';
-    Object.keys(JCAT).forEach(function (k) { var c = JCAT[k], lock = !STATE.prem && !c[2]; h += '<button type="button" class="mgCat" data-c="' + k + '" data-p="' + (lock ? 1 : 0) + '"><b>' + (lock ? '👑 ' : '') + E(c[0]) + '</b><span>' + E(c[1]) + '</span></button>'; });
-    h += '</div>' + (STATE.prem ? '' : '<button type="button" class="mgPrem" id="mgPrem">👑 Premium: barcha mavzular ochiladi</button>') + '<p class="mgNote">Bepul: Sinonim. Har mavzuda 3 daraja: 6, 8 va 10 juft.</p>';
+    Object.keys(JCAT).forEach(function (k) { var c = JCAT[k], lock = false; h += '<button type="button" class="mgCat" data-c="' + k + '" data-p="' + (lock ? 1 : 0) + '"><b>' + (lock ? '👑 ' : '') + E(c[0]) + '</b><span>' + E(c[1]) + '</span></button>'; });
+    h += '</div>' + '' + '<p class="mgNote">Hamma mavzu bepul. Har mavzuda 3 daraja: 6, 8 va 10 juft.</p>';
     body(h); if ($('mgPrem')) $('mgPrem').onclick = goPrem;
     Array.prototype.forEach.call(document.querySelectorAll('.mgCat'), function (b) { b.onclick = function () { if (b.dataset.p === '1') return goPrem(); jfLevels(b.dataset.c); }; });
   }

@@ -442,10 +442,11 @@
     o.innerHTML = '<div style="width:100%;max-width:360px;background:#0f2260;border:1.5px solid #d9a93a;border-radius:20px;padding:20px;color:#fff;font-family:inherit"><div style="font-size:34px;text-align:center">👋</div><h3 style="margin:6px 0;text-align:center;font-family:Georgia,serif;color:#ffe08a">Ismingizni yozing</h3><p style="margin:0 0 12px;text-align:center;font-size:13px;color:#cfe0ff">Reyting va natijalarda ism ko‘rinadi.</p><input id="apkNameIn" maxlength="40" placeholder="Ism va familiya" autocomplete="name" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #5a74c8;background:#0b1a44;color:#fff;font-size:16px;font-family:inherit"><div id="apkNameErr" style="min-height:18px;color:#ff9a9a;font-size:12.5px;margin:6px 0"></div><button id="apkNameGo" type="button" style="width:100%;padding:12px;border:0;border-radius:12px;background:#e0a000;color:#1a1200;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer">Saqlash</button></div>';
     document.body.appendChild(o);
     function go() { var v = ($('apkNameIn').value || '').trim(); if (v.length < 2) { $('apkNameErr').textContent = 'Ismingizni yozing.'; return; }
-      post('/api/app/name', { name: v }).then(function (r) { if (r && r.ok) { post('/api/ax/profile/set', { full_name: r.name }); o.remove(); say('Rahmat, ' + r.name + '!'); } else $('apkNameErr').textContent = (r && r.error) || 'Xatolik'; }); }
+      post('/api/app/name', { name: v }).then(function (r) { if (r && r.ok) { post('/api/ax/profile/set', { full_name: r.name }); saveProfName(r.name); o.remove(); say('Rahmat, ' + r.name + '!'); } else $('apkNameErr').textContent = (r && r.error) || 'Xatolik'; }); }
     $('apkNameGo').onclick = go; $('apkNameIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
   }
-  function checkName() { post('/api/app/me', {}).then(function (r) { if (r && r.ok && r.needs_name) askName(); }); }
+  function saveProfName(n) { try { var p = JSON.parse(localStorage.getItem('ms_app_prof') || '{}'); if (n && p.name !== n) { p.name = n; localStorage.setItem('ms_app_prof', JSON.stringify(p)); } } catch (e) {} }
+  function checkName() { post('/api/app/me', {}).then(function (r) { if (r && r.ok && r.name) saveProfName(r.name); if (r && r.ok && r.needs_name) askName(); }); }
   setTimeout(checkName, 2500);
   function init() { fixHome(); fixNav(); fixProfile(); ensureUsersPage(); fixText(document.body); stripPrices(document.body); renderResume(); addGuideCard(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

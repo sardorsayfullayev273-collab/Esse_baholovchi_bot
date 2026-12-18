@@ -14,7 +14,7 @@
   function init() {
     var $ = function (i) { return document.getElementById(i); };
     var E = MG.E, LS = MG.LS, MS = MG.MS, STATE = MG.STATE;
-    var LV = 10, FREE = 3, MAXV = 'v203';
+    var LV = 10, FREE = 99, MAXV = 'v203';
     var NAMES = ['C', 'C+', 'B', 'B+', 'A', 'A+'];
     var CASH = [0.34, 0.36, 0.42, 0.50, 0.56, 0.66];   // qal'a balandligi (H ulushi)
     var CATN = { asar: 'Badiiy asarlar', imlo: 'Imlo', soz: 'So‘z yasalishi', morf: 'Morfologiya', sint: 'Sintaksis', punk: 'Punktuatsiya', leks: 'Leksikologiya', usl: 'Uslubiyat', nazar: 'Mumtoz adabiyot' };
@@ -60,8 +60,8 @@
         var pm = !prem && i > FREE, lock = i > p.done + 1 && !pm, s = p.stars[i] || 0;
         h += '<button type="button" class="mgLb' + (lock ? ' lock' : '') + (i === p.done + 1 ? ' cur' : '') + '" data-l="' + i + '" data-p="' + (pm ? 1 : 0) + '" data-k="' + (lock ? 1 : 0) + '">' + (pm ? '👑' : i) + '<small>' + (s ? '★'.repeat(s) + '☆'.repeat(3 - s) : (pm ? 'Premium' : lock ? '🔒' : '☆☆☆')) + '</small></button>';
       }
-      h += '</div>' + (prem ? '' : '<button type="button" class="mgPrem" id="pgPrem">👑 Premium: barcha bosqichlar ochiladi</button>') +
-        '<p class="mgNote">Bepul: 1–' + FREE + '-bosqich. Bosqich oshgan sari savollar ko‘p, bo‘rilar tezroq.</p>';
+      h += '</div>' + '' +
+        '<p class="mgNote">Barcha bosqichlar bepul. Bosqich oshgan sari savollar ko‘p, bo‘rilar tezroq.</p>';
       setBody(h);
       Array.prototype.forEach.call(document.querySelectorAll('.pgChip'), function (b) { b.onclick = function () { CATSEL = b.dataset.c; LS.s('pg_cat', CATSEL); menu(); }; });
       Array.prototype.forEach.call(document.querySelectorAll('.mgLb'), function (b) {

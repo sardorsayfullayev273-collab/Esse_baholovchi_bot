@@ -249,7 +249,7 @@
     function seg(name, opts, cur) { return '<div class="axSeg" data-n="' + name + '">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '" class="' + (String(cur) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
     b.innerHTML = '<h3 class="axCat">🎨 Mavzu</h3>' + seg('theme', [['light', '☀️ Yorug‘'], ['dark', '🌙 Qorong‘u'], ['auto', '📱 Telefon']], p.theme) +
       '<h3 class="axCat">🔤 Shrift hajmi</h3>' + seg('font', [[0, 'Oddiy'], [1, 'Katta'], [2, 'Juda katta']], p.font) +
-      '<h3 class="axCat">ℹ️ Ilova</h3><p class="axDesc">APK versiya raqami: ' + esc(String(U.versionCode || '—')) + '<br>Ilova qatlami: ' + BUILD + '<br>Hisob: ' + esc((function () { try { return JSON.parse(ls.g('ms_app_prof', '{}')).login || ''; } catch (e) { return ''; } })()) + '</p>';
+      '<h3 class="axCat">ℹ️ Ilova</h3><p class="axDesc">' + (isAdmin() ? 'APK versiya raqami: ' + esc(String(U.versionCode || '—')) + '<br>Ilova qatlami: ' + BUILD + '<br>' : '') + 'Hisob: ' + esc((function () { try { return JSON.parse(ls.g('ms_app_prof', '{}')).login || ''; } catch (e) { return ''; } })()) + '</p>';
     b.onclick = function (e) {
       var x = e.target.closest('.axSeg button'); if (!x) return; var n = x.parentNode.getAttribute('data-n'), pp = prefs(); pp[n] = n === 'font' ? +x.getAttribute('data-v') : x.getAttribute('data-v');
       ls.s(PK, JSON.stringify(pp)); applyPrefs(); Array.prototype.forEach.call(x.parentNode.children, function (c) { c.classList.toggle('on', c === x); });
@@ -1091,18 +1091,19 @@
   function updHi() {
     var hi = $('apkHi'); if (!hi) return;
     var h2 = document.querySelector('#home .hero h2'), t = h2 && h2.textContent.trim();
-    if (!t) { try { var p = JSON.parse(localStorage.getItem('ms_app_prof') || '{}'); if (p.login) t = 'Salom, ' + p.login; } catch (e) {} }
+    try { var p = JSON.parse(localStorage.getItem('ms_app_prof') || '{}'), nm = String(p.name || '').trim().split(/\s+/)[0]; if (nm) t = 'Salom, ' + nm; else if (!t && p.login) t = 'Salom, ' + p.login; } catch (e) {}
     if (t && hi.textContent !== t) hi.textContent = t;
   }
   setInterval(updHi, 1500);
   U.homeHooks.push(function () { try { updHi(); renderPlan(); renderHomeX(); loadNotices(false); renderMascot(); U.scoreRefresh(); } catch (e) {} });
   setInterval(function () { if ($('apkPlayer') && $('apkPlayer').classList.contains('hidden') && V.timer) stopPlayer(true); }, 3000);
 
-  var BUILD = 'v203';
+  var BUILD = 'v205';
   function stampVer() {
     var vb = $('verBar'); if (!vb) return;
     function put() { if (!vb.querySelector('.axBuild')) vb.insertAdjacentHTML('beforeend', '<br><span class="axBuild">Ilova qatlami: ' + BUILD + '</span>'); }
-    put(); try { new MutationObserver(put).observe(vb, { childList: true }); } catch (e) {}
+    function vis() { var ad = isAdmin(); vb.style.display = ad ? '' : 'none'; if (ad) put(); }
+    vis(); try { new MutationObserver(vis).observe(vb, { childList: true }); } catch (e) {} setInterval(vis, 2000);
   }
   function init() { homeExtras(); renderPlan(); renderHomeX(); loadNotices(true); stampVer(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

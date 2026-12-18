@@ -42,7 +42,7 @@
   var noop = function () {}, P = prof();
   var btn = { show: noop, hide: noop, onClick: noop, offClick: noop, setText: noop, enable: noop, disable: noop, showProgress: noop, hideProgress: noop, isVisible: false };
   window.Telegram = { WebApp: {
-    initData: '', initDataUnsafe: { user: { id: P.uid || 0, first_name: P.login || '', username: P.login || '' } },
+    initData: '', initDataUnsafe: { user: { id: P.uid || 0, first_name: ((P.name || '').trim().split(/\s+/)[0]) || P.login || '', username: P.login || '' } },
     version: '8.0', platform: 'android', colorScheme: 'light', themeParams: {}, isExpanded: true, viewportHeight: window.innerHeight, viewportStableHeight: window.innerHeight,
     isVersionAtLeast: function () { return false; },
     ready: noop, expand: noop, close: noop, setHeaderColor: noop, setBackgroundColor: noop, setBottomBarColor: noop, enableClosingConfirmation: noop, disableClosingConfirmation: noop,
@@ -91,7 +91,7 @@
     if (overlay) { setMsg(msg); return; }
     var ctx = { msg: msg || '', api: api, adminUrl: function () { return ADMIN_URL; }, openExt: openExt,
       done: function (r, name) {
-        lsSet(K, r.token); lsSet(KP, JSON.stringify({ uid: r.uid, login: r.login, kind: r.kind }));
+        lsSet(K, r.token); lsSet(KP, JSON.stringify({ uid: r.uid, login: r.login, kind: r.kind, name: r.name || '' }));
         var fin = function () { closeAuth(); location.reload(); };
         if (name) api('/api/ax/profile/set', { full_name: name }, true).then(fin, fin); else fin();
       } };
@@ -144,7 +144,7 @@
         if (reg) body.code = code.value;
         api(reg ? '/api/app/register' : '/api/app/login', body, false).then(function (r) {
           go.disabled = false;
-          if (r && r.ok && r.token) { lsSet(K, r.token); lsSet(KP, JSON.stringify({ uid: r.uid, login: r.login, kind: r.kind })); closeAuth(); location.reload(); }
+          if (r && r.ok && r.token) { lsSet(K, r.token); lsSet(KP, JSON.stringify({ uid: r.uid, login: r.login, kind: r.kind, name: r.name || '' })); closeAuth(); location.reload(); }
           else setMsg((r && r.error) || 'Xatolik. Qayta urinib ko‘ring.');
         }).catch(function () { go.disabled = false; setMsg('Internetga ulanib bo‘lmadi.'); });
       });
@@ -158,10 +158,10 @@
   // ---------- ilova ko'rinishi (v141): bosh sahifa, menyu, profil — apkui.js ----------
   function loadUI() {
     try { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#0a2a78'); } catch (e) {}
-    ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).concat(['blue.css', 'pay.css', 'essekit.css', 'bookkit.css', 'mtkit.css', 'castle.css', 'mgames.css', 'poyga.css', 'dc.css']).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + (f === 'apkx.css' ? '?v=199' : f === 'apkui.css' ? '?v=199' : f === 'dc.css' ? '?v=199' : f === 'essekit.css' || f === 'bookkit.css' ? '?v=176' : f === 'pay.css' ? '?v=172' : f === 'mtkit.css' ? '?v=183' : f === 'castle.css' ? '?v=195' : f === 'poyga.css' ? '?v=203' : f === 'mgames.css' ? '?v=195' : f === 'poyga.css' ? '?v=192' : '?v=166'); document.head.appendChild(l); });
+    ['apkui.css', 'apkx.css', 'premium.css'].concat(WEB ? ['webapp.css'] : []).concat(['blue.css', 'pay.css', 'essekit.css', 'bookkit.css', 'mtkit.css', 'castle.css', 'mgames.css', 'poyga.css', 'dc.css']).forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + (f === 'apkx.css' ? '?v=199' : f === 'apkui.css' ? '?v=199' : f === 'dc.css' ? '?v=199' : f === 'essekit.css' ? '?v=205' : f === 'bookkit.css' ? '?v=176' : f === 'pay.css' ? '?v=172' : f === 'mtkit.css' ? '?v=183' : f === 'castle.css' ? '?v=195' : f === 'poyga.css' ? '?v=203' : f === 'mgames.css' ? '?v=195' : f === 'poyga.css' ? '?v=192' : '?v=166'); document.head.appendChild(l); });
     var left = 13 + (WEB ? 1 : 0);
     // v173: skriptlar parallel yuklanadi (tezroq), tartib saqlanadi (async=false)
-    ['apkui.js?v=201', 'apkx.js?v=203', 'essekit.js?v=197', 'bookkit.js?v=178', 'mtkit.js?v=197', 'castle.js?v=198', 'mgames.js?v=200', 'poyga.js?v=203', 'sanat.js?v=198', 'dc.js?v=199', 'testpro.js?v=165', 'pay.js?v=197', 'lang.js?v=165'].concat(WEB ? ['web.js?v=165'] : []).forEach(function (f) { var sc = document.createElement('script'); sc.src = f; sc.async = false; sc.onload = sc.onerror = function () { if (--left <= 0) setTimeout(apkReady, 350); }; document.body.appendChild(sc); });
+    ['apkui.js?v=205', 'apkx.js?v=205', 'essekit.js?v=205', 'bookkit.js?v=178', 'mtkit.js?v=197', 'castle.js?v=205', 'mgames.js?v=205', 'poyga.js?v=205', 'sanat.js?v=205', 'dc.js?v=199', 'testpro.js?v=165', 'pay.js?v=197', 'lang.js?v=165'].concat(WEB ? ['web.js?v=165'] : []).forEach(function (f) { var sc = document.createElement('script'); sc.src = f; sc.async = false; sc.onload = sc.onerror = function () { if (--left <= 0) setTimeout(apkReady, 350); }; document.body.appendChild(sc); });
   }
   var ADMIN_URL = 'https://t.me/Sardor_Sayfullayev777';
   var MY_CODE = (/MilliySertifikatApp\/(\d+)/.exec(navigator.userAgent || '') || [0, 0])[1] | 0;

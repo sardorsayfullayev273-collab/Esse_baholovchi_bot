@@ -46,7 +46,7 @@
     }).then(function (p) { POOL = p; return p; });
     return POOLP;
   }
-  var PREM = null, FREE_LV = 3;
+  var PREM = null, FREE_LV = 99;
   function api(path, body) {
     if (typeof window.apiFetch !== 'function' || typeof window.apiUrl !== 'function') return Promise.resolve({ ok: false, _s: 0, _none: true });
     return window.apiFetch(window.apiUrl('/api/ax/mt/' + path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
@@ -544,7 +544,7 @@
     $('csBack').onclick = closeCastle;
     Promise.all([loadPool(), api('gstate')]).then(function (rr) {
       var pool = rr[0], gs = rr[1];
-      if (gs && gs.ok) { PREM = !!gs.premium; FREE_LV = gs.free_lv || 3; LS.s('cs_prem', PREM ? 1 : 0); } else if (gs && gs._none) { PREM = true; } else if (PREM == null) { PREM = !!LS.g('cs_prem', 0); }
+      if (gs && gs.ok) { PREM = !!gs.premium; FREE_LV = 99; LS.s('cs_prem', PREM ? 1 : 0); } else if (gs && gs._none) { PREM = true; } else if (PREM == null) { PREM = !!LS.g('cs_prem', 0); }
       var cats = {}; pool.forEach(function (q) { cats[q.c] = (cats[q.c] || 0) + 1; });
       var keys = Object.keys(cats).filter(function (k) { return cats[k] >= 8; }).sort(function (a, b) { return cats[b] - cats[a]; });
       keys = ['nazar', 'asar'].concat(keys.filter(function (k) { return k !== 'nazar' && k !== 'asar'; }));
@@ -559,7 +559,7 @@
         var prm = !PREM && i > FREE_LV, lock = i > p.done + 1 && !prm, s = p.stars[i] || 0;
         h += '<button type="button" class="csLb' + (lock ? ' lock' : '') + (i === cur ? ' cur' : '') + '" data-l="' + i + '" data-p="' + (prm ? 1 : 0) + '">' + (prm ? '👑' : lock ? '🔒' : i) + '<small>' + (prm ? 'Premium' : lock ? '' : '★★★'.slice(0, s) + '☆☆☆'.slice(0, 3 - s)) + '</small></button>';
       }
-      h += '</div>' + (PREM ? '' : '<button type="button" class="csPrem" id="csPrem">👑 Premium: barcha 10 daraja ochiladi</button>') + '<p class="csNote">Bepul: 1–' + FREE_LV + '-daraja. Qal‘a 5 ta yurakka ega: xato javob yoki dushmanning devorga yetishi yurakni kamaytiradi. Ketma-ket 3 ta to‘g‘ri javob — olov o‘qi, 5 ta — to‘p zarbasi. Daraja oxirida sarkarda keladi.</p>';
+      h += '</div>' + '' + '<p class="csNote">Barcha darajalar bepul. Qal‘a 5 ta yurakka ega: xato javob yoki dushmanning devorga yetishi yurakni kamaytiradi. Ketma-ket 3 ta to‘g‘ri javob — olov o‘qi, 5 ta — to‘p zarbasi. Daraja oxirida sarkarda keladi.</p>';
       m.innerHTML = h; m.scrollTop = 0;
       $('csBack').onclick = closeCastle;
       if ($('csPrem')) $('csPrem').onclick = function () { closeCastle(); setTimeout(function () { try { window.openSection && window.openSection('apkPrem'); } catch (e) {} }, 320); };

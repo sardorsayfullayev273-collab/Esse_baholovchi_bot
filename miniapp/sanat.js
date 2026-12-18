@@ -9,7 +9,7 @@
   function init() {
     var $ = function (i) { return document.getElementById(i); };
     var E = MG.E, LS = MG.LS, MS = MG.MS, STATE = MG.STATE, shuffle = MG.shuffle;
-    var LV = 8, FREE = 2, DATA = null, G = null, tm = null;
+    var LV = 8, FREE = 99, DATA = null, G = null, tm = null;
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
     function setBody(h, game) { var b = $('mgBody'); if (!b) return; b.className = 'mgBody' + (game ? ' sn' : ''); b.innerHTML = h; b.scrollTop = 0; }
     function lastWord(line) { var w = line.replace(/[\s,.;:!?—–-]+$/g, '').split(/\s+/); return w[w.length - 1]; }
@@ -30,7 +30,7 @@
         var pm = !prem && i > FREE, lock = i > p.done + 1 && !pm, s = p.stars[i] || 0;
         h += '<button type="button" class="mgLb' + (lock ? ' lock' : '') + (i === p.done + 1 ? ' cur' : '') + '" data-l="' + i + '" data-p="' + (pm ? 1 : 0) + '" data-k="' + (lock ? 1 : 0) + '">' + (pm ? '👑' : i) + '<small>' + (s ? '★'.repeat(s) + '☆'.repeat(3 - s) : (pm ? 'Premium' : lock ? '🔒' : '☆☆☆')) + '</small></button>';
       }
-      h += '</div>' + (prem ? '' : '<button type="button" class="mgPrem" id="snPrem">👑 Premium: barcha bosqichlar ochiladi</button>') + '<p class="mgNote">Bepul: 1–' + FREE + '-bosqich. Bosqich oshgan sari savollar ko‘p va vaqt qisqa.</p>';
+      h += '</div>' + '' + '<p class="mgNote">Barcha bosqichlar bepul. Bosqich oshgan sari savollar ko‘p va vaqt qisqa.</p>';
       setBody(h);
       if ($('snPrem')) $('snPrem').onclick = MG.goPrem;
       Array.prototype.forEach.call(document.querySelectorAll('.mgLb'), function (b) {

@@ -63,7 +63,7 @@
   }
   function cover(b, s) {
     var n = b.ch.length, d = doneCount(b, s), pct = Math.round(d / n * 100);
-    return '<button type="button" class="ekBk' + (esLocked(b.id) ? ' lkB' : '') + '" data-b="' + b.id + '">' + (esLocked(b.id) ? '<span class="lkBg">🔒</span>' : (APKU && APKU.locked && APKU.locked() ? '<span class="lkBg fr">BEPUL</span>' : '')) + cv3(b, '', pct >= 100) + '<div class="ekBt">' + esc(b.sub || '') + '</div><div class="ekPb"><i style="width:' + pct + '%"></i></div><small>' + (d + '/' + n + ' o‘qildi') + '</small></button>';
+    return '<button type="button" class="ekBk" data-b="' + b.id + '">' + (esLocked(b.id) ? '<span class="lkBg fr">1-BOB BEPUL</span>' : (APKU && APKU.locked && APKU.locked() ? '<span class="lkBg fr">BEPUL</span>' : '')) + cv3(b, '', pct >= 100) + '<div class="ekBt">' + esc(b.sub || '') + '</div><div class="ekPb"><i style="width:' + pct + '%"></i></div><small>' + (d + '/' + n + ' o‘qildi') + '</small></button>';
   }
   var LF = 'all';
   function renderLib(el) {
@@ -112,9 +112,11 @@
   /* ---------- kitob sahifasi ---------- */
   var CUR = { b: null, c: 0 };
   var FREE_ESSE = { kop: 1 };   // v195: bepul ochiq bitta qo'llanma («Eng ko'p xatolar»); qolganlari Premium
+  var FREE_CH = { 'd1:3': 1, 'd4:5': 1 };   // v205: «Menga nima kerak?» dagi bepul boblar (Kirish, Imlo xatolari)
+  function chLocked(b, c) { return esLocked(b) && c !== 0 && !FREE_CH[b + ':' + c]; }   // har bir qo'llanmaning 1-bobi namuna sifatida bepul
   function esLocked(id) { return !!(window.APKU && APKU.locked && APKU.locked() && !FREE_ESSE[id]); }
   function esPay() { try { say('🔒 Bu qo‘llanma Premium obunachilar uchun.'); } catch (x) {} if (window.APKU && APKU.paywall) APKU.paywall('sec', 'essewin'); }
-  function openBook(id) { if (esLocked(id)) return esPay(); CUR.b = id; openSection('apkBook'); }
+  function openBook(id) { CUR.b = id; openSection('apkBook'); }
   function renderBook() {
     var el = body('apkBook'); el.innerHTML = '<div class="axEmpty">⏳ Yuklanmoqda…</div>';
     loadLib().then(function () {
@@ -126,7 +128,7 @@
         '<div class="ekMeta"><span>⏱ ~' + mins + ' daqiqa</span><span>📘 ' + b.ch.length + ' bob</span><span class="ok">✓ ' + done.length + ' o‘qilgan</span></div>' +
         '<div class="ekList">' + b.ch.map(function (c, i) {
           var isD = done.indexOf(i) >= 0, cur = s.last && s.last.b === b.id && s.last.c === i;
-          return '<button type="button" data-c="' + i + '" class="' + (isD ? 'd' : '') + (cur ? ' cur' : '') + '"><i>' + (isD ? '✓' : (i + 1)) + '</i><span><b>' + esc(c[0]) + '</b><small>' + c[1] + ' daq' + (cur ? ' · o‘qiyapsiz' : '') + '</small></span><u>›</u></button>';
+          return '<button type="button" data-c="' + i + '" class="' + (isD ? 'd' : '') + (cur ? ' cur' : '') + '"><i>' + (isD ? '✓' : (chLocked(b.id, i) ? '🔒' : (i + 1))) + '</i><span><b>' + esc(c[0]) + '</b><small>' + c[1] + ' daq' + (cur ? ' · o‘qiyapsiz' : '') + '</small></span><u>›</u></button>';
         }).join('') + '</div><button type="button" class="ekGold" id="ekGo">' + (done.length ? (done.length >= b.ch.length ? 'Qayta o‘qish' : 'Davom etish') : 'O‘qishni boshlash') + '</button>' +
         '<button type="button" class="ekGhost" id="ekPr">🎯 Shu kitob bo‘yicha mashq</button>';
       el.innerHTML = h;
@@ -139,7 +141,7 @@
   }
 
   /* ---------- o'qish sahifasi ---------- */
-  function openRead(b, c) { if (esLocked(b)) return esPay(); CUR.b = b; CUR.c = c; openSection('apkRead'); }
+  function openRead(b, c) { if (chLocked(b, c)) return esPay(); CUR.b = b; CUR.c = c; openSection('apkRead'); }
   var FONTS = [16, 18, 20.5, 23];
   function applyRd(el) { var s = st(); el.setAttribute('data-bg', s.bg); el.style.setProperty('--ekfs', FONTS[s.font] + 'px'); el.classList.toggle('sans', !s.serif); }
   /* ---- ovoz (tinglash) ---- */
@@ -578,9 +580,9 @@
   U.eToday = renderToday;
   function renderLearn(el) {
     var tl = [['Kirishni yoza olmayman', '1-dars · Kirish qismi', '#dbe6ff', 'r:d1:3'], ['Dalil topolmayman', 'Dalil topish usullari', '#d5f3e8', 'b:dalil'], ['Imlo xatolarim ko‘p', '4-dars · Imlo xatolari', '#ffe1dc', 'r:d4:5'], ['So‘z boyligim kam', 'Sinonimlar · 8 soha', '#ece3ff', 'b:syn']];
-    el.innerHTML = '<h3 class="ekSh" style="margin-top:2px">Menga nima kerak?</h3><div class="ndGrid">' + tl.map(function (t) { return '<button type="button" data-nd="' + t[3] + '"><i style="background:' + t[2] + '"></i><b>' + t[0] + '</b><small>' + t[1] + '</small></button>'; }).join('') + '</div>' +
+    el.innerHTML = '<h3 class="ekSh" style="margin-top:2px">Menga nima kerak?</h3><div class="ndGrid">' + tl.map(function (t) { var q = t[3].split(':'), lk = q[0] === 'r' ? chLocked(q[1], +q[2]) : esLocked(q[1]); return '<button type="button" data-nd="' + t[3] + '" data-lk="' + (lk ? 1 : 0) + '">' + (lk ? '<em class="ndLk">🔒</em>' : '<em class="ndLk fr">BEPUL</em>') + '<i style="background:' + t[2] + '"></i><b>' + t[0] + '</b><small>' + t[1] + '</small></button>'; }).join('') + '</div>' +
       '<button type="button" class="ekPre" id="ndPr"><i>🎯</i><span><b>Mashq markazi</b><small>7 tur mashq, xatolarim, imtihon oldi</small></span><u>›</u></button><div id="ekLibW"></div><h3 class="ekSh">Namunalar</h3><div id="ekSmW"></div>';
-    el.querySelector('.ndGrid').onclick = function (e) { var b = e.target.closest('[data-nd]'); if (!b) return; var p = b.getAttribute('data-nd').split(':'); if (p[0] === 'r') openRead(p[1], +p[2]); else openBook(p[1]); };
+    el.querySelector('.ndGrid').onclick = function (e) { var b = e.target.closest('[data-nd]'); if (!b) return; var p = b.getAttribute('data-nd').split(':'); if (b.getAttribute('data-lk') === '1') return esPay(); if (p[0] === 'r') openRead(p[1], +p[2]); else openBook(p[1]); };
     $('ndPr').onclick = function () { openSection('apkPrac'); };
     renderLib($('ekLibW')); if (U.eSamples) U.eSamples($('ekSmW'));
   }
