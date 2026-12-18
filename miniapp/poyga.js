@@ -1,4 +1,4 @@
-/* v191: POYGA — otliq bo'rilardan qochadi. To'siq oldida savol: to'g'ri javob = sakrab o'tadi, xato = to'siqqa uriladi, bo'rilar yaqinlashadi.
+/* v203: POYGA — orqadan ko'rinish, 4 yo'lak. (v191) — otliq bo'rilardan qochadi. To'siq oldida savol: to'g'ri javob = sakrab o'tadi, xato = to'siqqa uriladi, bo'rilar yaqinlashadi.
    Yo'lda C, C+, B, B+, A qal'alari (dam olish, suv) va marrada A+ qal'asi. Savollar Qal'a himoyasi bilan bir xil bazadan. */
 (function () {
   'use strict';
@@ -14,7 +14,7 @@
   function init() {
     var $ = function (i) { return document.getElementById(i); };
     var E = MG.E, LS = MG.LS, MS = MG.MS, STATE = MG.STATE;
-    var LV = 10, FREE = 3, MAXV = 'v200';
+    var LV = 10, FREE = 3, MAXV = 'v203';
     var NAMES = ['C', 'C+', 'B', 'B+', 'A', 'A+'];
     var CASH = [0.34, 0.36, 0.42, 0.50, 0.56, 0.66];   // qal'a balandligi (H ulushi)
     var CATN = { asar: 'Badiiy asarlar', imlo: 'Imlo', soz: 'So‘z yasalishi', morf: 'Morfologiya', sint: 'Sintaksis', punk: 'Punktuatsiya', leks: 'Leksikologiya', usl: 'Uslubiyat', nazar: 'Mumtoz adabiyot' };
@@ -27,10 +27,10 @@
 
     /* ------------------------------------------------ rasmlar */
     var IM = null, IMP = null;
-    function loadIm(n) { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = 'img/' + n + '?v=200'; }); }
+    function loadIm(n) { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = 'img/' + n + '?v=203'; }); }
     function loadImages() {
       if (IMP) return IMP;
-      var list = [['sky', 'pg3_osmon.jpg'], ['mount', 'pg3_tog.webp'], ['ground', 'pg3_yer.webp'], ['ot1', 'pg3_ot1.webp'], ['ot2', 'pg3_ot2.webp'], ['ot3', 'pg3_ot3.webp'], ['w1', 'pg3_bori1.webp'], ['w2', 'pg3_bori2.webp'], ['log', 'pg3_log.webp'],
+      var list = [['sky', 'pg3_osmon.jpg'], ['mount', 'pg3_tog.webp'], ['sc', 'pg4_sc.webp'], ['ot1', 'pg4_ot1.webp'], ['ot2', 'pg4_ot2.webp'], ['ot3', 'pg4_ot3.webp'], ['ot4', 'pg4_ot4.webp'], ['w1', 'pg4_bori1.webp'], ['w2', 'pg4_bori2.webp'], ['wo', 'pg4_boriO.webp'],
         ['q0', 'pg_q_c.webp'], ['q1', 'pg_q_cp.webp'], ['q2', 'pg_q_b.webp'], ['q3', 'pg_q_bp.webp'], ['q4', 'pg_q_a.webp'], ['q5', 'pg_q_ap.webp']];
       IMP = Promise.all(list.map(function (p) { return loadIm(p[1]); })).then(function (arr) { IM = {}; list.forEach(function (p, i) { IM[p[0]] = arr[i]; }); return IM; });
       return IMP;
@@ -53,7 +53,7 @@
     function menu() {
       stopLoop(); MG.unsub(); MG.info(''); MS.play('chase', 'poyga');
       var p = prog(), prem = !!STATE.prem;
-      var h = '<div class="mgHero"><small>RIVOYAT</small><h2>🏇 Poyga</h2><p>Bo‘rilar ortingizdan quvmoqda! To‘siq oldida savolga to‘g‘ri javob bering — ot sakrab o‘tadi. Xato qilsangiz, to‘siqqa urilasiz va bo‘rilar yaqinlashadi. Yo‘lda C, C+, B, B+, A qal‘alarida dam olasiz, marra — A+ qal‘asi.</p></div>';
+      var h = '<div class="mgHero"><small>RIVOYAT</small><h2>🏇 Poyga</h2><p>Bo‘rilar ortingizdan quvmoqda! Savol chiqqanda 4 ta yo‘lakda A, B, C, D darvozalari turadi — otni barmoq bilan surib (yoki ‹ › tugmalari bilan) to‘g‘ri javob darvozasidan o‘ting. Xato darvozaga urilsangiz, bo‘rilar yaqinlashadi. Yo‘lda C, C+, B, B+, A qal‘alarida dam olasiz, marra — A+ qal‘asi.</p></div>';
       h += '<div class="mgH3">Mavzu</div><div class="pgChips">' + CATS.map(function (k) { return '<button type="button" class="pgChip' + (CATSEL === k ? ' on' : '') + '" data-c="' + k + '">' + E(k === 'all' ? 'Aralash' : CATN[k]) + '</button>'; }).join('') + '</div>';
       h += '<div class="mgH3">Bosqichlar</div><div class="mgLv">';
       for (var i = 1; i <= LV; i++) {
@@ -61,7 +61,7 @@
         h += '<button type="button" class="mgLb' + (lock ? ' lock' : '') + (i === p.done + 1 ? ' cur' : '') + '" data-l="' + i + '" data-p="' + (pm ? 1 : 0) + '" data-k="' + (lock ? 1 : 0) + '">' + (pm ? '👑' : i) + '<small>' + (s ? '★'.repeat(s) + '☆'.repeat(3 - s) : (pm ? 'Premium' : lock ? '🔒' : '☆☆☆')) + '</small></button>';
       }
       h += '</div>' + (prem ? '' : '<button type="button" class="mgPrem" id="pgPrem">👑 Premium: barcha bosqichlar ochiladi</button>') +
-        '<p class="mgNote">Bepul: 1–' + FREE + '-bosqich. Bosqich oshgan sari to‘siqlar ko‘p, bo‘rilar tezroq.</p>';
+        '<p class="mgNote">Bepul: 1–' + FREE + '-bosqich. Bosqich oshgan sari savollar ko‘p, bo‘rilar tezroq.</p>';
       setBody(h);
       Array.prototype.forEach.call(document.querySelectorAll('.pgChip'), function (b) { b.onclick = function () { CATSEL = b.dataset.c; LS.s('pg_cat', CATSEL); menu(); }; });
       Array.prototype.forEach.call(document.querySelectorAll('.mgLb'), function (b) {
@@ -95,8 +95,9 @@
     }
 
     /* ------------------------------------------------ o'yin holati */
-    var G = null, raf = 0, last = 0, cv = null, cx = null, W = 0, H = 0, DPR = 1, ro = null;
-    function stopLoop() { cancelAnimationFrame(raf); raf = 0; G = null; if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; } }
+    var GLOW = null, VIG = null;
+    var G = null, raf = 0, last = 0, cv = null, cx = null, W = 0, H = 0, DPR = 1, ro = null, kd = null;
+    function stopLoop() { cancelAnimationFrame(raf); raf = 0; G = null; if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; } if (kd) { document.removeEventListener('keydown', kd); kd = null; } }
 
     function start(lv) {
       var cat = CATSEL;
@@ -109,23 +110,37 @@
       });
     }
 
+    /* ------------------------------------------------ geometriya (perspektiva) */
+    var F = 1.2, DR = 0.30, DW = 1.5, DG0 = 3.4, LOOP = 14, BW = 0.5, DMAX = 12;
+    var LC = [['#ff7b6e', '#c62f25'], ['#6aaeff', '#1d5fd0'], ['#4be08a', '#128a46'], ['#ffd04d', '#d18a00']];
+    var SCI = { tree1: [0, 0, 274, 218, 0.62], tree2: [282, 50, 274, 168, 0.5], bush: [564, 98, 94, 120, 0.22], rock1: [666, 160, 162, 58, 0.1], rock2: [836, 167, 133, 51, 0.09], rock3: [977, 144, 146, 74, 0.15], grass: [1131, 120, 70, 98, 0.1] };
+    var SCK = ['tree1', 'tree2', 'bush', 'rock1', 'rock2', 'rock3', 'grass', 'tree1', 'tree2', 'bush'];
+    function HY() { return H * 0.36; }
+    function FY0() { return H; }
+    function sOf(d) { return F / (F + d); }
+    function yOf(d) { var s = sOf(d); return HY() + (FY0() - HY()) * s; }
+    function UW() { return W * 0.235; }
+    function xOf(lat, d) { return W / 2 + (lat - (G ? G.cam : 0)) * UW() * sOf(d); }
+    function rh() { return H * 0.55 * sOf(DR); }
+
     function build(lv, cat, deck) {
-      var P = params(lv), ev = [], x = 1.25, k, j, segStart = 0;
-      for (j = 0; j < 6; j++) {
-        for (k = 0; k < P.seg; k++) { ev.push({ t: 'ob', x: x, kind: 1 + ((j * 3 + k * 5 + lv) % 4), st: 'wait', fl: null, hit: false }); x += 1.18; }
-        x += 0.35; ev.push({ t: 'cas', x: x, idx: j, st: 'wait', x0: segStart }); segStart = x + 1.1; x += 1.1;
-      }
+      var P = params(lv), ev = [], j, k;
+      for (j = 0; j < 6; j++) { for (k = 0; k < P.seg; k++) ev.push({ t: 'q', st: 'wait' }); ev.push({ t: 'cas', idx: j, st: 'wait' }); }
       var h = '<div class="pgWrap"><div class="pgField" id="pgF"><canvas id="pgC"></canvas>' +
         '<div class="pgHud"><button type="button" class="pgBack" id="pgBack">‹</button><div class="pgGapW"><span>🐺</span><div class="pgGap"><i id="pgGi"></i></div></div><div class="pgRt" id="pgRt">' +
-        NAMES.map(function (n, i) { return '<b data-i="' + i + '">' + n + '</b>'; }).join('<s></s>') + '</div></div><div class="pgNx" id="pgNx"></div><div class="pgBn" id="pgBn"></div></div><div class="pgPn" id="pgPn"></div></div>';
+        NAMES.map(function (n, i) { return '<b data-i="' + i + '">' + n + '</b>'; }).join('<s></s>') + '</div></div><div class="pgNx" id="pgNx"></div><div class="pgBn" id="pgBn"></div>' +
+        '<div class="pgCt" id="pgCt"><button type="button" id="pgL" aria-label="Chap">‹</button><button type="button" id="pgGo" class="go off">Javob ›</button><button type="button" id="pgR" aria-label="O‘ng">›</button></div></div><div class="pgPn" id="pgPn"></div></div>';
       setBody(h, true);
       $('pgBack').onclick = function () { stopLoop(); menu(); };
       cv = $('pgC'); cx = cv.getContext('2d');
-      G = { lv: lv, cat: cat, P: P, ev: ev, ei: 0, X: 0, v: 0.2, ph: 'run', t: 0, gap: 78, deck: deck, di: 0, q: null, qT: 0, qStart: 0, ok: 0, wrong: 0, streak: 0, best: 0, mist: [], parts: [], rt: 0, cas: -1, lp: null, dustT: 0, time: 0, shake: 0, flash: 0, over: false, rfr: 0, wfr: 0, tilt: 0, endT: 0, hoofT: 0, hoofN: 0, growlT: 3, nearAnn: -1 };
-      fit(); hudUpd(); panelWait('🏇 Yo‘l ochiq… oldinda to‘siq!');
+      var sc = []; for (k = 0; k < 20; k++) sc.push({ side: k % 2 ? 1 : -1, lat: 2.5 + ((k * 37) % 17) / 17 * 3.2, z: k * (LOOP / 20) + ((k * 53) % 7) * 0.05, kind: SCK[(k * 3 + lv) % SCK.length] });
+      G = { lv: lv, cat: cat, P: P, ev: ev, ei: 0, Z: 0, sv: 0.4, ph: 'run', rt: 0, gap: 78, deck: deck, di: 0, q: null, qLeft: 0, ok: 0, wrong: 0, streak: 0, best: 0, mist: [], parts: [], cas: -1, time: 0, shake: 0, flash: 0, over: false, rfr: 0, wfr: 0, endT: 0, hoofT: 0, hoofN: 0, growlT: 3, nearAnn: -1,
+        rp: 0.5, li: 2, NL: 4, cam: 0, surge: 0, gz: 99, gst: '', gates: false, commit: false, res: null, segDone: 0, cpk: 0.28, cK: 0, lite: false, fpsT: 0, fpsN: 0, sc: sc, lp: null, dustT: 0, sel: -1 };
+      fit(); hudUpd(); panelWait('🏇 Yo‘l ochiq… oldinda darvozalar!');
       try { ro = new ResizeObserver(function () { if ($('pgF')) fit(); }); ro.observe($('pgF')); } catch (e) {}
       MG.sub(function () { stopLoop(); menu(); });
       MG.info('🔥 0'); MS.play('chase', 'poyga');
+      bindInput();
       var gg0 = G; setTimeout(function () { if (G === gg0) { try { MS.sfx('howl'); } catch (e) {} } }, 1400);
       last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
       banner(lv + '-bosqich');
@@ -135,15 +150,36 @@
       DPR = Math.min(2, window.devicePixelRatio || 1); W = f.clientWidth; H = f.clientHeight;
       if (W < 50 || H < 50) return;
       cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + 'px'; cv.style.height = H + 'px';
-      cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      cx.setTransform(DPR, 0, 0, DPR, 0, 0); VIG = null;
     }
     function banner(t, sub) { var b = $('pgBn'); if (!b) return; b.innerHTML = '<b>' + E(t) + '</b>' + (sub ? '<span>' + E(sub) + '</span>' : ''); b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 
+    /* ------------------------------------------------ boshqaruv: surish, tugmalar, klaviatura */
+    function steer(dl) { var g = G; if (!g || g.ph === 'caught' || g.ph === 'win' || g.ph === 'rest') return; setLane(g.li + dl); }
+    function setLane(i) {
+      var g = G; if (!g) return; var n = g.gates && (g.ph === 'ask' || g.ph === 'dash') ? g.NL : 4;
+      i = clamp(i, 0, n - 1); if (g.ph === 'dash') return;
+      if (i !== g.li) { g.li = i; try { MS.sfx('hoof0'); } catch (e) {} }
+    }
+    function laneLat(i, n) { return i - (n - 1) / 2; }
+    function curLane() { var g = G; return clamp(Math.round(g.rp + (g.NL - 1) / 2), 0, g.NL - 1); }
+    function doCommit() { var g = G; if (!g || g.ph !== 'ask' || g.commit) return; g.commit = true; g.ph = 'dash'; }
+    function bindInput() {
+      var f = $('pgF'), sx = 0, sl = 0, on = false;
+      f.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('button')) return; on = true; sx = e.clientX; sl = G ? G.li : 0; try { f.setPointerCapture(e.pointerId); } catch (x) {} });
+      f.addEventListener('pointermove', function (e) { if (!on || !G) return; var u = UW() * sOf(DR) * 0.85; setLane(sl + Math.round((e.clientX - sx) / u)); });
+      var off = function () { on = false; }; f.addEventListener('pointerup', off); f.addEventListener('pointercancel', off);
+      $('pgL').onclick = function () { steer(-1); }; $('pgR').onclick = function () { steer(1); }; $('pgGo').onclick = doCommit;
+      kd = function (e) { if (!G) return; if (e.key === 'ArrowLeft') { steer(-1); e.preventDefault(); } else if (e.key === 'ArrowRight') { steer(1); e.preventDefault(); } else if ((e.key === 'Enter' || e.key === ' ') && G.ph === 'ask') { doCommit(); e.preventDefault(); } };
+      document.addEventListener('keydown', kd);
+    }
+
     /* ------------------------------------------------ HUD / panel */
+    function leftQs() { var left = 0, cs = null; for (var q = G.ei; q < G.ev.length; q++) { var e = G.ev[q]; if (e.t === 'cas') { cs = e; break; } if (e.t === 'q' && e.st !== 'done') left++; } return { left: left, cs: cs }; }
     function hudUpd() {
       if (!G || !$('pgGi')) return;
       var g = clamp(G.gap, 0, 100); var gi = $('pgGi'); gi.style.width = g + '%'; gi.style.background = g > 55 ? '#4ade80' : g > 28 ? '#fbbf24' : '#ef4444';
-      var nx = $('pgNx'); if (nx) { var cs = null, left = 0; for (var q = G.ei; q < G.ev.length; q++) { var e = G.ev[q]; if (e.t === 'cas') { cs = e; break; } if (e.t === 'ob' && e.st !== 'done') left++; }
+      var nx = $('pgNx'); if (nx) { var r = leftQs(), cs = r.cs, left = r.left;
         nx.innerHTML = cs && G.ph !== 'win' ? '🏁 <b>' + (cs.idx + 1) + '-marra:</b> ' + NAMES[cs.idx] + ' qal‘asi' + (G.ph === 'rest' ? '' : ' • ' + (left > 0 ? left + ' ta savol qoldi' : 'yaqin!')) : ''; }
       var bs = document.querySelectorAll('#pgRt b');
       Array.prototype.forEach.call(bs, function (b, i) { b.className = i < G.cas + 1 ? 'on' : (i === G.cas + 1 ? 'nx' : ''); });
@@ -152,133 +188,128 @@
     function nextQ() {
       var g = G; if (!g) return;
       if (g.di >= g.deck.length) { g.deck = shuffle(g.deck); g.di = 0; }
-      var src = g.deck[g.di++], idx = shuffle(src.o.map(function (_, i) { return i; }));
+      var src = g.deck[g.di++], idx = src.o.map(function (_, i) { return i; });
+      if (idx.length > 4) { var wr = shuffle(idx.filter(function (i) { return i !== src.a; })).slice(0, 3); idx = wr.concat([src.a]); }
+      idx = shuffle(idx);
       g.q = { q: src.q, m: src.m || '', e: src.e, o: idx.map(function (i) { return src.o[i]; }), a: idx.indexOf(src.a), done: false, raw: src };
-      g.qStart = g.time; g.qLeft = g.P.qt;
-      var L = 'ABCDEF';
+      g.NL = clamp(g.q.o.length, 2, 4); g.qLeft = g.P.qt; g.commit = false; g.res = null;
+      g.li = clamp(Math.round(g.rp + (g.NL - 1) / 2), 0, g.NL - 1); g.sel = -1;
+      g.gates = true; g.gz = DG0; g.gst = 'in';
+      var L = 'ABCD';
       $('pgPn').innerHTML = '<div class="pgTm"><i id="pgTi"></i></div>' + (g.q.m ? '<blockquote class="pgM">' + E(g.q.m) + '</blockquote>' : '') + '<div class="pgQt">' + E(g.q.q) + '</div><div class="pgOpts">' +
         g.q.o.map(function (t, i) { return '<button type="button" class="pgOpt" data-i="' + i + '"><b>' + L[i] + '</b><span>' + E(t) + '</span></button>'; }).join('') + '</div><div id="pgEx"></div>';
-      Array.prototype.forEach.call($('pgPn').querySelectorAll('.pgOpt'), function (b) { b.onclick = function () { answer(+b.dataset.i); }; });
+      Array.prototype.forEach.call($('pgPn').querySelectorAll('.pgOpt'), function (b) { b.onclick = function () { if (g.ph !== 'ask' || g.commit) return; g.li = +b.dataset.i; doCommit(); }; });
+      g.ph = 'ask'; selUpd(true);
     }
-    function answer(i) {
-      var g = G; if (!g || !g.q || g.q.done || g.ph !== 'ask') return;
-      var q = g.q; q.done = true;
+    function selUpd(force) {
+      var g = G; if (!g || !g.q) return; var cl = (g.ph === 'ask' || g.ph === 'dash') ? curLane() : -1; if (!force && cl === g.sel) return; g.sel = cl;
+      Array.prototype.forEach.call(document.querySelectorAll('#pgPn .pgOpt'), function (b, i) { b.classList.toggle('sel', i === cl); });
+      var go = $('pgGo'); if (go) { go.classList.toggle('off', g.ph !== 'ask' || g.commit); go.textContent = cl >= 0 ? 'Javob: ' + 'ABCD'[cl] + ' ›' : 'Javob ›'; go.style.background = cl >= 0 ? 'linear-gradient(135deg,' + LC[cl][0] + ',' + LC[cl][1] + ')' : ''; }
+    }
+    function evaluate() {
+      var g = G; if (!g || !g.q || g.q.done) return; var q = g.q; q.done = true;
+      var i = curLane(), ok = i === q.a, ev = g.ev[g.ei];
       var opts = $('pgPn').querySelectorAll('.pgOpt');
-      Array.prototype.forEach.call(opts, function (b, k) { b.disabled = true; if (k === q.a) b.classList.add('ok'); else if (k === i) b.classList.add('bad'); });
-      var ok = i === q.a, ob = g.ev[g.ei];
+      Array.prototype.forEach.call(opts, function (b, k) { b.disabled = true; b.classList.remove('sel'); if (k === q.a) b.classList.add('ok'); else if (k === i) b.classList.add('bad'); });
       var ex = $('pgEx'); if (ex) ex.innerHTML = (ok ? '' : '<div class="pgAns">To‘g‘ri javob: <b>' + E(q.o[q.a]) + '</b></div>') + (q.e ? '<div class="pgExp">' + E(q.e) + '</div>' : '');
+      g.res = { lane: i, ok: ok, t: 0 }; g.lp = { t: 0 };
       try { MS.sfx(ok ? 'ok' : 'bad'); } catch (e) {}
+      ev.st = 'done'; g.segDone++;
       if (ok) {
-        g.ok++; g.streak++; g.best = Math.max(g.best, g.streak); g.gap = Math.min(100, g.gap + 9 + Math.min(8, g.streak * 2));
-        try { MS.sfx('jump'); } catch (e) {} pop('+' + (9 + Math.min(8, g.streak * 2)), '#7CFFB0'); if (g.streak === 3 || g.streak === 6 || g.streak === 10) banner('Ajoyib! 🔥' + g.streak, 'Ketma-ket to‘g‘ri javoblar'); g.ph = 'leap'; g.lp = { t: 0, dur: 1.05, x0: g.X, d: (obGapPx(ob) + obW(ob) + rW() * 0.35 + W * 0.06) / W };
+        g.ok++; g.streak++; g.best = Math.max(g.best, g.streak); var gain = 9 + Math.min(8, g.streak * 2); g.gap = Math.min(100, g.gap + gain);
+        try { MS.sfx('jump'); } catch (e) {} pop('+' + gain, '#7CFFB0'); if (g.streak === 3 || g.streak === 6 || g.streak === 10) banner('Ajoyib! 🔥' + g.streak, 'Ketma-ket to‘g‘ri javoblar');
+        g.ph = 'pass'; g.surge = 1;
+        for (var k = 0; k < 16; k++) spawn({ x: xOf(laneLat(i, g.NL), DR), y: yOf(DR) - H * 0.18, vx: (Math.random() - 0.5) * 220, vy: -60 - Math.random() * 120, life: 0, max: 0.7 + Math.random() * 0.4, r: 2 + Math.random() * 2.5, col: k % 2 ? '#ffe08a' : '#7CFFB0', g: 1 });
       } else {
         g.wrong++; g.streak = 0; g.mist.push({ q: q.q, a: q.o[q.a], e: q.e });
-        try { MS.sfx('neigh'); } catch (e) {} g.ph = 'crash'; g.lp = { t: 0, dur: 0.55, x0: g.X, d: Math.max(0.01, obGapPx(ob) / W) };
+        try { MS.sfx('neigh'); MS.sfx('hit'); } catch (e) {} g.gap -= g.P.pen; g.surge = -1; pop('−' + Math.round(g.P.pen), '#ff6b6b'); g.shake = 0.35; g.flash = 0.35; g.ph = 'crash';
+        banner('Darvozaga urildingiz!', 'Bo‘rilar yaqinlashdi');
+        for (var k2 = 0; k2 < 14; k2++) spawn({ x: xOf(laneLat(i, g.NL), DR) + (Math.random() - 0.5) * 40, y: yOf(DR) - H * 0.12, vx: (Math.random() - 0.5) * 300, vy: -40 - Math.random() * 200, life: 0, max: 0.6 + Math.random() * 0.4, r: 2.5 + Math.random() * 3, col: k2 % 2 ? '#8b5a2b' : LC[Math.min(i, 3)][0], g: 1 });
       }
-      MG.info('🔥 ' + g.streak);
+      g.ei++; MG.info('🔥 ' + g.streak); selUpd(true);
     }
-    function timeout() {
-      var g = G; if (!g || !g.q || g.q.done) return;
-      var q = g.q; var opts = $('pgPn').querySelectorAll('.pgOpt');
-      Array.prototype.forEach.call(opts, function (b) { b.disabled = true; });
-      answer(-1); banner('Vaqt tugadi!');
-    }
-
-    /* ------------------------------------------------ geometry */
-    var OBV = [null, { s: 1, f: 0 }, { s: 0.82, f: 1 }, { s: 1.12, f: 0 }, { s: 0.94, f: 1 }];
-    function rW() { return H * 0.50; }
-    function rX() { return W * 0.33; }
-    function feetY() { return H * 0.87; }
-    function obH(ev) { return H * 0.15 * OBV[ev.kind].s; }
-    function obAsp(ev) { var im = IM && IM.log; return im ? im.width / im.height : 2.1; }
-    function obW(ev) { return obH(ev) * obAsp(ev) * 0.9; }
-    function obX(ev) { return rX() + (ev.x - G.X) * W; }
-    function obGapPx(ev) { return obX(ev) - obW(ev) / 2 - (rX() + rW() * 0.36); }
-    function casX(ev) { return rX() + (ev.x - G.X) * W; }
 
     /* ------------------------------------------------ update */
-    function spawn(p) { G.parts.push(p); }
+    function spawn(p) { if (G.parts.length < (G.lite ? 28 : 70)) G.parts.push(p); }
+    function pop(t, col) { var g = G; if (!g) return; g.parts.push({ x: xOf(g.rp, DR), y: yOf(DR) - rh() * 0.9, vx: 0, vy: -55, life: 0, max: 1.1, r: 0, txt: t, col: col, big: 1 }); }
+    function landFx() { var g = G; if (!g) return; try { MS.sfx('land'); } catch (e) {} for (var i = 0; i < 9; i++) spawn({ x: xOf(g.rp, DR) + (Math.random() - 0.5) * W * 0.12, y: yOf(DR), vx: (Math.random() - 0.5) * 120, vy: 30 + Math.random() * 60, life: 0, max: 0.5 + Math.random() * 0.3, r: 2.5 + Math.random() * 3.5, col: '#b89a72', g: 0 }); }
+    function nearCheck() {
+      var g = G; if (!g) return; var r = leftQs(), cs = r.cs;
+      if (!cs || g.nearAnn === cs.idx || r.left > 1) return;
+      if (r.left === 1) { g.nearAnn = cs.idx; banner((cs.idx + 1) + '-marra yaqin!', NAMES[cs.idx] + ' qal‘asiga bitta savol qoldi'); try { MS.sfx('horn'); } catch (e) {} }
+    }
+    function caught() {
+      var g = G; if (!g || g.ph === 'caught') return;
+      g.ph = 'caught'; g.gap = 0; g.endT = 0; g.flash = 0.6; g.shake = 0.5; g.gates = false; selUpd(true);
+      banner('Bo‘rilar yetib oldi!', ''); try { MS.sfx('growl'); setTimeout(function () { MS.sfx('neigh'); }, 250); } catch (e) {}
+      panelWait('🐺 Bo‘rilar sizni quvib yetdi…');
+    }
     function update(dt) {
-      var g = G, P = g.P; g.time += dt;
-      var ev = g.ev[g.ei], vmax = P.vmax;
-      g.rfr += dt * (g.ph === 'rest' || g.ph === 'win' ? 4 : (6 + 9 * clamp(g.v / vmax, 0, 1.2))); g.wfr += dt * (10 + 5 * (1 - g.gap / 100));
+      var g = G, P = g.P; g.time += dt; var ph = g.ph;
       if (g.shake > 0) g.shake -= dt; if (g.flash > 0) g.flash -= dt;
-      var ph = g.ph;
-      // v200: ovoz — tuyoq tovushi tezlikka mos, bo'rilar yaqinlashsa irillaydi
-      if ((ph === 'run' || ph === 'ask' || ph === 'cbrake' || ph === 'stumble') && g.v > 0.07) { g.hoofT -= dt; if (g.hoofT <= 0) { try { MS.sfx('hoof' + (g.hoofN++ % 3)); } catch (e) {} g.hoofT = clamp(0.34 - 0.21 * (g.v / vmax), 0.1, 0.34); } }
+      g.surge *= Math.exp(-dt * 1.6);
+      g.fpsT += dt; g.fpsN++; if (g.fpsT > 2) { g.lite = g.fpsN / g.fpsT < 38; g.fpsT = 0; g.fpsN = 0; }
+      // tezlik maqsadi
+      var tv = 2.2;
+      if (ph === 'ask') tv = 0.7; else if (ph === 'dash') tv = 3.6; else if (ph === 'pass') tv = 3.0; else if (ph === 'crash') tv = 0.9; else if (ph === 'rest' || ph === 'win') tv = 0; else if (ph === 'caught') tv = 0.2; else if (ph === 'carr') tv = g.cK > 0.93 ? 0 : (g.cK > 0.8 ? 0.6 : 2.4);
+      g.sv += (tv - g.sv) * Math.min(1, dt * (ph === 'dash' ? 5 : 2.6)); g.Z += g.sv * dt;
+      var vr = clamp(g.sv / 3, 0, 1.2);
+      g.rfr += dt * (ph === 'rest' || ph === 'win' ? 2 : (4 + 10 * vr)); g.wfr += dt * (9 + 5 * (1 - g.gap / 100));
+      // yo'lak bo'yicha siljish
+      var n = g.gates && (ph === 'ask' || ph === 'dash') ? g.NL : 4, tl = laneLat(clamp(g.li, 0, n - 1), n);
+      g.rp += (tl - g.rp) * Math.min(1, dt * 9); g.cam += (g.rp * 0.4 - g.cam) * Math.min(1, dt * 4);
+      // ovoz
+      if ((ph === 'run' || ph === 'ask' || ph === 'dash' || ph === 'pass' || ph === 'carr') && g.sv > 0.3) { g.hoofT -= dt; if (g.hoofT <= 0) { try { MS.sfx('hoof' + (g.hoofN++ % 3)); } catch (e) {} g.hoofT = clamp(0.36 - 0.2 * vr, 0.12, 0.36); } }
       if (g.gap < 32 && ph !== 'caught' && ph !== 'win' && ph !== 'rest') { g.growlT -= dt; if (g.growlT <= 0) { try { MS.sfx('growl'); } catch (e) {} g.growlT = 2.2 + Math.random() * 1.6; } }
+      // qal'a kattalashishi
+      var r = leftQs(), segN = P.seg, kT = 0.28 + 0.34 * clamp(g.segDone / segN, 0, 1); if (ph === 'carr' || ph === 'rest' || ph === 'win') kT = 1.0;
+      g.cpk += (kT - g.cpk) * Math.min(1, dt * (ph === 'carr' ? 1.1 : 1.6)); g.cK = g.cpk;
       if (ph === 'run') {
-        g.v += (vmax - g.v) * Math.min(1, dt * 2.4); g.X += g.v * dt; 
-        if (ev && ev.t === 'ob' && ev.st === 'wait' && obGapPx(ev) <= W * 0.42) { ev.st = 'ask'; g.ph = 'ask'; nextQ(); }
-        else if (ev && ev.t === 'cas' && ev.st === 'wait' && casX(ev) - rX() <= W * 0.46) { ev.st = 'brake'; g.ph = 'cbrake'; }
+        g.rt += dt; var nx = g.ev[g.ei];
+        if (nx && nx.t === 'q' && g.rt > 0.9) { nextQ(); }
+        else if (nx && nx.t === 'cas') { g.ph = 'carr'; g.rt = 0; }
       } else if (ph === 'ask') {
-        g.v *= Math.exp(-3.4 * dt); g.X += g.v * dt;
-        g.qLeft -= dt; g.gap -= P.drain * dt;
-        var ti = $('pgTi'); if (ti) { var f = clamp(g.qLeft / P.qt, 0, 1); ti.style.width = (f * 100) + '%'; ti.style.background = f > 0.5 ? '#4ade80' : f > 0.25 ? '#fbbf24' : '#ef4444'; }
-        if (g.qLeft <= 0) timeout();
-      } else if (ph === 'leap') {
-        var L = g.lp; L.t += dt / L.dur; var t = clamp(L.t, 0, 1);
-        g.X = L.x0 + L.d * ease(t); g.v = vmax * 0.6;
-        if (t >= 1) { g.ph = 'run'; ev.st = 'done'; g.ei++; panelHold(); landFx(); nearCheck(); }
+        if (g.gst === 'in') { g.gz -= g.sv * dt * 1.6 + 0.3 * dt; if (g.gz <= DW) { g.gz = DW; g.gst = 'wait'; } }
+        else { g.gz = DW + Math.sin(g.time * 2.2) * 0.015; g.qLeft -= dt; g.gap -= P.drain * dt;
+          var ti = $('pgTi'); if (ti) { var f = clamp(g.qLeft / P.qt, 0, 1); ti.style.width = (f * 100) + '%'; ti.style.background = f > 0.5 ? '#4ade80' : f > 0.25 ? '#fbbf24' : '#ef4444'; }
+          if (g.qLeft <= 0) { banner('Vaqt tugadi!'); doCommit(); } }
+        selUpd(false);
+      } else if (ph === 'dash') {
+        g.gz -= Math.max(1.3, g.sv * 0.55) * dt; selUpd(false);
+        if (g.gz <= DR) { g.gz = DR; evaluate(); }
+      } else if (ph === 'pass') {
+        g.lp.t += dt; g.gz -= g.sv * dt;
+        if (g.lp.t >= 0.85) { g.ph = 'run'; g.rt = 0; g.gates = false; g.li = clamp(Math.round(g.rp + 1.5), 0, 3); landFx(); g.shake = 0.1; selUpd(true); nearCheck(); }
       } else if (ph === 'crash') {
-        var C = g.lp; C.t += dt / C.dur; var tc = clamp(C.t, 0, 1);
-        g.X = C.x0 + C.d * (tc * tc); g.v = 0.5;
-        if (tc >= 1) {
-          ev.st = 'done'; ev.hit = true; ev.fl = { t: 0, vx: 520, vy: -430, rot: 0 };
-          g.gap -= P.pen; try { MS.sfx('hit'); } catch (e) {} pop('−' + Math.round(P.pen), '#ff6b6b'); g.shake = 0.35; g.flash = 0.35; g.ph = 'stumble'; g.lp = { t: 0 }; g.ei++;
-          banner('To‘siqqa urildi!', 'Bo‘rilar yaqinlashdi');
-          for (var i = 0; i < 12; i++) spawn({ x: rX() + rW() * 0.32, y: feetY() - H * 0.05, vx: 60 + Math.random() * 160, vy: -Math.random() * 190, life: 0, max: 0.5 + Math.random() * 0.3, r: 2 + Math.random() * 3, col: '#c8a778' });
-          if (g.gap <= 0) caught();
-        }
-      } else if (ph === 'stumble') {
-        g.lp.t += dt; g.tilt = Math.sin(clamp(g.lp.t / 0.8, 0, 1) * Math.PI) * -0.2; g.v = 0.14 + g.lp.t * 0.25; g.X += g.v * dt * 0.8;
-        if (g.lp.t >= 0.8) { g.tilt = 0; g.ph = 'run'; g.v = 0.2; panelHold(); nearCheck(); }
-      } else if (ph === 'cbrake') {
-        g.v *= Math.exp(-3.2 * dt); g.X += g.v * dt;
-        if (g.v < 0.025) { g.v = 0; var c = ev; c.st = 'rest'; g.cas = c.idx; g.rt = 0; g.ph = c.idx === 5 ? 'win' : 'rest'; hudUpd();
+        g.lp.t += dt; g.gz -= g.sv * dt;
+        if (g.lp.t >= 1.0) { g.ph = 'run'; g.rt = -0.5; g.gates = false; g.li = clamp(Math.round(g.rp + 1.5), 0, 3); nearCheck(); selUpd(true); if (g.gap <= 0) caught(); }
+      } else if (ph === 'carr') {
+        g.rt += dt;
+        if (g.cK > 0.96 && g.sv < 0.12) { var c = g.ev[g.ei]; c.st = 'rest'; g.cas = c.idx; g.rt = 0; g.segDone = 0; g.ph = c.idx === 5 ? 'win' : 'rest'; hudUpd();
           if (c.idx === 5) { banner('6-marra: A+ qal‘asi!', 'Siz bo‘rilardan qutuldingiz'); g.flash = 0; try { MS.sfx('horn'); } catch (e) {} }
-          else { banner((c.idx + 1) + '-marra: ' + NAMES[c.idx] + ' qal‘asi', 'Dam olasiz, suv ichasiz 💧'); try { MS.sfx('horn'); setTimeout(function () { MS.sfx('water'); }, 700); } catch (e) {} } panelWait(c.idx === 5 ? '🏆 Marra! Tabriklaymiz!' : '💧 ' + NAMES[c.idx] + ' qal‘asida dam olyapsiz…'); }
+          else { banner((c.idx + 1) + '-marra: ' + NAMES[c.idx] + ' qal‘asi', 'Dam olasiz, suv ichasiz 💧'); try { MS.sfx('horn'); setTimeout(function () { MS.sfx('water'); }, 700); } catch (e) {} }
+          panelWait(c.idx === 5 ? '🏆 Marra! Tabriklaymiz!' : '💧 ' + NAMES[c.idx] + ' qal‘asida dam olyapsiz…'); }
       } else if (ph === 'rest') {
         g.rt += dt; g.gap = Math.min(100, g.gap + dt * 60);
-        if (Math.random() < dt * 7) spawn({ x: rX() + (Math.random() - 0.3) * rW() * 0.6, y: feetY() - H * 0.28, vx: (Math.random() - 0.5) * 20, vy: -30 - Math.random() * 30, life: 0, max: 1.2, r: 0, txt: '💧' });
-        if (g.rt > 2.7) { g.ei++; g.ph = 'run'; g.v = 0.12; panelWait('🏇 Yo‘l davom etadi… to‘siq oldinda!'); }
+        if (Math.random() < dt * 7) spawn({ x: xOf(g.rp, DR) + (Math.random() - 0.5) * W * 0.2, y: yOf(DR) - rh() * 0.7, vx: (Math.random() - 0.5) * 20, vy: -30 - Math.random() * 30, life: 0, max: 1.2, r: 0, txt: '💧' });
+        if (g.rt > 2.7) { g.ei++; g.ph = 'run'; g.rt = 0; g.cpk = 0.28; panelWait('🏇 Yo‘l davom etadi… oldinda darvozalar!'); }
       } else if (ph === 'win') {
         g.rt += dt;
         if (Math.random() < dt * 22) spawn({ x: Math.random() * W, y: H * 0.1 + Math.random() * H * 0.4, vx: (Math.random() - 0.5) * 40, vy: 20 + Math.random() * 40, life: 0, max: 1.6, r: 0, txt: ['✨', '⭐', '🎉'][Math.floor(Math.random() * 3)] });
         if (g.rt > 3.0 && !g.over) { g.over = true; finish(true); }
       } else if (ph === 'caught') {
-        g.endT += dt; if (g.endT > 2.0 && !g.over) { g.over = true; finish(false); }
+        g.endT += dt; if (g.endT > 2.2 && !g.over) { g.over = true; finish(false); }
       }
-      if ((ph === 'run' || ph === 'ask' || ph === 'stumble') && g.gap <= 0 && !g.over) caught();
+      if ((ph === 'run' || ph === 'ask' || ph === 'dash') && g.gap <= 0 && !g.over) caught();
       // chang
-      var moving = g.v > 0.06 && ph !== 'caught';
-      g.dustT -= dt; if (moving && g.dustT <= 0) { g.dustT = 0.06; spawn({ x: rX() - rW() * 0.1, y: feetY() - 2, vx: -60 - g.v * 200, vy: -10 - Math.random() * 30, life: 0, max: 0.45, r: 2 + Math.random() * 3, col: '#a58c6a' }); }
-      for (var pi = g.parts.length - 1; pi >= 0; pi--) { var p = g.parts[pi]; p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (!p.txt) p.vy += 220 * dt; if (p.life > p.max) g.parts.splice(pi, 1); }
-      // uloqtirilgan to'siq
-      g.ev.forEach(function (e) { if (e.fl) { e.fl.t += dt; e.fl.vy += 900 * dt; e.fl.rot += dt * 9; if (e.fl.t > 1.2) e.fl.gone = true; } });
+      g.dustT -= dt; if (g.sv > 0.5 && ph !== 'caught' && g.dustT <= 0) { g.dustT = g.lite ? 0.1 : 0.05; var rx = xOf(g.rp, DR), ry = yOf(DR); spawn({ x: rx + (Math.random() - 0.5) * rh() * 0.28, y: ry - 2, vx: (Math.random() - 0.5) * 90, vy: 25 + g.sv * 22 + Math.random() * 30, life: 0, max: 0.45 + Math.random() * 0.25, r: 2 + Math.random() * 3.5, col: Math.random() < 0.5 ? '#b59a74' : '#8d7656', g: 0 }); }
+      for (var pi = g.parts.length - 1; pi >= 0; pi--) { var p = g.parts[pi]; p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (!p.txt && p.g) p.vy += 320 * dt; if (p.life > p.max) g.parts.splice(pi, 1); }
       hudUpd();
-    }
-    function pop(t, col) { var g = G; if (!g) return; g.parts.push({ x: rX() + rW() * 0.1, y: feetY() - H * 0.36, vx: 0, vy: -55, life: 0, max: 1.1, r: 0, txt: t, col: col, big: 1 }); }
-    function landFx() {
-      var g = G; if (!g) return; try { MS.sfx('land'); } catch (e) {}
-      for (var i = 0; i < 9; i++) spawn({ x: rX() - rW() * 0.05 + Math.random() * rW() * 0.2, y: feetY() - 2, vx: -50 - Math.random() * 120, vy: -20 - Math.random() * 40, life: 0, max: 0.5 + Math.random() * 0.3, r: 2.5 + Math.random() * 3.5, col: '#b89a72' });
-    }
-    function nearCheck() {   // qal'aga yaqin qolganini sezdirish
-      var g = G; if (!g) return; var left = 0, cs = null;
-      for (var q = g.ei; q < g.ev.length; q++) { var e = g.ev[q]; if (e.t === 'cas') { cs = e; break; } if (e.t === 'ob' && e.st !== 'done') left++; }
-      if (!cs || g.nearAnn === cs.idx || left > 1) return;
-      if (left === 1) { g.nearAnn = cs.idx; banner((cs.idx + 1) + '-marra yaqin!', NAMES[cs.idx] + ' qal‘asiga bitta savol qoldi'); try { MS.sfx('horn'); } catch (e) {} }
-    }
-    function panelHold() { /* javobdan keyin oldingi savol va izoh panelda qoladi, keyingi to'siqda almashadi */ }
-    function caught() {
-      var g = G; if (!g || g.ph === 'caught') return;
-      g.ph = 'caught'; g.gap = 0; g.endT = 0; g.v = 0; g.flash = 0.6; g.shake = 0.5;
-      banner('Bo‘rilar yetib oldi!', ''); try { MS.sfx('growl'); setTimeout(function () { MS.sfx('neigh'); }, 250); } catch (e) {}
-      panelWait('🐺 Bo‘rilar sizni quvib yetdi…');
     }
 
     /* ------------------------------------------------ chizish */
     function px(n) { return Math.round(n); }
+    function frac(v) { return v - Math.floor(v); }
     function tileX(im, scroll, y, h, alpha, mirror) {
       if (!im) return; var w = im.width * h / im.height; if (w < 10) return;
       var off = ((scroll % (2 * w)) + 2 * w) % (2 * w), x = -off, k = 0;
@@ -290,57 +321,119 @@
       }
       cx.globalAlpha = 1;
     }
-    function frac(v) { return v - Math.floor(v); }
+    function quad(l0, s0, l1, s1, y0, y1) { var c = G.cam, u = UW(), h = W / 2; cx.moveTo(h + (l0 - c) * u * s0, y0); cx.lineTo(h + (l1 - c) * u * s0, y0); cx.lineTo(h + (l1 - c) * u * s1, y1); cx.lineTo(h + (l0 - c) * u * s1, y1); cx.closePath(); }
+    function drawRoad(g) {
+      var hy = HY(), fy0 = FY0();
+      var gg = cx.createLinearGradient(0, hy, 0, H); gg.addColorStop(0, '#6a5898'); gg.addColorStop(0.22, '#5c6a3d'); gg.addColorStop(1, '#34431f'); cx.fillStyle = gg; cx.fillRect(0, hy - 1, W, H - hy + 2);
+      var sF = sOf(DMAX), sB = sOf(90); cx.fillStyle = '#9d7c56'; cx.beginPath(); quad(-2.1, sB, 2.1, 1, hy + (fy0 - hy) * sB, fy0); cx.fill();
+      var off = g.Z % (2 * BW), n = Math.ceil(DMAX / BW) + 2, k, d0, d1, s0, s1, y0, y1;
+      cx.fillStyle = '#8f7049'; cx.beginPath();
+      for (k = 0; k < n; k++) { if (k % 2) continue; d0 = k * BW - off; d1 = d0 + BW; if (d1 <= 0 || d0 > DMAX) continue; d0 = Math.max(0, d0); s0 = sOf(d0); s1 = sOf(d1); y0 = hy + (fy0 - hy) * s0; y1 = hy + (fy0 - hy) * s1; quad(-2.1, s1, 2.1, s0, y1, y0); }
+      cx.fill();
+      // yo'lak chiziqlari (qirqma)
+      cx.fillStyle = 'rgba(255,240,200,.32)'; cx.beginPath();
+      for (k = 0; k < n; k++) { if (k % 2) continue; d0 = k * BW - off; d1 = d0 + BW * 0.7; if (d1 <= 0 || d0 > DMAX) continue; d0 = Math.max(0, d0); s0 = sOf(d0); s1 = sOf(d1); y0 = hy + (fy0 - hy) * s0; y1 = hy + (fy0 - hy) * s1;
+        for (var ln = -1; ln <= 1; ln++) quad(ln - 0.022, s1, ln + 0.022, s0, y1, y0); }
+      cx.fill();
+      // yo'l chetlari
+      cx.fillStyle = 'rgba(70,45,25,.55)'; cx.beginPath(); quad(-2.16, sF, -2.06, 1, hy + (fy0 - hy) * sF, fy0); quad(2.06, sF, 2.16, 1, hy + (fy0 - hy) * sF, fy0); cx.fill();
+      // tuman — ufqda xira
+      var fg = cx.createLinearGradient(0, hy, 0, hy + H * 0.26); fg.addColorStop(0, 'rgba(120,95,175,.8)'); fg.addColorStop(1, 'rgba(120,95,175,0)'); cx.fillStyle = fg; cx.fillRect(0, hy - 1, W, H * 0.26 + 1);
+    }
+    function drawLaneGlow(g) {
+      if (!g.gates || g.res || (g.ph !== 'ask' && g.ph !== 'dash')) return; var cl = curLane(), n = g.NL, lat = g.rp, d = Math.max(g.gz, DR), s0 = sOf(d), y0 = yOf(d);
+      var gr = cx.createLinearGradient(0, y0, 0, H); gr.addColorStop(0, LC[cl][0]); gr.addColorStop(1, LC[cl][1]);
+      cx.globalAlpha = 0.2 + 0.07 * Math.sin(g.time * 5); cx.fillStyle = gr; cx.beginPath(); quad(lat - 0.5, s0, lat + 0.5, 1, y0, H); cx.fill(); cx.globalAlpha = 1;
+    }
+    function drawCastle(g) {
+      var c = null, q; for (q = g.ei; q < g.ev.length; q++) if (g.ev[q].t === 'cas') { c = g.ev[q]; break; } if (!c) return;
+      var im = IM && IM['q' + c.idx]; if (!im) return; var k = g.cK, tt = clamp((k - 0.28) / 0.72, 0, 1);
+      var by = lerp(HY() + H * 0.012, H * 0.70, Math.pow(tt, 1.6)), h = H * CASH[c.idx] * 0.85 * k, w = im.width * h / im.height, sx = W / 2 - g.cam * UW() * 0.18 * (1 - tt * 0.6);
+      var al = lerp(0.72, 1, tt);
+      if (c.idx === 5) { var pul = 0.5 + 0.5 * Math.sin(g.time * 3); var rg = cx.createRadialGradient(sx, by - h * 0.55, 8, sx, by - h * 0.55, h * 0.95 + 16); rg.addColorStop(0, 'rgba(255,214,90,' + (0.26 + 0.14 * pul) * al + ')'); rg.addColorStop(1, 'rgba(255,214,90,0)'); cx.fillStyle = rg; cx.fillRect(sx - h * 1.2, by - h * 1.6, h * 2.4, h * 2.2); }
+      cx.fillStyle = 'rgba(0,0,0,' + 0.3 * al + ')'; cx.beginPath(); cx.ellipse(sx, by + 2, w * 0.5, Math.max(2, h * 0.05), 0, 0, 7); cx.fill();
+      cx.globalAlpha = al; cx.drawImage(im, sx - w / 2, by - h + h * 0.04, w, h); cx.globalAlpha = 1;
+      if (tt > 0.5) {
+        cx.globalAlpha = clamp((tt - 0.5) / 0.3, 0, 1);
+        cx.font = '800 ' + px(H * 0.046) + 'px Georgia,serif'; cx.textAlign = 'center'; var lb = (c.idx + 1) + '-marra · ' + NAMES[c.idx], tw = cx.measureText(lb).width + H * 0.06, ty = by - h - H * 0.075; if (ty < H * 0.1) ty = H * 0.1;
+        cx.fillStyle = 'rgba(8,16,50,.78)'; cx.strokeStyle = '#d9a93a'; cx.lineWidth = 1.5; cx.beginPath(); if (cx.roundRect) cx.roundRect(sx - tw / 2, ty, tw, H * 0.065, H * 0.02); else cx.rect(sx - tw / 2, ty, tw, H * 0.065); cx.fill(); cx.stroke();
+        cx.fillStyle = '#ffe08a'; cx.fillText(lb, sx, ty + H * 0.048); cx.globalAlpha = 1;
+      }
+    }
+    function drawScenery(g) {
+      var im = IM && IM.sc; if (!im) return; var arr = [], i, o, d, lim = g.lite ? 12 : g.sc.length;
+      for (i = 0; i < lim; i++) { o = g.sc[i]; d = ((o.z - g.Z) % LOOP + LOOP) % LOOP; if (d < 0.04) continue; arr.push([d, o]); }
+      arr.sort(function (a, b) { return b[0] - a[0]; });
+      for (i = 0; i < arr.length; i++) {
+        d = arr[i][0]; o = arr[i][1]; var s = sOf(d), a = SCI[o.kind], hh = H * a[4] * s * 1.15 * (o.kind.indexOf('tree') === 0 ? 1 : 1), ww = hh * a[2] / a[3], x = xOf(o.side * o.lat, d), y = yOf(d);
+        if (x < -ww || x > W + ww) continue;
+        cx.globalAlpha = clamp(1.25 - d / 11, 0.25, 1); cx.drawImage(im, a[0], a[1], a[2], a[3], x - ww / 2, y - hh, ww, hh);
+      }
+      cx.globalAlpha = 1;
+    }
+    function drawGates(g, front) {
+      if (!g.gates) return; var n = g.NL, i, lat, d = g.gz, s, xc, yb, gw, gh, a = 1, pw, bh, by, col;
+      if (front ? d > DR : d <= DR) return; if (d < -0.2) return;
+      s = sOf(d); yb = yOf(d); gw = UW() * 0.9 * s; gh = UW() * 3.1 * s;
+      if (d < DR) a = clamp(1 - (DR - d) / 0.45, 0, 1); if (a <= 0.02) return;
+      for (i = 0; i < n; i++) {
+        var broken = g.res && !g.res.ok && g.res.lane === i; if (broken) continue;
+        lat = laneLat(i, n); xc = xOf(lat, d); col = LC[i]; var win = g.res && g.res.ok && i === g.res.lane;
+        cx.save(); cx.globalAlpha = a;
+        cx.fillStyle = col[0]; cx.globalAlpha = a * 0.22; cx.beginPath(); cx.ellipse(xc, yb, gw * 0.6, gw * 0.13, 0, 0, 7); cx.fill(); cx.globalAlpha = a;
+        pw = Math.max(2, gw * 0.07); cx.fillStyle = '#6b4423'; cx.fillRect(xc - gw / 2 - pw / 2, yb - gh, pw, gh); cx.fillRect(xc + gw / 2 - pw / 2, yb - gh, pw, gh);
+        bh = gh * 0.30; by = yb - gh; var gr = cx.createLinearGradient(0, by, 0, by + bh); gr.addColorStop(0, col[0]); gr.addColorStop(1, col[1]);
+        cx.fillStyle = gr; cx.strokeStyle = win ? '#fff6b0' : '#e8c15a'; cx.lineWidth = Math.max(1, gw * (win ? 0.05 : 0.028)); cx.beginPath(); if (cx.roundRect) cx.roundRect(xc - gw / 2, by, gw, bh, bh * 0.22); else cx.rect(xc - gw / 2, by, gw, bh); cx.fill(); cx.stroke();
+        cx.font = '800 ' + Math.max(8, px(bh * 0.74)) + 'px Georgia,serif'; cx.textAlign = 'center'; cx.lineWidth = Math.max(1.5, bh * 0.1); cx.strokeStyle = 'rgba(0,0,0,.55)'; cx.strokeText('ABCD'[i], xc, by + bh * 0.76); cx.fillStyle = '#fff'; cx.fillText('ABCD'[i], xc, by + bh * 0.76);
+        if (win) { cx.globalAlpha = a * (0.35 + 0.25 * Math.sin(g.time * 14)); cx.fillStyle = '#ffe9a0'; cx.fillRect(xc - gw / 2, by - 2, gw, gh + 2); }
+        cx.restore();
+      }
+    }
+    function drawRider(g) {
+      var ph = g.ph, key = 'ot3', jy = 0, rot = 0, al = 1, sy = 1, x = xOf(g.rp, DR), fy = yOf(DR), hh = rh(), spd = clamp(g.sv / 3, 0, 1), phase = g.rfr * Math.PI / 2;
+      var lean = clamp((laneLat(clamp(g.li, 0, (g.gates && (ph === 'ask' || ph === 'dash') ? g.NL : 4) - 1), g.gates && (ph === 'ask' || ph === 'dash') ? g.NL : 4) - g.rp) * 0.1, -0.16, 0.16);
+      if (ph !== 'rest' && ph !== 'win' && ph !== 'caught') { var amp = 0.35 + 0.65 * spd; key = Math.sin(phase) > 0 ? 'ot3' : 'ot4'; jy = Math.abs(Math.sin(phase)) * H * 0.016 * amp; sy = 1 + 0.02 * Math.sin(2 * phase) * amp; rot = lean; }
+      if (ph === 'pass') { key = 'ot1'; var t = clamp(g.lp.t / 0.8, 0, 1); jy = Math.sin(Math.PI * t) * H * 0.13; rot = lean; }
+      if (ph === 'crash') { key = 'ot2'; var tc = clamp(g.lp.t / 0.9, 0, 1); jy = Math.sin(Math.PI * Math.min(1, tc * 1.3)) * H * 0.04; rot = lean + Math.sin(Math.PI * tc) * 0.08; }
+      if (ph === 'rest' || ph === 'win') { key = Math.sin(g.time * 3) > 0 ? 'ot3' : 'ot4'; jy = Math.abs(Math.sin(g.time * 2)) * H * 0.006; }
+      if (ph === 'caught') { key = 'ot2'; var tw = clamp(g.endT / 1.2, 0, 1); al = 1 - tw * 0.4; jy = -tw * H * 0.02; }
+      var im = IM && IM[key]; if (!im) return; var iw = hh * im.width / im.height;
+      cx.save(); cx.globalAlpha = 0.38; cx.fillStyle = '#000'; cx.beginPath(); cx.ellipse(x, fy + 1, iw * 0.3 * (1 - jy / (H * 0.5)), hh * 0.05, 0, 0, 7); cx.fill();
+      cx.globalAlpha = al; cx.translate(x, fy - jy); cx.rotate(rot); cx.scale(1, sy); cx.drawImage(im, -iw / 2, -hh * 0.98, iw, hh); cx.restore();
+    }
+    function drawWolves(g) {
+      var i1 = IM && IM.w1, i2 = IM && IM.w2; if (!i1 || !i2) return;
+      var p = 1 - clamp(g.gap, 0, 100) / 100, ct = g.ph === 'caught' ? clamp(g.endT / 0.9, 0, 1) : 0;
+      var dw = lerp(-0.42, DR - 0.04, Math.pow(p, 0.85)), s = sOf(dw), fy = yOf(dw), ww = H * 0.25 * s;
+      var cfg = [[-1.3, 0], [1.35, 1], [0.05, 2]];
+      for (var ci = 0; ci < (g.gap < 45 || ct ? 3 : 2); ci++) {
+        var c = cfg[ci], im = (Math.floor(g.wfr * 0.5 + c[1]) % 2) ? i2 : i1, w = ww * (ci === 2 ? 0.86 : 1), h = w * im.height / im.width, lat = c[0] * (1 - 0.3 * p) * (1 - ct * 0.5);
+        var x = xOf(lat, dw), y = fy - Math.abs(Math.sin(g.wfr * 0.9 + ci * 1.7)) * H * 0.03 - ct * Math.sin(ct * Math.PI) * H * 0.12;
+        cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(x, fy + 2, w * 0.36, h * 0.06, 0, 0, 7); cx.fill();
+        cx.save(); cx.translate(x, y); if (c[0] > 0) cx.scale(-1, 1); cx.drawImage(im, -w / 2, -h, w, h); cx.restore();
+      }
+      if (g.ph === 'caught') { var wo = IM.wo; if (wo) { var hh = H * lerp(0.25, 1.15, ct * ct), wd = hh * wo.width / wo.height; cx.globalAlpha = clamp(ct * 1.6, 0, 1); cx.drawImage(wo, W / 2 - wd / 2, H * 1.02 - hh, wd, hh); cx.globalAlpha = 1; } }
+    }
     function draw() {
       var g = G; if (!g || !cx || W < 50) return;
-      var ph = g.ph, XW = g.X * W, fy = feetY(), rx = rX(), rw = rW();
+      var ph = g.ph, hy = HY();
       cx.save();
       if (g.shake > 0) cx.translate((Math.random() - 0.5) * 7 * g.shake * 3, (Math.random() - 0.5) * 5 * g.shake * 3);
       // osmon
-      if (IM && IM.sky) { var sc = Math.max(W / IM.sky.width, H / IM.sky.height) * 1.06; cx.drawImage(IM.sky, (W - IM.sky.width * sc) / 2 - Math.sin(g.time * 0.04) * 6, -IM.sky.height * sc * 0.05, IM.sky.width * sc, IM.sky.height * sc); }
+      if (IM && IM.sky) { var sc = Math.max(W / IM.sky.width, hy * 1.3 / IM.sky.height) * 1.14; cx.drawImage(IM.sky, (W - IM.sky.width * sc) / 2 - Math.sin(g.time * 0.05) * (IM.sky.width * sc - W) * 0.4 - g.cam * 12, -IM.sky.height * sc * 0.06, IM.sky.width * sc, IM.sky.height * sc); }
       else { var sg = cx.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, '#1a1060'); sg.addColorStop(1, '#6a3ab0'); cx.fillStyle = sg; cx.fillRect(-10, -10, W + 20, H + 20); }
-      // uzoq tog'lar (sekin parallaks)
-      var mh = H * 0.36; tileX(IM && IM.mount, XW * 0.03, H * 0.80 - mh, mh, 1, true);
-      var mg = cx.createLinearGradient(0, H * 0.50, 0, H * 0.80); mg.addColorStop(0, 'rgba(90,50,170,0)'); mg.addColorStop(1, 'rgba(110,60,190,.42)'); cx.fillStyle = mg; cx.fillRect(0, H * 0.50, W, H * 0.30);
-      // zamin (daraxt, tosh, yo'l) — otliq bilan bir xil tezlikda
-      var gh = H * 0.46, gy = fy - gh * 0.80;
-      cx.fillStyle = '#4a3626'; cx.fillRect(0, gy + gh * 0.55, W, H);
-      tileX(IM && IM.ground, XW * 0.95, gy, gh, 1, true);
-      var dg = cx.createLinearGradient(0, gy + gh * 0.95, 0, H); dg.addColorStop(0, 'rgba(78,64,52,1)'); dg.addColorStop(1, '#2a1f18'); cx.fillStyle = dg; cx.fillRect(0, gy + gh * 0.96, W, H);
-      // qal'alar: uzoqda kichik va xira, yaqinlashgan sari kattalashadi va ravshanlashadi
-      g.ev.forEach(function (e) {
-        if (e.t !== 'cas') return; var d = e.x - g.X, im = IM && IM['q' + e.idx]; if (!im) return;
-        var sx, by, k, al = 1;
-        if (d <= 0.48) { sx = casX(e); k = 1; by = fy - H * 0.012; }
-        else {
-          var seg = Math.max(1, e.x - e.x0 - 0.48), t = clamp(1 - (d - 0.48) / seg, 0, 1); if (d - 0.48 > seg + 0.6) return;
-          k = lerp(0.34, 1, Math.pow(t, 1.25)); sx = rx + 0.48 * W; by = lerp(H * 0.745, fy - H * 0.012, Math.pow(t, 1.1)); al = lerp(0.72, 1, t);
-        }
-        if (sx < -W * 0.7 || sx > W * 1.7) return;
-        var h = H * CASH[e.idx] * k, w = im.width * h / im.height;
-        if (e.idx === 5) { var pul = 0.5 + 0.5 * Math.sin(g.time * 3); var rg = cx.createRadialGradient(sx, by - h * 0.55, 10, sx, by - h * 0.55, h * 0.95 + 20); rg.addColorStop(0, 'rgba(255,214,90,' + (0.26 + 0.14 * pul) * al + ')'); rg.addColorStop(1, 'rgba(255,214,90,0)'); cx.fillStyle = rg; cx.fillRect(sx - h * 1.2, by - h * 1.6, h * 2.4, h * 2.2); }
-        cx.fillStyle = 'rgba(0,0,0,' + 0.3 * al + ')'; cx.beginPath(); cx.ellipse(sx, by + 2, w * 0.5, Math.max(2, h * 0.05), 0, 0, 7); cx.fill();
-        cx.globalAlpha = al; cx.drawImage(im, sx - w / 2, by - h + h * 0.04, w, h); cx.globalAlpha = 1;
-        if (k > 0.55) {   // qal'a nomi — yaqinlashganda ko'rinadi
-          cx.globalAlpha = clamp((k - 0.55) / 0.3, 0, 1);
-          cx.font = '800 ' + px(H * 0.05) + 'px Georgia,serif'; cx.textAlign = 'center'; var lb = (e.idx + 1) + '-marra · ' + NAMES[e.idx], tw = cx.measureText(lb).width + H * 0.06, ty = by + H * 0.016;
-          cx.fillStyle = 'rgba(8,16,50,.78)'; cx.strokeStyle = '#d9a93a'; cx.lineWidth = 1.5; cx.beginPath(); if (cx.roundRect) cx.roundRect(sx - tw / 2, ty, tw, H * 0.07, H * 0.02); else cx.rect(sx - tw / 2, ty, tw, H * 0.07); cx.fill(); cx.stroke();
-          cx.fillStyle = '#ffe08a'; cx.fillText(lb, sx, ty + H * 0.052); cx.globalAlpha = 1;
-        }
-      });
-      // to'siqlar
-      g.ev.forEach(function (e) {
-        if (e.t !== 'ob') return; var sx = obX(e); if (sx < -W * 0.5 || sx > W * 1.4 || (e.fl && e.fl.gone)) return;
-        var im = IM && IM.log; if (!im) return; var h = obH(e), w = h * im.width / im.height, flip = OBV[e.kind].f;
-        cx.save();
-        if (e.fl) { cx.globalAlpha = clamp(1 - e.fl.t / 1.1, 0, 1); cx.translate(sx + e.fl.vx * e.fl.t, fy - h / 2 + e.fl.vy * e.fl.t); cx.rotate(e.fl.rot); if (flip) cx.scale(-1, 1); cx.drawImage(im, -w / 2, -h / 2, w, h); }
-        else { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(sx, fy + 1, w * 0.44, h * 0.09, 0, 0, 7); cx.fill(); cx.translate(sx, fy - h + h * 0.06); if (flip) cx.scale(-1, 1); cx.drawImage(im, -w / 2, 0, w, h); }
-        cx.restore();
-      });
-      drawWolves(g, rx, rw, fy);
-      drawRider(g, rx, rw, H * 0.33, fy);
-      // tezlik chiziqlari
-      if (g.v > 0.3 && (ph === 'run' || ph === 'leap')) { cx.strokeStyle = 'rgba(255,255,255,.13)'; cx.lineWidth = 1.5; cx.beginPath(); for (var li = 0; li < 6; li++) { var lx = W * frac(li * 0.61 - g.time * (1.6 + 0.35 * li)), ly = H * (0.30 + 0.5 * frac(li * 0.37)), ll = W * (0.08 + 0.05 * frac(li * 0.9)); cx.moveTo(lx, ly); cx.lineTo(lx + ll, ly); } cx.stroke(); }
+      // uzoq tog'lar
+      var mh = H * 0.27; tileX(IM && IM.mount, g.Z * 3 + g.cam * 26, hy - mh + 3, mh, 1, true);
+      drawRoad(g);
+      drawLaneGlow(g);
+      drawCastle(g);
+      drawScenery(g);
+      drawGates(g, false);
+      drawRider(g);
+      drawWolves(g);
+      drawGates(g, true);
+      // tezlik chiziqlari (dash)
+      if (g.sv > 2.6) { cx.strokeStyle = 'rgba(255,255,255,.14)'; cx.lineWidth = 1.4; cx.beginPath(); for (var li = 0; li < 9; li++) { var an = (li / 9 + frac(g.time * 2 + li * 0.37) * 0.04) * Math.PI * 2, r0 = H * (0.25 + 0.2 * frac(g.time * 3 + li * 0.61)), r1 = r0 + H * 0.16; cx.moveTo(W / 2 + Math.cos(an) * r0 * 1.2, H * 0.5 + Math.sin(an) * r0); cx.lineTo(W / 2 + Math.cos(an) * r1 * 1.2, H * 0.5 + Math.sin(an) * r1); } cx.stroke(); }
       // zarralar
       g.parts.forEach(function (p) {
         var a = 1 - p.life / p.max; cx.globalAlpha = clamp(a, 0, 1);
@@ -348,44 +441,12 @@
         else { cx.fillStyle = p.col || '#fff'; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 7); cx.fill(); }
         cx.globalAlpha = 1;
       });
-      // timqorong chaqqonlar
-      if (!g.fly) { g.fly = []; for (var fi = 0; fi < 14; fi++) g.fly.push({ x: Math.random(), y: 0.45 + Math.random() * 0.4, p: Math.random() * 6.3, s: 0.4 + Math.random() }); }
-      g.fly.forEach(function (f) { var fx = ((f.x * W - XW * 0.35 * f.s) % W + W) % W, fy2 = f.y * H + Math.sin(g.time * f.s + f.p) * H * 0.03, a = 0.35 + 0.45 * Math.sin(g.time * 2.2 * f.s + f.p); var fg = cx.createRadialGradient(fx, fy2, 0, fx, fy2, 7); fg.addColorStop(0, 'rgba(255,240,150,' + Math.max(0, a) + ')'); fg.addColorStop(1, 'rgba(255,240,150,0)'); cx.fillStyle = fg; cx.fillRect(fx - 7, fy2 - 7, 14, 14); });
       // vignetka
-      var vg = cx.createRadialGradient(W / 2, H * 0.55, H * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(0,0,10,0)'); vg.addColorStop(1, 'rgba(0,0,20,.45)'); cx.fillStyle = vg; cx.fillRect(0, 0, W, H);
+      if (!VIG || VIG.width !== Math.round(W) || VIG.height !== Math.round(H)) { VIG = document.createElement('canvas'); VIG.width = Math.round(W); VIG.height = Math.round(H); var vc = VIG.getContext('2d'), vg = vc.createRadialGradient(W / 2, H * 0.55, H * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(0,0,10,0)'); vg.addColorStop(1, 'rgba(0,0,20,.45)'); vc.fillStyle = vg; vc.fillRect(0, 0, W, H); }
+      cx.drawImage(VIG, 0, 0, W, H);
       if (g.flash > 0) { cx.fillStyle = 'rgba(255,40,40,' + (g.flash * 0.7) + ')'; cx.fillRect(0, 0, W, H); }
       if (g.gap < 28 && g.ph !== 'win') { var a2 = 0.12 + 0.08 * Math.sin(g.time * 8); cx.fillStyle = 'rgba(200,0,0,' + a2 + ')'; cx.fillRect(0, 0, W, H); }
       cx.restore();
-    }
-    function drawRider(g, rx, rw, rh, fy) {
-      var ph = g.ph, key = 'ot1', jy = 0, rot = 0, al = 1, sy = 1;
-      var spd = clamp(g.v / g.P.vmax, 0, 1), phase = g.rfr * Math.PI / 2;
-      if (ph === 'run' || ph === 'ask' || ph === 'cbrake' || ph === 'crash') { var amp = 0.35 + 0.65 * spd; jy = Math.abs(Math.sin(phase)) * H * 0.018 * amp; rot = Math.sin(phase - 0.6) * 0.04 * amp; sy = 1 + 0.018 * Math.sin(2 * phase) * amp; }
-      if (ph === 'leap') { key = 'ot2'; var t = clamp(g.lp.t, 0, 1); jy = Math.sin(Math.PI * t) * H * 0.27; rot = -0.10 * Math.sin(Math.PI * t) + (t > 0.55 ? 0.12 * Math.sin(Math.PI * (t - 0.55) / 0.45) : 0); }
-      if (ph === 'stumble') { key = 'ot3'; rot = 0; jy = Math.sin(clamp(g.lp.t / 0.8, 0, 1) * Math.PI) * H * 0.012; }
-      if (ph === 'caught') { key = 'ot3'; var tt = clamp(g.endT / 1.2, 0, 1); rot = tt * 0.5; jy = -tt * H * 0.02; al = 1 - tt * 0.5; }
-      if (ph === 'rest' || ph === 'win') jy = Math.abs(Math.sin(g.time * 2.2)) * H * 0.008;
-      var im = IM && IM[key]; if (!im) return; var base = IM.ot1, k = rw / base.width, iw = im.width * k, ih = im.height * k;
-      cx.save(); cx.globalAlpha = al;
-      cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(rx, fy + 1, rw * 0.36 * (1 - jy / (H * 0.6)), rh * 0.06, 0, 0, 7); cx.fill();
-      cx.translate(rx, fy - jy - ih * 0.45); cx.rotate(rot); cx.scale(1, sy); cx.drawImage(im, -iw / 2, -ih * 0.55, iw, ih);
-      cx.restore();
-    }
-    function drawWolves(g, rx, rw, fy) {
-      var i1 = IM && IM.w1, i2 = IM && IM.w2; if (!i1 || !i2) return; var ww = H * 0.36, wh = ww * i1.height / i1.width;
-      var gp = clamp(g.gap, 0, 100) / 100, near = rx - rw * 0.5 + rw * 0.42, far = -ww * 0.1;
-      var wr0 = lerp(near, far, gp);
-      var cfg = [[0, 0.0, 0], [ww * 0.55, 0.035, 1], [ww * 1.05, -0.02, 0]];
-      if (g.ph === 'caught') { var tt = clamp(g.endT / 0.9, 0, 1); wr0 = lerp(near, rx + rw * 0.1, tt); }
-      cfg.sort(function (a, b) { return a[1] - b[1]; });
-      cfg.forEach(function (c, ci) {
-        var right = wr0 - c[0]; if (g.ph === 'caught') right = wr0 - c[0] * (1 - clamp(g.endT / 0.9, 0, 1) * 0.6);
-        if (right < -ww || right - ww > W) return;
-        var im = (Math.floor(g.wfr * 0.5 + c[2]) % 2) ? i2 : i1, lane = 1 + c[1] * 0.6, w = ww * lane, h = wh * lane;
-        var y = fy + c[1] * H - (g.ph === 'caught' ? Math.sin(clamp(g.endT / 0.9, 0, 1) * Math.PI) * H * 0.12 : 0) - Math.abs(Math.sin(g.wfr * 0.9 + ci)) * H * 0.012;
-        cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(right - w * 0.5, fy + c[1] * H + 1, w * 0.4, h * 0.07, 0, 0, 7); cx.fill();
-        cx.save(); cx.translate(right, y); cx.scale(-1, 1); cx.drawImage(im, 0, -h, w, h); cx.restore();   // bo'rilar o'ngga qarab yuguradi
-      });
     }
     function loop(now) {
       if (!G || !$('pgC')) { raf = 0; return; }
@@ -394,6 +455,7 @@
       if (G) raf = requestAnimationFrame(loop);
     }
 
+
     /* ------------------------------------------------ yakun */
     function finish(win) {
       var g = G; if (!g) return; var n = g.P.n, m = g.wrong, many = win && m > n * 0.6; if (many) win = false;
@@ -401,7 +463,7 @@
       if (win) { var p = prog(); p.done = Math.max(p.done, g.lv); p.stars[g.lv] = Math.max(p.stars[g.lv] || 0, st); LS.s('pg_prog', p); }
       var lv = g.lv, mist = g.mist.slice(0, 12), best = g.best, ok = g.ok;
       try { MS.sfx(win ? 'win' : 'lose'); } catch (e) {}
-      cancelAnimationFrame(raf); raf = 0; G = null; if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; }
+      cancelAnimationFrame(raf); raf = 0; G = null; if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; } if (kd) { document.removeEventListener('keydown', kd); kd = null; }
       MG.info('');
       var h = '<div class="mgRes"><div style="font-size:44px">' + (win ? '🏰' : many ? '🏰' : '🐺') + '</div><h2>' + (win ? 'A+ qal‘asiga yetdingiz!' : many ? 'Marraga yetdingiz, lekin…' : 'Bo‘rilar yetib oldi') + '</h2>' + (win ? '<div class="mgStars">' + MG.stars(st) + '</div>' : '<p class="mgNote" style="text-align:center">' + (many ? 'Bosqichni o‘tish uchun kamida 40% savolga to‘g‘ri javob bering.' : 'Qayta urinib ko‘ring — qal‘alarda dam olib kuch yig‘ing.') + '</p>') +
         '<div class="mgKv"><div><b>' + ok + '</b><span>to‘g‘ri</span></div><div><b>' + m + '</b><span>xato</span></div><div><b>' + best + '</b><span>eng uzun seriya</span></div></div>' +
