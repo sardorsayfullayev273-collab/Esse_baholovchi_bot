@@ -14,6 +14,7 @@ TZ_H = 5   # Toshkent UTC+5
 MAX_IMG = 900_000
 DEFAULT_PLANS = [
     {"id": "m1", "title": "1 oy", "days": 30, "price": 49000, "note": "Barcha pullik bo‘limlar 30 kun", "hot": False, "on": True},
+    {"id": "dek", "title": "Dekabr imtihoni", "days": 15, "price": 15000, "note": "Dekabrda imtihonga kiruvchilar uchun • 15 kun amal qiladi", "hot": False, "on": True, "until": "2026-12-31"},
     {"id": "till", "title": "Imtihongacha", "days": 14, "price": 30000, "note": "Imtihon kunigacha — eng qulay", "hot": True, "on": True, "till": True},
 ]
 DEFAULT_CFG = {"locked": ["apkRoad", "mock"], "free_essay": 1, "free_practice": 15}
@@ -72,6 +73,8 @@ def _cfg_all(c):
         if k == "plans" and isinstance(val, list) and val: out["plans"] = val
         elif k == "locked" and isinstance(val, list): out["locked"] = [s for s in val if s in LOCKABLE]
         elif k in ("free_essay", "free_practice") and isinstance(val, int): out[k] = val
+    if not any(p.get("id") == "dek" for p in out["plans"]) and len(out["plans"]) < 6:   # v205: dekabr paketi (saqlangan sozlamada bo'lmasa ham chiqadi)
+        out["plans"].insert(min(1, len(out["plans"])), dict(DEFAULT_PLANS[0 if DEFAULT_PLANS[0]["id"] == "dek" else 1]))
     out["locked"] = [s for s in out["locked"] if s != "akad"]   # v195: Mumtoz tahlil — bo'lim ichida qulflanadi
     return out
 
@@ -104,6 +107,10 @@ def _plans_eff(c, cfg):
     for p in cfg["plans"]:
         if not p.get("on"): continue
         p = dict(p)
+        if p.get("until"):
+            try:
+                if (_now() + timedelta(hours=TZ_H)).date() > datetime.strptime(str(p["until"]), "%Y-%m-%d").date(): continue
+            except Exception: pass
         if p.get("till"):
             n = _exam_days(c)
             if n == -1: continue
@@ -127,7 +134,8 @@ def cfg_set(b):
                 title = str(p.get("title") or "").strip()[:30]
                 if not title: raise PayErr(400, "Paket nomi bo‘sh bo‘lmasin.")
                 out.append({"id": pid, "title": title, "days": _int(p.get("days"), 30, 1, 3650), "price": _int(p.get("price"), 0, 1000, 20_000_000),
-                            "note": str(p.get("note") or "").strip()[:90], "hot": bool(p.get("hot")), "on": bool(p.get("on", True)), "till": bool(p.get("till"))})
+                            "note": str(p.get("note") or "").strip()[:90], "hot": bool(p.get("hot")), "on": bool(p.get("on", True)), "till": bool(p.get("till")),
+                            "until": (str(p.get("until") or "")[:10] or next((q.get("until", "") for q in cur["plans"] if q.get("id") == pid), ""))})
             if not any(x["on"] for x in out): raise PayErr(400, "Kamida bitta paket yoqilgan bo‘lsin.")
             c.execute("INSERT INTO app_paycfg(k,v) VALUES('plans',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (json.dumps(out, ensure_ascii=False),))
         if "locked" in b:
@@ -256,6 +264,23 @@ def _decode_img(s):
 def _fmt(n): return "{:,}".format(int(n)).replace(",", " ")
 
 
+def _photo_admin(raw, caption):
+    """v206: chek rasmini adminga Telegram orqali yuboradi (alohida oqimda; xato bo'lsa jim o'tadi)."""
+    import os, threading, urllib.request, uuid
+    tok, aid = os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("BOT_TOKEN") or "", _C.get("admin_id")
+    if not tok or not aid or not raw: return
+    def _go():
+        try:
+            bd = uuid.uuid4().hex; parts = []
+            for k, v in (("chat_id", str(aid)), ("caption", caption[:900])):
+                parts.append(("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n" % (bd, k, v)).encode("utf-8"))
+            parts.append(("--%s\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"chek.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n" % bd).encode()); parts.append(bytes(raw)); parts.append(("\r\n--%s--\r\n" % bd).encode())
+            rq = urllib.request.Request("https://api.telegram.org/bot%s/sendPhoto" % tok, data=b"".join(parts), headers={"Content-Type": "multipart/form-data; boundary=" + bd})
+            urllib.request.urlopen(rq, timeout=20).read()
+        except Exception: pass
+    threading.Thread(target=_go, daemon=True).start()
+
+
 def submit(uid, b):
     uid = int(uid)
     raw = _decode_img(b.get("img"))
@@ -272,7 +297,8 @@ def submit(uid, b):
             raise PayErr(429, "Bugun juda ko‘p ariza yubordingiz. Ertaga urinib ko‘ring.")
         if c.execute("SELECT 1 FROM app_payreq WHERE img_hash=? AND status IN ('new','ok')", (h,)).fetchone():
             raise PayErr(409, "Bu chek rasmi avval yuborilgan. Yangi chek rasmini yuboring.")
-        lg = (c.execute("SELECT login FROM app_account WHERE user_id=?", (uid,)).fetchone() or [""])[0]
+        _ar = c.execute("SELECT login, name FROM app_account WHERE user_id=?", (uid,)).fetchone() or ["", ""]
+        lg, uname = _ar[0], (_ar[1] or "")
         amount, pcode, orig = int(plan["price"]), "", int(plan["price"])
         if _ncode(b.get("promo")):
             p = _promo_valid(c, uid, b.get("promo"))
@@ -286,8 +312,9 @@ def submit(uid, b):
         if pcode: c.execute("INSERT INTO app_promo_use(code, user_id, req_id, at) VALUES(?,?,?,?)", (pcode, uid, rid, _iso()))
         c.commit()
     try:
-        if _C["notify"]: _C["notify"]("💳 Yangi to‘lov arizasi #%d\n👤 %s\n📦 %s — %s so‘m (%d kun)%s\n🏦 %s%s\n\nIlova → Boshqaruv → To‘lov arizalari bo‘limida tasdiqlang." % (rid, lg or uid, plan["title"], _fmt(amount), plan["days"], (" 🎟 %s (asl narx %s)" % (pcode, _fmt(orig))) if pcode else "", "Click" if method == "click" else "Karta", ("\n📝 " + note) if note else ""))
+        if _C["notify"]: _C["notify"]("💳 Yangi to‘lov arizasi #%d\n👤 %s\n📦 %s — %s so‘m (%d kun)%s\n🏦 %s%s\n\nIlova → Boshqaruv → To‘lov arizalari bo‘limida tasdiqlang." % (rid, ((uname + " • ") if uname else "") + str(lg or uid), plan["title"], _fmt(amount), plan["days"], (" 🎟 %s (asl narx %s)" % (pcode, _fmt(orig))) if pcode else "", "Click" if method == "click" else "Karta", ("\n📝 " + note) if note else ""))
     except Exception: pass
+    _photo_admin(raw, "💳 #%d chek — %s so‘m" % (rid, _fmt(amount)))
     return {"ok": True, "id": rid}
 
 
