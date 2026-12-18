@@ -59,7 +59,7 @@
 .axPR.ok em{color:#0f7a55;font-weight:700}.axAll{margin-top:8px;text-align:center;color:#0f7a55;font-weight:700}
 /* qorong'u rejim (filtr usuli) */
 html.apkdark{filter:invert(.92) hue-rotate(180deg);background:#fff}
-html.apkdark img,html.apkdark video,html.apkdark iframe,html.apkdark .axTh,html.apkdark #apkAuth .logo,html.apkdark .nav,html.apkdark .csEntry,html.apkdark .mgEnt,html.apkdark .wvCards button,html.apkdark .rdBar{filter:invert(.92) hue-rotate(180deg) contrast(1.417)}
+html.apkdark img,html.apkdark video,html.apkdark iframe,html.apkdark .axTh,html.apkdark #apkAuth .logo,html.apkdark .nav,html.apkdark .csEntry,html.apkdark .dcCard,html.apkdark .mgEnt,html.apkdark .wvCards button,html.apkdark .rdBar{filter:invert(.92) hue-rotate(180deg) contrast(1.417)}
 html.apkdark #apkReader img{filter:none}
 html.apkdark #apkReader.rdNight img{filter:invert(.92) hue-rotate(180deg) contrast(1.417)}
 

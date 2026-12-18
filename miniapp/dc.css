@@ -1,0 +1,42 @@
+/* v199 — Kunlik chempionat */
+.dcCard{display:block;width:100%;position:relative;overflow:hidden;text-align:left;border:1.5px solid #d9a93a;border-radius:20px;padding:14px;margin:0 0 12px;background:linear-gradient(135deg,#0b1a44,#173a92 70%,#2a56c6);color:#fff;font-family:inherit;cursor:pointer;box-shadow:0 8px 20px rgba(8,20,60,.35)}
+.dcCard small{display:block;font-size:10.5px;letter-spacing:.14em;color:#f0d98c;font-weight:800}
+.dcCard h3{margin:2px 0 3px;font-family:Georgia,serif;font-size:19px;color:#fff}
+.dcCard p{margin:0;font-size:12.5px;color:#dbe6ff;line-height:1.35}
+.dcCard .dcRow{display:flex;align-items:center;gap:12px}.dcCard .dcTx{flex:1;min-width:0}
+.dcCard .dcGo{display:inline-block;margin-top:8px;background:#e0a000;color:#1a1200;border-radius:12px;padding:7px 14px;font-weight:800;font-size:13px}
+.dcCard .dcGo.done{background:rgba(255,255,255,.16);color:#fff}
+.dcBdg{position:relative;flex:0 0 auto;width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-weight:900;font-size:22px;color:#fff;border:3px solid rgba(255,255,255,.85);box-shadow:0 4px 12px rgba(0,0,0,.35),inset 0 -6px 12px rgba(0,0,0,.25);overflow:hidden}
+.dcBdg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dcBdg.has b{display:none}.dcBdg.has{border:0;box-shadow:none;background:none!important}
+.dcBdg.big{margin:0 auto;width:96px;height:96px;font-size:34px}
+.dcBdg.sm{width:30px;height:30px;font-size:12px;border-width:2px}
+.dcBdg.l0{background:radial-gradient(circle at 30% 25%,#c58d5a,#7a4a24)}
+.dcBdg.l1{background:radial-gradient(circle at 30% 25%,#e6a56a,#a05a22)}
+.dcBdg.l2{background:radial-gradient(circle at 30% 25%,#e3e8f0,#8d98ab)}
+.dcBdg.l3{background:radial-gradient(circle at 30% 25%,#fff,#aab6c9)}
+.dcBdg.l4{background:radial-gradient(circle at 30% 25%,#ffe58a,#d19a00)}
+.dcBdg.l5{background:radial-gradient(circle at 30% 25%,#8ff0ff,#2a6df0 60%,#7a2cff)}
+.dcHero{text-align:center;padding:6px 4px 2px}
+.dcHero h2{font-family:Georgia,serif;color:#ffe08a;margin:8px 0 2px;font-size:24px}
+.dcBar{height:10px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden;margin:8px auto 3px;max-width:340px}
+.dcBar i{display:block;height:100%;background:linear-gradient(90deg,#ffd45e,#e09a00);border-radius:6px;transition:width .6s}
+.dcSub{font-size:12.5px;color:#cfe0ff}
+.dcStats{display:flex;gap:8px;margin:12px 0}.dcStats div{flex:1;background:rgba(255,255,255,.08);border-radius:13px;padding:9px 4px;text-align:center}
+.dcStats b{display:block;font-size:19px;color:#fff}.dcStats span{font-size:11px;color:#cfe0ff}
+.dcTabs{display:flex;gap:6px;margin:14px 0 8px}.dcTabs button{flex:1;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#fff;border-radius:11px;padding:8px 2px;font-size:13px;font-family:inherit;cursor:pointer}
+.dcTabs button.on{background:#e0a000;color:#1a1200;border-color:#e0a000;font-weight:800}
+.dcList{display:grid;gap:6px}
+.dcIt{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px;font-size:14px;color:#fff}
+.dcIt.me{background:rgba(224,160,0,.28);border:1px solid #e0a000}
+.dcIt .rk{flex:0 0 28px;font-weight:800;color:#ffe08a;text-align:center}.dcIt .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcIt .vv{font-weight:800}.dcIt small{color:#cfe0ff;font-size:11.5px;margin-left:4px}
+.dcLegs{display:flex;justify-content:space-between;gap:4px;margin:10px 0 2px}.dcLegs div{text-align:center;font-size:10.5px;color:#cfe0ff}.dcLegs div.cur{color:#ffe08a;font-weight:800}
+.dcQh{display:flex;justify-content:space-between;font-size:13px;color:#cfe0ff;margin-bottom:6px}
+.dcQ{font-size:17px;line-height:1.45;color:#fff;margin:10px 0 12px}
+.dcM{background:rgba(255,255,255,.08);border-left:3px solid #d9a93a;border-radius:10px;padding:9px 11px;font-size:14px;color:#e8f0ff;margin-bottom:10px;white-space:pre-wrap}
+.dcOpt.pick{background:rgba(224,160,0,.35);border-color:#ffd45e}
+.dcUp{background:linear-gradient(135deg,#ffd45e,#e09a00);color:#1a1200;border-radius:14px;padding:10px;font-weight:800;margin:10px 0}
+.dcRv{text-align:left;margin-top:10px}.dcRv details{background:rgba(255,255,255,.07);border-radius:11px;padding:8px 10px;margin-bottom:6px;color:#fff;font-size:13.5px}
+.dcRv summary{cursor:pointer}.dcRv .g{color:#6ff0a4}.dcRv .r{color:#ff9a9a}
+.dcOff{text-align:center;color:#ffd7d7;padding:26px 8px}

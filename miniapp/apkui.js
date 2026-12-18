@@ -163,6 +163,7 @@
     m.innerHTML =
       '<div class="axHead"><button type="button" class="axBack" onclick="APKU.back()">‹</button><h2>👥 Foydalanuvchilar</h2><span class="axHeadR"></span></div>' +
       '<section class="auCard"><b>Yangi foydalanuvchi</b>' +
+      '<input id="auName" placeholder="Ism (ixtiyoriy)" autocomplete="off">' +
       '<input id="auLogin" placeholder="Login (lotin harf, raqam, 4–24 belgi)" autocapitalize="none" autocomplete="off">' +
       '<input id="auPass" placeholder="Parol (bo‘sh qoldirsangiz o‘zi yaratiladi)" autocomplete="off">' +
       '<div class="auRow2"><select id="auPrem"><option value="0">Bepul hisob</option><option value="1">Premium bilan</option></select><input id="auDays" placeholder="Premium muddati (kun)" inputmode="numeric" value="30"></div><div class="auRow2"><input id="auNote" placeholder="Izoh (ism, to‘lov sanasi)"></div>' +
@@ -199,7 +200,8 @@
       L.innerHTML = r.items.map(function (u) {
         var tag = u.blocked ? '<span class="auTag bad">Bloklangan</span>' : (!u.active ? '<span class="auTag bad">Muddati tugagan</span>' : (u.days_left != null && u.days_left <= 7 ? '<span class="auTag warn">' + u.days_left + ' kun qoldi</span>' : '<span class="auTag">Faol</span>'));
         var exp = u.expires_at ? ('Muddat: ' + fmtDate(u.expires_at) + (u.days_left != null && u.active ? ' (' + u.days_left + ' kun)' : '')) : 'Muddat: cheksiz';
-        return '<div class="auItem" data-u="' + u.uid + '" data-l="' + esc(u.login) + '"><div class="auHead"><b>' + esc(u.login) + '</b>' + tag + '</div>' +
+        return '<div class="auItem" data-u="' + u.uid + '" data-l="' + esc(u.login) + '"><div class="auHead"><b>' + esc(u.name || u.login) + '</b>' + tag + '</div>' +
+          (u.name ? '<div class="auMeta" style="margin-top:-2px">📱 ' + esc(u.login) + '</div>' : '') +
           '<div class="auMeta">📝 Ro‘yxatdan: <b>' + fmtDT(u.created) + '</b><br>🕒 Oxirgi kirish: <b>' + (u.last ? fmtDT(u.last) + '</b> (' + ago(u.last) + ')' : 'hali kirmagan</b>') + (u.logins ? ' • ' + u.logins + ' marta kirgan' : '') + '<br>' + exp + ' • qurilma: ' + u.devices + '/' + (r.max_devices || 2) + (u.note ? ' • ' + esc(u.note) : '') + '</div>' +
           '<div class="auAct"><button data-a="prem">' + (u.premium ? '👑 Premiumni olish' : '👑 Premium berish') + '</button><button data-a="ext">＋ Uzaytirish</button><button data-a="pw">🔑 Parol</button><button data-a="blk">' + (u.blocked ? '✅ Ochish' : '⛔ Bloklash') + '</button><button data-a="kick">📵 Chiqarish</button><button data-a="rem">📨 Eslatma</button><button class="d" data-a="del">🗑</button></div></div>';
       }).join('');
@@ -225,9 +227,9 @@
   }
   function createUser() {
     var b = $('auCreate'); b.disabled = true;
-    post('/api/app/admin/create', { login: $('auLogin').value, password: $('auPass').value, days: $('auDays').value, note: $('auNote').value, premium: $('auPrem') && $('auPrem').value === '1' }).then(function (r) {
+    post('/api/app/admin/create', { name: ($('auName') || {}).value || '', login: $('auLogin').value, password: $('auPass').value, days: $('auDays').value, note: $('auNote').value, premium: $('auPrem') && $('auPrem').value === '1' }).then(function (r) {
       b.disabled = false;
-      if (r && r.ok) { showCred(r.login, r.password, r.expires_at); $('auLogin').value = ''; $('auPass').value = ''; $('auNote').value = ''; loadUsers(); }
+      if (r && r.ok) { showCred(r.login, r.password, r.expires_at); $('auLogin').value = ''; if ($('auName')) $('auName').value = ''; $('auPass').value = ''; $('auNote').value = ''; loadUsers(); }
       else say((r && r.error) || 'Xatolik');
     });
   }
@@ -432,6 +434,19 @@
     if (h && h.parentNode === ex) ex.insertBefore(c, h.nextSibling); else ex.insertBefore(c, ex.firstChild);
   }
 
+  /* v201: ismi yo'q eski foydalanuvchidan bir marta ism so'raladi */
+  function askName() {
+    if ($('apkName')) return;
+    var o = document.createElement('div'); o.id = 'apkName';
+    o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(4,10,40,.82);display:flex;align-items:center;justify-content:center;padding:20px';
+    o.innerHTML = '<div style="width:100%;max-width:360px;background:#0f2260;border:1.5px solid #d9a93a;border-radius:20px;padding:20px;color:#fff;font-family:inherit"><div style="font-size:34px;text-align:center">👋</div><h3 style="margin:6px 0;text-align:center;font-family:Georgia,serif;color:#ffe08a">Ismingizni yozing</h3><p style="margin:0 0 12px;text-align:center;font-size:13px;color:#cfe0ff">Reyting va natijalarda ism ko‘rinadi.</p><input id="apkNameIn" maxlength="40" placeholder="Ism va familiya" autocomplete="name" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #5a74c8;background:#0b1a44;color:#fff;font-size:16px;font-family:inherit"><div id="apkNameErr" style="min-height:18px;color:#ff9a9a;font-size:12.5px;margin:6px 0"></div><button id="apkNameGo" type="button" style="width:100%;padding:12px;border:0;border-radius:12px;background:#e0a000;color:#1a1200;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer">Saqlash</button></div>';
+    document.body.appendChild(o);
+    function go() { var v = ($('apkNameIn').value || '').trim(); if (v.length < 2) { $('apkNameErr').textContent = 'Ismingizni yozing.'; return; }
+      post('/api/app/name', { name: v }).then(function (r) { if (r && r.ok) { post('/api/ax/profile/set', { full_name: r.name }); o.remove(); say('Rahmat, ' + r.name + '!'); } else $('apkNameErr').textContent = (r && r.error) || 'Xatolik'; }); }
+    $('apkNameGo').onclick = go; $('apkNameIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  }
+  function checkName() { post('/api/app/me', {}).then(function (r) { if (r && r.ok && r.needs_name) askName(); }); }
+  setTimeout(checkName, 2500);
   function init() { fixHome(); fixNav(); fixProfile(); ensureUsersPage(); fixText(document.body); stripPrices(document.body); renderResume(); addGuideCard(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

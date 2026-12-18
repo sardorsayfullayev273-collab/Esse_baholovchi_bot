@@ -37,8 +37,8 @@
     var fPhone = field('Telefon raqam', PHONE_SVG, phone); fPhone.querySelector('.auIn').insertBefore(pre, phone);
     var fLabel = fPhone.querySelector('span');
 
-    var name = h('input', { type: 'text', placeholder: 'Ism (ixtiyoriy)', autocomplete: 'name', maxLength: 60 });
-    var fName = field('Ismingiz', USER_SVG, name); fName.style.display = 'none';
+    var name = h('input', { type: 'text', placeholder: 'Ism va familiya', autocomplete: 'name', maxLength: 60 });
+    var fName = field('Ismingiz (majburiy)', USER_SVG, name); fName.style.display = 'none';
 
     var pass = h('input', { type: 'password', placeholder: 'Kamida 6 belgi', autocomplete: 'current-password', maxLength: 64 });
     var eye = h('button', { type: 'button' }, ['Ko‘rsat']);
@@ -80,8 +80,10 @@
       var login = (up || (isNum && !adminMode)) ? '998' + raw.replace(/\D/g, '').replace(/^998/, '') : raw;
       if (up && login.length !== 12) return fail('Telefon raqamni to‘liq kiriting: 90 123 45 67');
       if (!raw) return fail('Telefon yoki loginni kiriting.');
+      if (up && name.value.trim().length < 2) return fail('Ismingizni kiriting.');
       if (pass.value.length < 6) return fail('Parol kamida 6 belgi bo‘lsin.');
       var body = { login: login, password: pass.value, device: (navigator.platform || 'android') };
+      if (up) body.name = name.value.trim();
       var path = up ? '/api/app/register' : '/api/app/login';
       if (adminMode) { body.code = code.value; path = '/api/app/register'; }
       ctx.api(path, body, false).then(function (r) {
