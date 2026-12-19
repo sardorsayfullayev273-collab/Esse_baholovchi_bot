@@ -55,7 +55,10 @@ def validate(questions):
         ans = str(q.get('answer', '')).strip().upper()
         if ans not in LETTERS[:len(opts)]:
             return None, f"{i}-savolning to‘g‘ri javobi ({ans or '—'}) variantlar orasida yo‘q."
-        out.append({'text': text, 'options': opts, 'answer': ans, 'explanation': str(q.get('explanation', '')).strip()[:600]})
+        item = {'text': text, 'options': opts, 'answer': ans, 'explanation': str(q.get('explanation', '')).strip()[:600]}
+        ps = str(q.get('passage', '') or '').strip()[:12000]   # v211: uzun matn (ilmiy/badiiy) — savollar shu matnga tayanadi
+        if ps: item['passage'] = ps
+        out.append(item)
     return out, None
 
 

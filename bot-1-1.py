@@ -6347,7 +6347,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 if tr_.is_closed('simple',t['code']): self._json({'ok':False,'error':'Bu test yakunlangan. Natijalar muallifga yuborilgan.'},410); return
                 _me=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if _me and not self._is_admin(_me) and st_.has_attempt(_me,t['id']): self._json({'ok':False,'already':True,'error':'Siz bu testni allaqachon ishlagansiz. Test faqat bir marta topshiriladi.'},409); return
-                self._json({'ok':True,'test':{'code':t['code'],'title':t['title'],'subject':t['subject'],'questions':[{'number':i+1,'text':q['text'],'options':q['options']} for i,q in enumerate(t['questions'])]}}); return
+                self._json({'ok':True,'test':{'code':t['code'],'title':t['title'],'subject':t['subject'],'questions':[{'number':i+1,'text':q['text'],'options':q['options'],**({'passage':q['passage']} if q.get('passage') else {})} for i,q in enumerate(t['questions'])]}}); return
             if self.path=='/api/national/test-edit':   # v103: ADMIN — testning savollari va to'g'ri javoblari (tahrirlash uchun)
                 _uu=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if not self._is_admin(_uu): self._json({'ok':False,'error':'Faqat admin.'},403); return
@@ -9294,6 +9294,27 @@ async def books_video_handler(update, context):
         await m.reply_text(f"⚠️ Videoni saqlab bo‘lmadi: {e}")
     raise ApplicationHandlerStop
 
+def _simple_seed():
+    """v211: books/simple_seed.json — tayyor «oddiy testlar» (nomi bo'yicha yo'q bo'lsa yaratiladi; o'chirilgan test keyingi qayta ishga tushirishda yana paydo bo'ladi)."""
+    try:
+        _b=os.path.dirname(os.path.abspath(__file__)); _p=None
+        for _c in (os.path.join(_b,"books","simple_seed.json"),os.path.join(_b,"simple_seed.json"),os.path.join(_b,"miniapp","simple_seed.json"),os.path.join(os.getcwd(),"books","simple_seed.json")):
+            if os.path.exists(_c): _p=_c; break
+        if not _p: logger.warning("simple seed: simple_seed.json topilmadi (books/ ichiga yuklang)"); return
+        data=json.load(open(_p,encoding="utf-8"))
+        from national_certificate import db as _ndb
+        with _ndb() as _c: have={r[0] for r in _c.execute("SELECT title FROM simple_tests").fetchall()}
+        made=0
+        for t in reversed(data):
+            ti=str(t.get("title","")).strip()
+            if not ti or ti in have: continue
+            qs,err=st_.validate(t.get("questions"))
+            if err: logger.warning("simple seed %s: %s",ti,err); continue
+            code=st_.create(ti,str(t.get("subject","")).strip()[:80],qs,ADMIN_ID); made+=1
+            logger.info("simple seed created: %s %s (%d savol)",code,ti,len(qs))
+        if not made: logger.info("simple seed: yangi test yo'q")
+    except Exception as e: logger.warning("simple seed failed: %s",e)
+
 def _diag_seed():
     """v176: books/diag_seed.json — «Diagnostik test-1» (BBA namunaviy test) bo'lmasa bir marta yaratiladi."""
     try:
@@ -10021,7 +10042,7 @@ def main():
     try:
         if cc_ctl is not None: cc_ctl.init()   # v109
     except Exception: logger.exception("class_ctl init")
-    st_.init_simple_db(); tr_.init_results_db(); gt_.init_growth_db(); lh_.init(); g92_.init(); (ex_.init() if ex_ else None); (cc_.init() if cc_ else None); (ta_.init() if ta_ else None); (ach_.init() if ach_ else None); (at_.init() if at_ else None); ac_.init_cost_db(); bk_.init_books_db(); rs_.init(); qz_.init(); _vd_boot(); bk_.seed_from_dir(BOOKS_DIR); _asar_autofill(); _diag_seed(); threading.Thread(target=_qz_loop, daemon=True).start()
+    st_.init_simple_db(); tr_.init_results_db(); gt_.init_growth_db(); lh_.init(); g92_.init(); (ex_.init() if ex_ else None); (cc_.init() if cc_ else None); (ta_.init() if ta_ else None); (ach_.init() if ach_ else None); (at_.init() if at_ else None); ac_.init_cost_db(); bk_.init_books_db(); rs_.init(); qz_.init(); _vd_boot(); bk_.seed_from_dir(BOOKS_DIR); _asar_autofill(); _diag_seed(); _simple_seed(); threading.Thread(target=_qz_loop, daemon=True).start()
     try: ms_.seed(bk_)   # v72: Mashq bo'limlariga tayyor mavzu va testlar (bir marta)
     except Exception: logger.exception('mashq_seed')
     try: mx.cache_init()
