@@ -1046,3 +1046,13 @@ header .mark{background:#0b5a41;color:#f5b301;box-shadow:0 4px 10px #0b5a4140}
 .grid .teacherCard,.grid #chanBtn{min-height:124px}
 #profil .grid #chanBtn{grid-column:1/-1;min-height:0}
 #hubPlan{margin:10px 0 0}
+
+/* v211: oddiy testlarda uzun matn */
+.sxPass{margin:6px 0 10px;border:1px solid #d5dcec;border-radius:14px;background:#f6f8fd;overflow:hidden}
+.sxPass>summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:14px;color:#0a2a78;list-style:none}
+.sxPass>summary::-webkit-details-marker{display:none}
+.sxPass>summary::after{content:'▾';float:right;opacity:.6}
+.sxPass[open]>summary::after{content:'▴'}
+.sxPassB{padding:2px 14px 12px;font-size:14.5px;line-height:1.6;color:#1b2540;max-height:42vh;overflow:auto}
+.sxPassB h4{margin:6px 0 8px;font-size:15px;letter-spacing:.04em;text-align:center}
+.sxPassB p{margin:0 0 9px}

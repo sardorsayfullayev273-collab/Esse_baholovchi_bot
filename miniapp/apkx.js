@@ -477,7 +477,7 @@
       $('axSxPN').style.display = SX.paged ? 'flex' : 'none'; $('axSxPrev').disabled = SX.i === 0;
       $('axSxNext').textContent = SX.i === N - 1 ? 'Yakunlash ✓' : 'Keyingi ›'; $('axSxFlag').classList.toggle('on', !!SX.flags[SX.i]); $('axSxMode').textContent = SX.paged ? '☰ Ro‘yxat' : '▣ Bittalab';
     }
-    function go(k) { SX.i = Math.max(0, Math.min(N - 1, k)); paint(); if (SX.paged) { try { window.scrollTo(0, 0); } catch (e) {} } else { cards[SX.i].scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
+    function go(k) { SX.i = Math.max(0, Math.min(N - 1, k)); paint(); if (SX.paged) { var dp = cards[SX.i].querySelector('details.sxPass'); if (dp) dp.open = true; } if (SX.paged) { try { window.scrollTo(0, 0); } catch (e) {} } else { cards[SX.i].scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
     nav.onclick = function (e) { var b = e.target.closest('button[data-i]'); if (b) go(+b.getAttribute('data-i')); };
     $('axSxPrev').onclick = function () { go(SX.i - 1); };
     $('axSxNext').onclick = function () { if (SX.i === N - 1) { var sb = $('sxSubmit'); if (sb) { SX.paged = false; paint(); sb.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } else go(SX.i + 1); };
@@ -1098,7 +1098,7 @@
   U.homeHooks.push(function () { try { updHi(); renderPlan(); renderHomeX(); loadNotices(false); renderMascot(); U.scoreRefresh(); } catch (e) {} });
   setInterval(function () { if ($('apkPlayer') && $('apkPlayer').classList.contains('hidden') && V.timer) stopPlayer(true); }, 3000);
 
-  var BUILD = 'v209';
+  var BUILD = 'v211';
   function stampVer() {
     var vb = $('verBar'); if (!vb) return;
     function put() { if (!vb.querySelector('.axBuild')) vb.insertAdjacentHTML('beforeend', '<br><span class="axBuild">Ilova qatlami: ' + BUILD + '</span>'); }

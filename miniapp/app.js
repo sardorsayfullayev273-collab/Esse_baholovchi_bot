@@ -1017,14 +1017,18 @@ async function startSimple(code){
     openSection('simpleExam'); renderSimple();
   }catch(e){ notify('Testni yuklashda xatolik.'); }
 }
+function passHtml(p){   // v211: uzun matn (ilmiy/badiiy) — «# Sarlavha», bo'sh qator = yangi xatboshi, [1] belgilari qalin
+  return String(p||'').split(/\n\s*\n/).map(x=>{ x=x.trim(); if(!x) return ''; if(x.startsWith('# ')) return '<h4>'+escapeHtml(x.slice(2))+'</h4>'; return '<p>'+escapeHtml(x).replace(/\[(\d)\]/g,'<b>[$1]</b>').replace(/\n/g,'<br>')+'</p>'; }).join('');
+}
 function renderSimple(){
   const t=simpleTest, L='ABCDEF';
   $('sxTitle').textContent='📝 '+t.title;
   const info=()=>(t.subject?t.subject+' • ':'')+t.questions.length+' ta savol • belgilangani: '+Object.keys(simpleAnswers).length;
   $('sxInfo').textContent=info();
   const optBtn=(q,o,i)=>`<button type="button" class="sopt" data-q="${q.number}" data-v="${L[i]}"><b>${L[i]}</b>${o===L[i]?'':' <span class="qr">'+rich(o)+'</span>'}</button>`;
-  $('sxQuestions').innerHTML=t.questions.map(q=>q.text
-    ?`<div class="qcard" id="sq${q.number}"><div class="qtop">${q.number}-savol</div><div class="question qr">${rich(q.text)}</div><div class="answers ${q.options.every((o,i)=>o===L[i])?'inlineOpts':''}">${q.options.map((o,i)=>optBtn(q,o,i)).join('')}</div></div>`
+  const passBox=(q,i)=>{ if(!q.passage) return ''; const prev=t.questions[i-1], first=!(prev&&prev.passage===q.passage); return `<details class="sxPass" data-first="${first?1:0}"${first?' open':''}><summary>📖 Matn${first?'':' (qayta ko‘rish)'}</summary><div class="sxPassB">${passHtml(q.passage)}</div></details>`; };
+  $('sxQuestions').innerHTML=t.questions.map((q,qi)=>q.text
+    ?`<div class="qcard" id="sq${q.number}"><div class="qtop">${q.number}-savol</div>${passBox(q,qi)}<div class="question qr">${rich(q.text)}</div><div class="answers ${q.options.every((o,i)=>o===L[i])?'inlineOpts':''}">${q.options.map((o,i)=>optBtn(q,o,i)).join('')}</div></div>`
     :`<div class="qcard keyq" id="sq${q.number}"><div class="qtop">${q.number}</div><div class="answers">${q.options.map((o,i)=>optBtn(q,o,i)).join('')}</div></div>`).join('');
   document.querySelectorAll('.sopt').forEach(b=>b.addEventListener('click',()=>{
     const q=b.dataset.q; document.querySelectorAll('.sopt[data-q="'+q+'"]').forEach(x=>x.classList.remove('selected')); b.classList.add('selected');
