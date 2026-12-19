@@ -6507,7 +6507,7 @@ class HealthHandler(BaseHTTPRequestHandler):
             try: n=int(self.headers.get('Content-Length','0') or 0)
             except ValueError: n=-1
             if n<0: self._json({'ok':False,'error':'Noto‘g‘ri so‘rov.'},400); return
-            if self.path not in ('/api/pay/sms','/api/app/register','/api/app/login') and self._user() is None: self._json({'ok':False,'error':'Telegram orqali oching: foydalanuvchi tasdiqlanmadi.'},401); return   # v107: katta body o‘qishdan OLDIN tasdiq
+            if self.path not in ('/api/pay/sms','/api/app/register','/api/app/login','/api/app/forgot') and self._user() is None: self._json({'ok':False,'error':'Telegram orqali oching: foydalanuvchi tasdiqlanmadi.'},401); return   # v107: katta body o‘qishdan OLDIN tasdiq
             if n>(20000000 if self.path in ('/api/books/admin/pdfup','/api/mock/pdf/up') else 9000000 if self.path=='/api/ax/testimport/parse' else 6500000 if self.path in ('/api/books/admin/docx','/api/simple/docx','/api/game/qx/upload') else (3300000 if self.path in ('/api/simple/create','/api/qimg/upload') else 8500000 if self.path in ('/api/books/admin/create','/api/books/admin/upload','/api/results/admin/cert_add','/api/results/admin/cert_edit') else 1500000 if self.path=='/api/ax/pay/submit' else 300000)): self._json({'ok':False,'error':'So‘rov juda katta.'},413); return
             body=json.loads(self.rfile.read(n).decode('utf-8'))
             if self.path=='/api/pay/sms':   # v58: admin telefonidagi SMS-yo'naltiruvchi ilova shu manzilga bank SMS'ini yuboradi (Telegram emas, SIR bilan himoyalangan)
@@ -6515,8 +6515,8 @@ class HealthHandler(BaseHTTPRequestHandler):
             if self.path=='/api/ax/info' and appx_ is not None:   # v146: to'lov yo'riqnomasi va yangilanish ma'lumoti — kirishdan oldin ham ochiq
                 if not mx.allow('axinfo:'+self._ip(),60,600): self._json({'ok':False,'error':'Juda ko‘p so‘rov.'},429); return
                 _st,_res=appx_.handle(self.path,{},None,False); self._json(_res,_st); return
-            if self.path in ('/api/app/register','/api/app/login') and apk_ is None: self._json({'ok':False,'error':'Server: kirish moduli (app_auth.py) yuklanmagan. Render Logs’ni tekshiring.'},503); return   # v156
-            if self.path in ('/api/app/register','/api/app/login') and apk_ is not None:   # v138: tokensiz kirish yo'llari (IP bo'yicha cheklangan)
+            if self.path in ('/api/app/register','/api/app/login','/api/app/forgot') and apk_ is None: self._json({'ok':False,'error':'Server: kirish moduli (app_auth.py) yuklanmagan. Render Logs’ni tekshiring.'},503); return   # v156
+            if self.path in ('/api/app/register','/api/app/login','/api/app/forgot') and apk_ is not None:   # v138: tokensiz kirish yo'llari (IP bo'yicha cheklangan)
                 if not mx.allow('apk:'+self._ip(),30,600): self._json({'ok':False,'error':'Juda ko‘p urinish. Keyinroq urinib ko‘ring.'},429); return
                 _st,_res=apk_.handle_public(self.path,body if isinstance(body,dict) else {},self._ip()); self._json(_res,_st); return
             uid=self._user()
@@ -10058,6 +10058,9 @@ def main():
             try:
                 import app_mt as amt_; amt_.configure(mx.db); amt_.init()   # v179
             except Exception: logger.exception('app_mt init')
+            try:
+                import app_grow as agr_; agr_.configure(mx.db, notify=_vd_notify); agr_.init()   # v209: parol so'rovi, bildirishnoma, referal
+            except Exception: logger.exception('app_grow init')
             try:
                 import app_dc as adc_; adc_.configure(mx.db); adc_.init()   # v199: Kunlik chempionat
             except Exception: logger.exception('app_dc init')

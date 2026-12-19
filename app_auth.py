@@ -229,6 +229,10 @@ def handle_public(path, body, ip=""):
     try:
         if path == "/api/app/register": return 200, register(body.get("login"), body.get("password"), body.get("code"), body.get("device"), body.get("name"))
         if path == "/api/app/login": return 200, login(body.get("login"), body.get("password"), body.get("device"))
+        if path == "/api/app/forgot":   # v209: parol tiklash so'rovi (adminga)
+            import app_grow
+            try: return 200, app_grow.forgot(body.get("login"), ip)
+            except app_grow.GErr as e: return e.status, {"ok": False, "error": e.msg}
     except AuthErr as e: return e.status, {"ok": False, "error": e.msg}
     return 404, {"ok": False, "error": "Topilmadi."}
 
@@ -337,6 +341,9 @@ def admin_reset(uid, password=""):
         _paid_row(c, uid)
         c.execute("UPDATE app_account SET salt=?, pw_hash=? WHERE user_id=?", (salt, _hash(pw, salt), int(uid)))
         c.execute("DELETE FROM app_token WHERE user_id=?", (int(uid),)); c.commit()
+    try:
+        import app_grow; app_grow.pw_done_uid(uid)   # v209: ochiq parol so'rovi yopiladi
+    except Exception: pass
     return {"ok": True, "password": pw}
 
 

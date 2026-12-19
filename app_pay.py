@@ -504,10 +504,19 @@ def admin_decide(rid, ok, reason="", days=None):
             if r[3] == "ok": raise PayErr(409, "Bu ariza allaqachon tasdiqlangan.")
             d = _int(days, r[2], 1, 3650) if days not in (None, "") else int(r[2])
             until = _grant(c, r[0], d, r[1])
-            c.execute("UPDATE app_payreq SET status='ok', decided=?, reason='' WHERE id=?", (_iso(), rid)); c.commit()
+            c.execute("UPDATE app_payreq SET status='ok', decided=?, reason='' WHERE id=?", (_iso(), rid))
+            try:
+                import app_grow; app_grow.push(r[0], "👑 To‘lov tasdiqlandi", "Premium %d kunga faollashtirildi. Omad tilaymiz!" % d, "pay", c)
+            except Exception: pass
+            c.commit()
             return {"ok": True, "until": until}
         if r[3] == "ok": raise PayErr(409, "Tasdiqlangan arizani rad etib bo‘lmaydi.")
-        c.execute("UPDATE app_payreq SET status='no', decided=?, reason=? WHERE id=?", (_iso(), str(reason or "").strip()[:160] or "Chek tasdiqlanmadi", rid)); _promo_release(c, rid); c.commit()
+        why = str(reason or "").strip()[:160] or "Chek tasdiqlanmadi"
+        c.execute("UPDATE app_payreq SET status='no', decided=?, reason=? WHERE id=?", (_iso(), why, rid)); _promo_release(c, rid)
+        try:
+            import app_grow; app_grow.push(r[0], "To‘lov arizasi rad etildi", why + ". Qayta urinib ko‘ring yoki admin bilan bog‘laning.", "pay", c)
+        except Exception: pass
+        c.commit()
     return {"ok": True}
 
 
