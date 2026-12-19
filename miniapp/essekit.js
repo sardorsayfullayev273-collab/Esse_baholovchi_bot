@@ -111,7 +111,7 @@
 
   /* ---------- kitob sahifasi ---------- */
   var CUR = { b: null, c: 0 };
-  var FREE_ESSE = { kop: 1 };   // v195: bepul ochiq bitta qo'llanma («Eng ko'p xatolar»); qolganlari Premium
+  var FREE_ESSE = { d1: 1, kop: 1 };   // v195: bepul ochiq bitta qo'llanma («Eng ko'p xatolar»); qolganlari Premium
   var FREE_CH = { 'd1:3': 1, 'd4:5': 1 };   // v205: «Menga nima kerak?» dagi bepul boblar (Kirish, Imlo xatolari)
   function chLocked(b, c) { return esLocked(b) && c !== 0 && !FREE_CH[b + ':' + c]; }   // har bir qo'llanmaning 1-bobi namuna sifatida bepul
   function esLocked(id) { return !!(window.APKU && APKU.locked && APKU.locked() && !FREE_ESSE[id]); }
@@ -224,6 +224,10 @@
       }
       function grow() {
         if (nx >= n) return false;
+        if (chLocked(CUR.b, nx)) {   // v208: bepul namunadan keyingi boblar yopiq — keyingi bobga o'tkazmaymiz
+          if (!box.querySelector('.ekLockEnd')) { var lk = document.createElement('div'); lk.className = 'ekLockEnd'; lk.innerHTML = '<b>🔒 Keyingi boblar Premium uchun</b><span>Bu qo‘llanmaning 1-bobi namuna sifatida bepul. Davomini o‘qish uchun obuna bo‘ling.</span><button type="button" class="ekGold" id="ekUnlock">👑 Davomini ochish</button>'; box.appendChild(lk); }
+          nx = n + 1; return false;
+        }
         var d = document.createElement('div'); d.innerHTML = secHTML(nx); var sec = d.firstChild; box.appendChild(sec); sects.push(sec); nx++;
         if (nx >= n) { var f = document.createElement('div'); f.className = 'ekFin'; f.innerHTML = '<b>🎉 Kitob tugadi</b><button type="button" class="ekGold" id="ekFin">🎯 Mashq qilish</button><button type="button" class="ekGhost" id="ekAgain">Boshidan o‘qish</button>'; box.appendChild(f); }
         return true;
@@ -264,6 +268,7 @@
       rd.onclick = function (e) {
         var t = e.target.closest('[data-topic]'); if (t) { try { U.essayWithTopic(t.getAttribute('data-topic')); } catch (x) { openSection('apkEssay'); } return; }
         var ex = e.target.closest('[data-ex]'); if (ex) { var i = +ex.getAttribute('data-ex'); startQuiz({ tags: bk.ch[i].ex, title: bk.ch[i].t }); return; }
+        if (e.target.closest('#ekUnlock')) { esPay(); return; }
         if (e.target.closest('#ekPrev')) { openRead(CUR.b, c0 - 1); return; }
         if (e.target.closest('#ekFin')) { var tg = []; bk.ch.forEach(function (c) { (c.ex || []).forEach(function (x) { if (tg.indexOf(x) < 0) tg.push(x); }); }); startQuiz({ tags: tg.length ? tg : null, title: m.t }); return; }
         if (e.target.closest('#ekAgain')) { openRead(CUR.b, 0); return; }
