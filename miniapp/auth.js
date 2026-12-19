@@ -39,6 +39,9 @@
 
     var name = h('input', { type: 'text', placeholder: 'Ism va familiya', autocomplete: 'name', maxLength: 60 });
     var fName = field('Ismingiz (majburiy)', USER_SVG, name); fName.style.display = 'none';
+    var refIn = h('input', { type: 'text', placeholder: 'Masalan: K7M2QX', autocomplete: 'off', autocapitalize: 'characters', maxLength: 8 });
+    var fRef = field('Taklif kodi (ixtiyoriy) — +3 kun Premium', USER_SVG, refIn); fRef.style.display = 'none';
+    try { var _rq = new URLSearchParams(location.search).get('ref'); if (_rq) refIn.value = String(_rq).toUpperCase().slice(0, 8); } catch (e) {}
 
     var pass = h('input', { type: 'password', placeholder: 'Kamida 6 belgi', autocomplete: 'current-password', maxLength: 64 });
     var eye = h('button', { type: 'button' }, ['Ko‘rsat']);
@@ -53,10 +56,10 @@
     var go = h('button', { type: 'button', cls: 'auGo', id: 'apkGo' }, ['Kirish']);
     var hint = h('div', { cls: 'auHint' }, ['Bitta hisob — 2 ta qurilmada ishlaydi.']);
 
-    var card = h('div', { cls: 'auCard' }, [tabs, fName, fPhone, fPass, fCode, msg, go, hint]);
+    var card = h('div', { cls: 'auCard' }, [tabs, fName, fPhone, fPass, fRef, fCode, msg, go, hint]);
     wrap.appendChild(card);
     wrap.appendChild(h('div', { cls: 'auPerks', html: '<div><b>🎁</b>Bepul boshlang<small>1 esse + kunlik mashq</small></div><div><b>🏆</b>A+ yo‘li<small>Ball va daraja</small></div><div><b>💎</b>Premium<small>To‘liq tayyorlov</small></div>' }));
-    var fAdm = h('button', { type: 'button' }, ['Admin kirishi']), fHelp = h('button', { type: 'button' }, ['Parolni unutdim · Admin bilan bog‘lanish']);
+    var fAdm = h('button', { type: 'button' }, ['Admin kirishi']), fHelp = h('button', { type: 'button' }, ['Parolni unutdim']);
     wrap.appendChild(h('div', { cls: 'auFoot' }, [fAdm, fHelp]));
     var ov = h('div', { id: 'apkAuth' }, [wrap]); document.body.appendChild(ov);
 
@@ -64,14 +67,27 @@
       mode = m; var up = m === 'up';
       fLabel.textContent = up ? 'Telefon raqam' : 'Telefon yoki login'; phone.placeholder = up ? '90 123 45 67' : 'Telefon yoki login'; phone.value = ''; pre.style.display = up ? 'block' : 'none'; phone.inputMode = up ? 'numeric' : 'text';
       tIn.className = up ? '' : 'on'; tUp.className = up ? 'on' : '';
-      fName.style.display = up ? 'block' : 'none';
+      fName.style.display = up ? 'block' : 'none'; fRef.style.display = (up && !adminMode) ? 'block' : 'none';
       go.textContent = adminMode ? 'Admin sifatida bog‘lash' : (up ? 'Ro‘yxatdan o‘tish — bepul' : 'Kirish');
       pass.autocomplete = up ? 'new-password' : 'current-password'; msg.textContent = ''; msg.className = 'auMsg';
       hint.textContent = up ? 'Ro‘yxatdan o‘tish bepul. Premium keyinroq, xohlasangiz.' : 'Bitta hisob — 2 ta qurilmada ishlaydi.';
     }
     tIn.addEventListener('click', function () { setMode('in'); }); tUp.addEventListener('click', function () { adminMode = false; fCode.classList.remove('show'); setMode('up'); });
     fAdm.addEventListener('click', function () { adminMode = !adminMode; fCode.classList.toggle('show', adminMode); fAdm.textContent = adminMode ? 'Oddiy kirish' : 'Admin kirishi'; setMode('in'); });
-    fHelp.addEventListener('click', function () { ctx.openExt(ctx.adminUrl()); });
+    fHelp.addEventListener('click', function () {
+      var raw = phone.value.trim();
+      if (!raw) { fail('Avval yuqoridagi maydonga telefon raqamingizni yozing, so‘ng «Parolni unutdim»ni bosing.'); try { phone.focus(); } catch (e) {} return; }
+      var lg = numeric(raw) ? '998' + raw.replace(/\D/g, '').replace(/^998/, '') : raw;
+      fHelp.disabled = true; msg.className = 'auMsg'; msg.textContent = 'Yuborilmoqda…';
+      ctx.api('/api/app/forgot', { login: lg }, false).then(function (r) {
+        fHelp.disabled = false;
+        if (r && r.ok) {
+          msg.className = 'auMsg ok'; msg.textContent = r.msg || 'So‘rov yuborildi.';
+          var b = h('button', { type: 'button', cls: 'auGo', style: 'margin-top:10px' }, ['✈️ Adminga Telegramda yozish']);
+          b.addEventListener('click', function () { ctx.openExt(ctx.adminUrl()); }); msg.appendChild(b);
+        } else msg.textContent = (r && r.error) || 'Xatolik. Qayta urinib ko‘ring.';
+      }).catch(function () { fHelp.disabled = false; msg.textContent = 'Internetga ulanib bo‘lmadi.'; });
+    });
 
     function fail(t) { msg.className = 'auMsg'; msg.textContent = t; go.disabled = false; busy = false; }
     go.addEventListener('click', function () {
@@ -87,7 +103,7 @@
       var path = up ? '/api/app/register' : '/api/app/login';
       if (adminMode) { body.code = code.value; path = '/api/app/register'; }
       ctx.api(path, body, false).then(function (r) {
-        if (r && r.ok && r.token) { msg.className = 'auMsg ok'; msg.textContent = 'Tayyor! Kirilmoqda…'; ctx.done(r, mode === 'up' ? name.value.trim() : ''); }
+        if (r && r.ok && r.token) { try { if (up && refIn.value.trim()) localStorage.setItem('ms_ref_pending', refIn.value.trim().toUpperCase()); } catch (e) {} msg.className = 'auMsg ok'; msg.textContent = 'Tayyor! Kirilmoqda…'; ctx.done(r, mode === 'up' ? name.value.trim() : ''); }
         else fail((r && r.error) || 'Xatolik. Qayta urinib ko‘ring.');
       }).catch(function () { fail('Internetga ulanib bo‘lmadi.'); });
     });

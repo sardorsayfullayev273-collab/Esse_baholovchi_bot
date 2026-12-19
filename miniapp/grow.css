@@ -1,0 +1,39 @@
+/* v209 — oflayn xabar, 🔔, referal, ulashish, admin so'rovlar */
+#gwOff{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:100040;display:none;align-items:center;gap:10px;background:#7a1020;color:#fff;border-radius:14px;padding:10px 12px;font:600 13px/1.35 system-ui,Roboto,Arial,sans-serif;box-shadow:0 8px 24px #0006}
+#gwOff.on{display:flex}
+#gwOff button{margin-left:auto;flex:none;border:0;background:#fff;color:#7a1020;border-radius:10px;padding:7px 10px;font-weight:700;font-size:12px}
+.gwSh{position:fixed;inset:0;z-index:100030;background:rgba(7,14,40,.55);display:flex;align-items:flex-end;justify-content:center}
+.gwBox{position:relative;width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#f6f8fc;color:#0b1843;border-radius:24px 24px 0 0;padding:20px 16px calc(22px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px #0006;animation:gwUp .22s ease-out}
+@keyframes gwUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.gwBox h3{margin:0 40px 12px 2px;font-size:19px}
+.gwX{position:absolute;right:12px;top:12px;width:34px;height:34px;border-radius:50%;border:0;background:#e4e9f3;color:#0b1843;font-size:15px}
+.gwEmpty{text-align:center;color:#5e677b;padding:26px 8px;font-size:14px;line-height:1.5}
+.gwGift{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#0f3a9e,#0a2a78);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px;cursor:pointer}
+.gwGift b{font-size:26px}.gwGift span{flex:1}.gwGift strong{display:block;font-size:15px}.gwGift small{display:block;color:#f5c542;font-size:12px;margin-top:2px}.gwGift em{font-size:24px;font-style:normal;opacity:.7}
+.gwIt{display:flex;gap:10px;background:#fff;border:1px solid #e1e6f0;border-radius:14px;padding:11px 12px;margin-bottom:8px}
+.gwIt.new{border-color:#f0b400;background:#fffaf0}
+.gwIt>b{font-size:22px;flex:none}.gwIt strong{font-size:14.5px;display:block}.gwIt p{margin:3px 0 0;font-size:13px;color:#3b4560;line-height:1.4}.gwIt small{display:block;margin-top:4px;color:#8a93a8;font-size:11.5px}
+.gwHow{font-size:13.5px;line-height:1.5;color:#3b4560;margin-bottom:12px}
+.gwCode{text-align:center;background:#fff;border:2px dashed #f0b400;border-radius:18px;padding:14px 8px;margin-bottom:12px}
+.gwCode small{display:block;color:#5e677b;font-size:12px}.gwCode b{display:block;font-size:38px;letter-spacing:6px;color:#0a2a78;margin-top:4px}
+.gwRow{display:flex;gap:8px;margin:8px 0}
+.gwBtn{flex:1;border:1px solid #cdd6e8;background:#fff;color:#0b1843;border-radius:14px;padding:12px 8px;font-weight:700;font-size:14px}
+.gwBtn.gold{background:linear-gradient(180deg,#ffd75e,#f0a800);border-color:#d99a00;color:#2b1f00}
+.gwBtn:disabled{opacity:.5}
+.gwStat{display:flex;gap:8px;margin:10px 0}.gwStat div{flex:1;background:#fff;border:1px solid #e1e6f0;border-radius:14px;text-align:center;padding:10px 4px}.gwStat b{display:block;font-size:22px;color:#0a2a78}.gwStat span{font-size:12px;color:#5e677b}
+.gwFr div{display:flex;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e1e6f0;border-radius:12px;padding:9px 12px;margin-bottom:6px;font-size:14px}.gwFr small{color:#8a93a8;font-size:12px}
+.gwEnter{margin-top:14px;background:#fff;border:1px solid #e1e6f0;border-radius:16px;padding:12px}.gwEnter b{font-size:14px}
+.gwEnter input{flex:2;min-width:0;border:1px solid #cdd6e8;border-radius:12px;padding:11px;font-size:16px;text-transform:uppercase;letter-spacing:2px}
+.gwPrev{display:block;width:100%;max-width:340px;margin:4px auto 10px;border-radius:16px;box-shadow:0 8px 24px #0b184333}
+.gwTip{text-align:center;color:#8a93a8;font-size:12px;margin:6px 0 0}
+.gwShareBtn{display:block;width:100%;margin:12px 0 0;border:0;border-radius:16px;padding:14px;font-weight:800;font-size:15px;color:#2b1f00;background:linear-gradient(180deg,#ffd75e,#f0a800);box-shadow:0 6px 16px #f0a80040}
+.mgRes .gwShareBtn{margin-top:10px}
+.gwAdm{margin-bottom:12px}
+.gwAdmBt{display:flex;gap:8px;flex-wrap:wrap}.gwAdmBt button{flex:1;min-width:140px;border:1px solid #cdd6e8;background:#fff;border-radius:12px;padding:10px;font-weight:700;font-size:13px;color:#0b1843}
+.gwPwH{display:block;margin:12px 0 6px;color:#a4161a}
+.gwPwI{display:flex;align-items:center;gap:8px;background:#fff4f4;border:1px solid #f1c5c8;border-radius:12px;padding:9px 10px;margin-bottom:6px}
+.gwPwI>div{flex:1;min-width:0}.gwPwI strong{display:block;font-size:14px}.gwPwI small{display:block;color:#6a7288;font-size:11.5px;margin-top:2px}
+.gwPwI button{flex:none;border:0;background:#0a2a78;color:#fff;border-radius:10px;padding:8px 10px;font-weight:700;font-size:12.5px}.gwPwI button.g{background:#e4e9f3;color:#3b4560}
+
+#gwPers{margin:0 0 12px}.gwSecH{margin:12px 2px 6px;font-size:13px;color:#5e677b;text-transform:uppercase;letter-spacing:.04em}
+#gwPers .gwGift{margin-top:4px}

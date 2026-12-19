@@ -61,6 +61,8 @@
     var box = document.createElement('div'); box.className = 'apkPf';
     box.innerHTML =
       '<button type="button" data-a="rating">🏆 Reyting<small>Eng yaxshi natijalar</small></button>' +
+      '<button type="button" data-a="ref">🎁 Do‘st taklif qilish<small>Ikkalangizga +3 kun Premium</small></button>' +
+      '<button type="button" data-a="inbox">🔔 Xabarlar<small>To‘lov, bonus va yangiliklar</small></button>' +
       '<button type="button" data-a="contact">💬 Adminga murojaat<small>Savol va takliflar</small></button>' +
       '<button type="button" data-a="passwd">🔑 Parolni almashtirish<small>Yangi parol o‘rnating</small></button>' +
       '<button type="button" data-a="logout" class="danger">🚪 Dasturdan chiqish<small>Hisobdan chiqasiz</small></button>';
@@ -77,6 +79,8 @@
     box.addEventListener('click', function (e) {
       var t = e.target.closest('button'); if (!t) return; var a = t.getAttribute('data-a');
       if (a === 'rating') openSection('rating');
+      else if (a === 'ref') { if (window.GROW) GROW.openRef(); }
+      else if (a === 'inbox') { if (window.GROW) GROW.openInbox(); }
       else if (a === 'contact') { var u = (typeof authorUser === 'function' && authorUser()) || 'Sardor_Sayfullayev777'; location.href = 'https://t.me/' + String(u).replace(/^@/, ''); }
       else if (a === 'logout') { if (confirm('Dasturdan chiqasizmi? Qayta kirish uchun login va parol kerak bo‘ladi.')) { try { fetch('/api/app/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(function () {}); } catch (x) {} setTimeout(function () { window.apkLogout && window.apkLogout(); }, 250); } }
       else if (a === 'passwd') {
