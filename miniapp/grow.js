@@ -246,7 +246,7 @@ function openInbox() { try { openSection('apkNotices'); } catch (e) {} }
   window.GROW = { openInbox: openInbox, openRef: openRef, share: shareCard, poll: pollInbox };
 
   /* ---------- v214: 🏅 Yutuqlar (faqat Mashq bo'limida): daraja, kunlik vazifa, nishon, haftalik reyting, bellashuv ---------- */
-  var HUB = null, hubAt = 0, hubBusy = false, GAMEN = { castle: 'Qal‘a himoyasi', poyga: 'Poyga' };
+  var HUB = null, hubAt = 0, hubBusy = false, GAMEN = { castle: 'Qal‘a himoyasi', poyga: 'Poyga', gift: 'Sovg‘a qutisi' };
   function loadHub(force, cb) {
     if (hubBusy) return; if (!force && HUB && Date.now() - hubAt < 60000) { if (cb) cb(HUB); return; }
     hubBusy = true;
@@ -330,7 +330,7 @@ function openInbox() { try { openSection('apkNotices'); } catch (e) {} }
       if (!r || !r.s) { say('Avval Qal‘a himoyasi yoki Poygada o‘ynang — natijangiz bilan do‘stni chaqirasiz.'); return; }
       challengeShare({ g: r.g, l: r.l, s: r.s });
     };
-    var go = $('gwChGo'); if (go) go.onclick = function () { var cc = chGet(); try { if (cc && cc.g === 'castle' && window.openCastle) window.openCastle(); else if (cc && cc.g === 'poyga' && window.openPoyga) window.openPoyga(); } catch (e) {} };
+    var go = $('gwChGo'); if (go) go.onclick = function () { var cc = chGet(); try { if (cc && cc.g === 'castle' && window.openCastle) window.openCastle(); else if (cc && cc.g === 'poyga' && window.openPoyga) window.openPoyga(); else if (cc && cc.g === 'gift' && window.openGift) window.openGift(); } catch (e) {} };
   }
   function hubBox() {
     var m = $('mashq'); if (!m || m.classList.contains('hidden') || !loggedIn()) return;

@@ -158,6 +158,9 @@
           fireb: function () { noise(0.45, 0.35, 'bandpass', 500, 2600, 1.3); noise(0.5, 0.14, 'highpass', 3000, 0, 0.8, 0.1); tone(220, 700, 0.3, 0.1, 'sawtooth'); },
           wall: function () { tone(70, 30, 0.35, 0.8, 'sine'); noise(0.5, 0.5, 'lowpass', 1200, 150, 0.8); for (var i = 0; i < 6; i++) tone(500 + Math.random() * 800, 200, 0.05, 0.1, 'square', 0.1 + i * 0.07 + Math.random() * 0.05); },
           drum: function () { tone(110, 45, 0.3, 0.7, 'sine'); noise(0.08, 0.2, 'bandpass', 900, 400, 1); },
+          pop: function () { tone(300, 720, 0.1, 0.32, 'sine'); noise(0.07, 0.2, 'bandpass', 2200, 4200, 1); },
+          gift: function () { [880, 1175, 1568, 2093, 2637].forEach(function (f, i) { tone(f, 0, 0.4, 0.14, 'triangle', i * 0.065); }); noise(0.5, 0.07, 'highpass', 5200, 0, 0.8, 0.1); },
+          box: function () { tone(120, 55, 0.16, 0.6, 'sine'); tone(110, 50, 0.14, 0.5, 'sine', 0.13); noise(0.1, 0.18, 'lowpass', 700, 200, 0.8); },
           gallop: function () { tone(75, 40, 0.07, 0.35, 'sine'); tone(85, 40, 0.07, 0.3, 'sine', 0.11); noise(0.04, 0.12, 'bandpass', 1100, 400, 1, 0.01); noise(0.04, 0.1, 'bandpass', 1300, 500, 1, 0.12); }
         };
         if (k === 'ok') { tone(784, 0, 0.22, 0.28, 'triangle'); tone(1175, 0, 0.3, 0.26, 'triangle', 0.09); }
@@ -437,9 +440,142 @@
     $('mgA').onclick = function () { jfStart(JF.lv); }; $('mgM').onclick = jfMenu;
   }
 
+
+  /* ======================================================= SOVG'A QUTISI (v216) — Juftlik topish o'rniga */
+  var GB = { data: null, sm: null, cat: 'sin', lv: 0, q: [], i: 0, ok: 0, bad: 0, st: 0, best: 0, mist: [], lock: false };
+  var GBCAT = { sin: ['Sinonim', 'so‘zning ma’nodoshi'], par: ['Paronim', 'so‘zning ma’nosi'], obraz: ['Badiiy asar obrazlari', 'obraz ↔ asar'], all: ['Aralash', 'hammasidan'] };
+  var GBLV = [8, 12, 16], GBCOL = [['#ff5a6e', '#b3122e'], ['#4d8dff', '#1c4fc9'], ['#2ccf8d', '#0d8257']], GBGIFT = ['⭐', '💎', '🏆', '🪙', '🌟', '🎖️'];
+  function gift() {
+    open('Sovg‘a qutisi', 'play', 'juft');
+    body('<div class="mgLoad">⏳ Yuklanmoqda…</div>');
+    Promise.all([getJ('juft_data.json'), prem()]).then(function (r) { GB.data = r[0]; GB.sm = null; gbMenu(); }).catch(function () { body('<div class="mgErr">Ma‘lumotni yuklab bo‘lmadi. Internetni tekshiring.</div>'); });
+  }
+  function gbMenu() {
+    info(''); unsub();
+    var h = '<div class="mgHero"><small>SO‘Z BOYLIGI • O‘YIN</small><h2>🎁 Sovg‘a qutisi</h2><p>Savolda bitta so‘z chiqadi. 3 ta qutidan to‘g‘ri javobi borini oching — sovg‘a sizniki!</p></div><div class="mgH3">Mavzu</div><div class="mgCats">';
+    Object.keys(GBCAT).forEach(function (k) { h += '<button type="button" class="mgCat" data-c="' + k + '"><b>' + E(GBCAT[k][0]) + '</b><span>' + E(GBCAT[k][1]) + '</span></button>'; });
+    h += '</div><p class="mgNote">Hamma mavzu bepul. Har mavzuda 3 daraja: 8, 12 va 16 savol.</p>';
+    body(h);
+    Array.prototype.forEach.call(document.querySelectorAll('.mgCat'), function (b) { b.onclick = function () { gbLevels(b.dataset.c); }; });
+  }
+  function gbLevels(cat) {
+    GB.cat = cat; var p = LS.g('mg_gift', {}), h = '<button type="button" class="mgBk" id="mgBk">‹ Mavzular</button><div class="mgH3">' + E(GBCAT[cat][0]) + '</div><div class="mgLv three">';
+    GBLV.forEach(function (n, i) { var s = (p[cat + i] || 0); h += '<button type="button" class="mgLb" data-i="' + i + '">' + n + '<small>savol ' + ('★★★'.slice(0, s) + '☆☆☆'.slice(0, 3 - s)) + '</small></button>'; });
+    h += '</div>'; body(h); $('mgBk').onclick = gbMenu;
+    Array.prototype.forEach.call(document.querySelectorAll('.mgLb'), function (b) { b.onclick = function () { gbStart(+b.dataset.i); }; });
+  }
+  /* sinonim xaritasi: so'z -> {ma'nodoshlar} */
+  function gbMap() {
+    if (GB.sm) return GB.sm; var m = {};
+    function add(a, b) { var k = a.toLowerCase(); (m[k] = m[k] || { w: a, s: {} }).s[b.toLowerCase()] = b; }
+    GB.data.sin.forEach(function (p) { var a = String(p[0]).trim(), b = String(p[1]).trim(); if (!a || !b || a.toLowerCase() === b.toLowerCase()) return; add(a, b); add(b, a); });
+    GB.sm = m; return m;
+  }
+  function gbMean(t) { var parts = String(t).split(','), r = parts[0].trim(); if (parts[1] && (r + ', ' + parts[1].trim()).length <= 34) r += ', ' + parts[1].trim(); return short(r, 38); }
+  function gbPick(arr, n, bad) { var out = [], tries = 0; while (out.length < n && tries++ < 400) { var x = arr[Math.floor(Math.random() * arr.length)]; var k = String(x).toLowerCase(); if (bad[k]) continue; bad[k] = 1; out.push(x); } return out; }
+  function gbMakeSin(m, keys, used) {
+    for (var t = 0; t < 60; t++) {
+      var k = keys[Math.floor(Math.random() * keys.length)], e = m[k]; if (used[k] || e.w.length > 20) continue;
+      var parts = Object.keys(e.s).map(function (x) { return e.s[x]; }).filter(function (x) { return x.length <= 22; }); if (!parts.length) continue;
+      var bad = {}; bad[k] = 1; Object.keys(e.s).forEach(function (x) { bad[x] = 1; var m2 = m[x]; if (m2) Object.keys(m2.s).forEach(function (y) { bad[y] = 1; }); });
+      var pool = keys.filter(function (x) { return m[x].w.length <= 22; }).map(function (x) { return m[x].w; });
+      var odd = parts.length >= 2 && Math.random() < 0.3, q;
+      if (odd) {
+        var two = shuffle(parts).slice(0, 2), non = gbPick(pool, 1, JSON.parse(JSON.stringify(bad))); if (non.length < 1) continue;
+        var opts = shuffle([{ t: two[0], ok: 0 }, { t: two[1], ok: 0 }, { t: non[0], ok: 1 }]);
+        q = { tag: 'SINONIM', w: e.w, p: '«' + e.w + '» ga sinonim BO‘LMAGAN so‘zni toping', o: opts.map(function (x) { return x.t; }), a: opts.findIndex(function (x) { return x.ok; }), e: e.w + ' ≈ ' + two[0] + ', ' + two[1] + '. «' + non[0] + '» ma’nodosh emas.' };
+      } else {
+        var one = parts[Math.floor(Math.random() * parts.length)], ds = gbPick(pool, 2, JSON.parse(JSON.stringify(bad))); if (ds.length < 2) continue;
+        var o2 = shuffle([{ t: one, ok: 1 }, { t: ds[0], ok: 0 }, { t: ds[1], ok: 0 }]);
+        q = { tag: 'SINONIM', w: e.w, p: '«' + e.w + '» so‘ziga sinonim (ma’nodosh) qaysi?', o: o2.map(function (x) { return x.t; }), a: o2.findIndex(function (x) { return x.ok; }), e: e.w + ' ≈ ' + parts.slice(0, 3).join(', ') };
+      }
+      used[k] = 1; return q;
+    }
+    return null;
+  }
+  function gbMakePar(used) {
+    var P = GB.data.par; for (var t = 0; t < 60; t++) {
+      var x = P[Math.floor(Math.random() * P.length)], key = 'p' + x[0].toLowerCase() + x[2]; if (used[key] || !x[1]) continue;
+      var cor = gbMean(x[1]), bad = {}; bad[cor.toLowerCase()] = 1; var ds = [];
+      var mate = P.filter(function (y) { return y[2] === x[2] && y[0] !== x[0]; })[0]; if (mate) { var mm = gbMean(mate[1]); if (!bad[mm.toLowerCase()]) { bad[mm.toLowerCase()] = 1; ds.push(mm); } }
+      var pool = P.map(function (y) { return gbMean(y[1]); }); ds = ds.concat(gbPick(pool, 2 - ds.length, bad)); if (ds.length < 2) continue;
+      var o = shuffle([{ t: cor, ok: 1 }, { t: ds[0], ok: 0 }, { t: ds[1], ok: 0 }]);
+      used[key] = 1; return { tag: 'PARONIM', w: x[0], p: '«' + x[0] + '» so‘zining ma’nosi qaysi?', o: o.map(function (z) { return z.t; }), a: o.findIndex(function (z) { return z.ok; }), e: x[2] + ' — ' + x[0] + ': ' + x[1] };
+    }
+    return null;
+  }
+  function gbMakeOb(used) {
+    var O = GB.data.obraz; for (var t = 0; t < 60; t++) {
+      var x = O[Math.floor(Math.random() * O.length)], key = 'o' + x[0] + x[1]; if (used[key]) continue;
+      var bad = {}; bad[x[1].toLowerCase()] = 1; var ds = gbPick(O.map(function (y) { return y[1]; }), 2, bad); if (ds.length < 2) continue;
+      var o = shuffle([{ t: x[1], ok: 1 }, { t: ds[0], ok: 0 }, { t: ds[1], ok: 0 }]);
+      used[key] = 1; return { tag: 'BADIIY ASAR', w: x[0], p: '«' + x[0] + '» qaysi asarning qahramoni?', o: o.map(function (z) { return z.t; }), a: o.findIndex(function (z) { return z.ok; }), e: x[0] + ' — «' + x[1] + '». ' + short(x[2] || '', 150) };
+    }
+    return null;
+  }
+  function gbBuild(cat, n) {
+    var m = gbMap(), keys = Object.keys(m), used = {}, out = [], guard = 0;
+    while (out.length < n && guard++ < n * 8) {
+      var c = cat === 'all' ? (Math.random() < 0.5 ? 'sin' : Math.random() < 0.5 ? 'par' : 'obraz') : cat, q = c === 'sin' ? gbMakeSin(m, keys, used) : c === 'par' ? gbMakePar(used) : gbMakeOb(used);
+      if (q) out.push(q);
+    }
+    return out;
+  }
+  function gbStart(li) {
+    sub(function () { gbLevels(GB.cat); });
+    GB.lv = li; GB.q = gbBuild(GB.cat, GBLV[li]); GB.i = 0; GB.ok = 0; GB.bad = 0; GB.st = 0; GB.best = 0; GB.mist = []; GB.lock = false;
+    if (!GB.q.length) { body('<div class="mgErr">Savollar tuzilmadi.</div>'); return; }
+    gbShow();
+  }
+  function gbShow() {
+    var q = GB.q[GB.i], n = GB.q.length; GB.lock = false;
+    info('<span class="gbInfo">' + (GB.i + 1) + '/' + n + (GB.st >= 2 ? ' • 🔥' + GB.st : '') + '</span>');
+    var h = '<div class="gbBar"><i style="width:' + Math.round(GB.i / n * 100) + '%"></i></div><div class="gbQ"><small>' + E(q.tag) + '</small><div class="gbW">' + E(q.w) + '</div><div class="gbP">' + E(q.p) + '</div></div><div class="gbRow" id="gbRow">' +
+      q.o.map(function (t, k) { var c = GBCOL[k]; return '<button type="button" class="gbBox" data-k="' + k + '" style="--i:' + k + ';--c1:' + c[0] + ';--c2:' + c[1] + '"><span class="gbG"><span class="gbBody"></span><span class="gbLid"><b class="bw"></b></span><span class="gbOut"></span></span><span class="gbTag">' + E(t) + '</span></button>'; }).join('') +
+      '</div><div class="gbFb" id="gbFb"></div><div class="gbFoot"><button type="button" class="mgBtn g" id="gbQ">Chiqish</button></div>';
+    body(h);
+    $('gbQ').onclick = function () { gbLevels(GB.cat); };
+    Array.prototype.forEach.call(document.querySelectorAll('.gbBox'), function (b) { b.onclick = function () { gbPickBox(+b.dataset.k); }; });
+  }
+  function gbSparks(box, n) {
+    var g = box.querySelector('.gbG'); if (!g) return;
+    for (var i = 0; i < n; i++) { var s = document.createElement('i'); s.className = 'gbSp'; var a = Math.random() * 6.28, d = 40 + Math.random() * 46; s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', (Math.sin(a) * d - 24) + 'px'); s.style.background = ['#ffd45e', '#ff7b9c', '#6fe3ff', '#8dffb0', '#fff'][i % 5]; s.style.animationDelay = (Math.random() * 0.12) + 's'; g.appendChild(s); }
+  }
+  function gbOpenBox(b, good, emoji) { b.classList.add('open', good ? 'good' : 'bad'); var o = b.querySelector('.gbOut'); if (o) o.textContent = emoji; if (good) gbSparks(b, 16); }
+  function gbPickBox(k) {
+    if (GB.lock) return; GB.lock = true;
+    var q = GB.q[GB.i], boxes = document.querySelectorAll('.gbBox'), good = k === q.a, b = boxes[k];
+    try { MS.sfx('pop'); } catch (e) {}
+    if (good) {
+      GB.ok++; GB.st++; if (GB.st > GB.best) GB.best = GB.st;
+      gbOpenBox(b, true, GBGIFT[Math.floor(Math.random() * GBGIFT.length)]); setTimeout(function () { try { MS.sfx('gift'); } catch (e) {} }, 120);
+      var fb = $('gbFb'); fb.innerHTML = '<div class="gbOkMsg">✨ Barakalla! ' + (GB.st >= 3 ? '🔥 ' + GB.st + ' ta ketma-ket' : 'To‘g‘ri javob') + '</div>';
+      setTimeout(gbNext, 1100);
+    } else {
+      GB.bad++; GB.st = 0; GB.mist.push(q); try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+      gbOpenBox(b, false, '💨'); setTimeout(function () { try { MS.sfx('box'); MS.sfx('bad'); } catch (e) {} }, 80);
+      setTimeout(function () { gbOpenBox(boxes[q.a], true, '🎁'); try { MS.sfx('pop'); } catch (e) {} }, 750);
+      setTimeout(function () { var fb = $('gbFb'); if (!fb) return; fb.innerHTML = '<div class="gbBadMsg"><b>To‘g‘ri javob: ' + E(q.o[q.a]) + '</b><span>' + E(q.e) + '</span><button type="button" class="mgBtn" id="gbNx">Davom etish ›</button></div>'; if ($('gbNx')) $('gbNx').onclick = gbNext; }, 1050);
+    }
+  }
+  function gbNext() { if (!$('gbRow')) return; GB.i++; if (GB.i >= GB.q.length) gbEnd(); else gbShow(); }
+  function gbEnd() {
+    var n = GB.q.length, st = GB.bad <= Math.floor(n * 0.1) ? 3 : GB.bad <= Math.floor(n * 0.3) ? 2 : 1, win = GB.ok >= n * 0.6;
+    var p = LS.g('mg_gift', {}), key = GB.cat + GB.lv; p[key] = Math.max(p[key] || 0, st); LS.s('mg_gift', p);
+    try { window.GROW_REPORT && GROW_REPORT({ game: 'gift', lv: GB.lv + 1, win: win, correct: GB.ok, wrong: GB.bad, best: GB.best }); } catch (e) {}
+    info('');
+    var h = '<div class="mgRes"><div style="font-size:48px">🎁</div><h2>' + (win ? 'Sovg‘alar sizniki!' : 'Yana urinib ko‘ring') + '</h2><div class="mgStars">' + stars(win ? st : 0) + '</div><div class="mgKv"><div><b>' + GB.ok + '/' + n + '</b><span>to‘g‘ri</span></div><div><b>' + GB.bad + '</b><span>xato</span></div><div><b>' + GB.best + '</b><span>eng uzun seriya</span></div></div>' +
+      (GB.mist.length ? '<div class="mgH3" style="text-align:left">Takrorlang</div>' + GB.mist.slice(0, 12).map(function (q) { return '<details class="mgDet"><summary>' + E(q.w) + '</summary><div class="mgV">' + E(q.o[q.a]) + '</div><div class="mgE">' + E(q.e) + '</div></details>'; }).join('') : '') +
+      '<div class="mgBtns">' + (win && GB.lv < 2 ? '<button class="mgBtn" id="mgN">Keyingi daraja ›</button>' : '') + (win ? '<button class="mgBtn" id="mgC" style="background:linear-gradient(135deg,#ffd45e,#e09a00)">🏅 A+ sertifikat</button>' : '') + '<button class="mgBtn g" id="mgA">Qayta o‘ynash</button><button class="mgBtn g" id="mgM">Mavzular</button></div></div>';
+    body(h); try { MS.sfx(win ? 'win' : 'lose'); } catch (e) {}
+    if ($('mgC')) $('mgC').onclick = function () { cert({ game: 'Sovg‘a qutisi', lv: GB.lv + 1, stars: st }); };
+    if ($('mgN')) $('mgN').onclick = function () { gbStart(GB.lv + 1); };
+    $('mgA').onclick = function () { gbStart(GB.lv); }; $('mgM').onclick = gbMenu;
+  }
+
   /* ======================================================= KIRISH KARTALARI (Mashq sahifasi) */
-  var GAMES = [['bayt', '📜', 'Bayt yig‘ish', 'She’riy san’atlar', bayt], ['juft', '🃏', 'Juftlik topish', 'Sinonim, paronim, obrazlar', juft]];
-  window.openBayt = bayt; window.openJuft = juft;
+  var GAMES = [['bayt', '📜', 'Bayt yig‘ish', 'She’riy san’atlar', bayt], ['gift', '🎁', 'Sovg‘a qutisi', 'Sinonim, paronim, obrazlar', gift]];
+  window.openBayt = bayt; window.openJuft = gift; window.openGift = gift;
   function inject() {
     var m = $('mashq'); if (!m || m.querySelector('.mgRow')) return;
     Array.prototype.forEach.call(m.querySelectorAll('.pgBig'), function (x) { x.remove(); });
