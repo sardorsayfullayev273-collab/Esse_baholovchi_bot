@@ -4,7 +4,7 @@
   'use strict';
   var U = window.APKU; if (!U || !document.documentElement.classList.contains('apkmode')) return;
   var $ = U.$, esc = U.esc, say = U.say, mkPage = U.mkPage, body = U.body;
-  var V = '171';
+  var V = '211';
   var LK = 'ms_ek';
   function st() { try { return Object.assign({ done: {}, last: null, bm: [], font: 1, bg: 'paper', serif: 1, stat: {}, wrong: [], days: {}, wd: {} }, JSON.parse(localStorage.getItem(LK) || '{}')); } catch (e) { return { done: {}, last: null, bm: [], font: 1, bg: 'paper', serif: 1, stat: {}, wrong: [], days: {}, wd: {} }; } }
   function save(s) { try { localStorage.setItem(LK, JSON.stringify(s)); } catch (e) {} }
