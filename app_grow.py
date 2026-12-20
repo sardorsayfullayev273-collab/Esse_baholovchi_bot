@@ -35,6 +35,9 @@ def init():
         c.execute("CREATE INDEX IF NOT EXISTS ix_inbox_u ON app_inbox(user_id, id)")
         c.execute("CREATE TABLE IF NOT EXISTS app_inbox_seen(user_id INTEGER PRIMARY KEY, last_id INTEGER NOT NULL DEFAULT 0)")
         c.execute("CREATE TABLE IF NOT EXISTS app_ref(user_id INTEGER PRIMARY KEY, code TEXT UNIQUE NOT NULL)")
+        c.execute("CREATE TABLE IF NOT EXISTS app_game_log(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, day TEXT NOT NULL, game TEXT NOT NULL, lv INTEGER DEFAULT 0, win INTEGER DEFAULT 0, correct INTEGER DEFAULT 0, wrong INTEGER DEFAULT 0, pts INTEGER DEFAULT 0, at TEXT NOT NULL)")
+        c.execute("CREATE INDEX IF NOT EXISTS ix_agl_u ON app_game_log(user_id, day)")
+        c.execute("CREATE INDEX IF NOT EXISTS ix_agl_d ON app_game_log(day)")
         c.execute("CREATE TABLE IF NOT EXISTS app_ref_use(invitee INTEGER PRIMARY KEY, inviter INTEGER NOT NULL, at TEXT NOT NULL, rewarded INTEGER NOT NULL DEFAULT 0)")
         c.execute("CREATE INDEX IF NOT EXISTS ix_refuse_i ON app_ref_use(inviter)")
         c.commit()
@@ -200,6 +203,148 @@ def ref_stats():
 
 
 # ---------------------------------------------------------------- marshrutlash
+
+# ---------------------------------------------------------------- v214: yutuqlar (XP, kunlik vazifa, nishon, haftalik reyting)
+DAY_PTS_CAP = 700            # kuniga eng ko'pi bilan shuncha ball (suiiste'molga qarshi)
+MIN_GAP_S = 12               # ikki o'yin natijasi orasidagi eng kam vaqt
+GAMES = ("castle", "poyga")
+TASKS = [  # (id, matn, belgi, maqsad, qiymat funksiyasi kaliti)
+    ("t_castle", "Qal‘ada 10 ta to‘g‘ri javob", "🏰", 10),
+    ("t_poyga", "Poygada 10 ta to‘g‘ri javob", "🐎", 10),
+    ("t_win", "Bugun 1 ta g‘alaba qozoning", "🏆", 1),
+]
+TASK_BONUS = 50
+LEVELS = [(0, "Yangi boshlovchi"), (150, "Mashqchi"), (500, "Bilimdon"), (1200, "Mohir"), (2500, "Ustoz"), (5000, "Mumtoz ustasi")]
+BADGES = [
+    ("first_win", "🏰", "Birinchi g‘alaba", "Birinchi marta g‘alaba qozoning"),
+    ("w10", "🏆", "10 g‘alaba", "Jami 10 ta g‘alaba"),
+    ("w50", "👑", "50 g‘alaba", "Jami 50 ta g‘alaba"),
+    ("c100", "🎯", "100 to‘g‘ri", "Jami 100 ta to‘g‘ri javob"),
+    ("c1000", "🎓", "1000 to‘g‘ri", "Jami 1000 ta to‘g‘ri javob"),
+    ("perfect", "💎", "Beg‘ubor", "Birorta xatosiz g‘alaba"),
+    ("both", "⚔️", "Ikki jangchi", "Qal‘ada ham, Poygada ham g‘alaba"),
+    ("d3", "🔥", "3 kun ketma-ket", "3 kun ketma-ket o‘ynang"),
+    ("d7", "🌟", "7 kun ketma-ket", "7 kun ketma-ket o‘ynang"),
+    ("d14", "🚀", "14 kun ketma-ket", "14 kun ketma-ket o‘ynang"),
+    ("task7", "📅", "7 kunlik reja", "Kunlik vazifalarni 7 marta to‘liq bajaring"),
+    ("top3", "🥇", "Haftalik TOP-3", "Haftalik reytingda (kamida 5 ishtirokchi) eng yaxshi 3 talikka kiring"),
+]
+
+
+def _tday(d=None):
+    return ((d or _now()) + timedelta(hours=5)).strftime("%Y-%m-%d")
+
+
+def _week_start():
+    t = _now() + timedelta(hours=5)
+    return (t - timedelta(days=t.weekday())).strftime("%Y-%m-%d")
+
+
+def _level(xp):
+    cur = LEVELS[0]; nxt = None
+    for i, (need, name) in enumerate(LEVELS):
+        if xp >= need:
+            cur = (need, name); nxt = LEVELS[i + 1] if i + 1 < len(LEVELS) else None
+    return {"name": cur[1], "from": cur[0], "to": nxt[0] if nxt else None, "next": nxt[1] if nxt else None}
+
+
+def _short(name, login):
+    n = (name or "").strip().split()
+    if n:
+        return n[0] + (" " + n[1][0] + "." if len(n) > 1 and n[1] else "")
+    return "…" + str(login or "")[-3:]
+
+
+def _tasks_state(c, uid, day):
+    r = c.execute("SELECT game, SUM(correct), SUM(win) FROM app_game_log WHERE user_id=? AND day=? AND game IN ('castle','poyga') GROUP BY game", (uid, day)).fetchall()
+    cc = {g: (a or 0) for g, a, b in r}; wins = sum((b or 0) for g, a, b in r)
+    vals = {"t_castle": cc.get("castle", 0), "t_poyga": cc.get("poyga", 0), "t_win": wins}
+    out = [{"id": t[0], "text": t[1], "ico": t[2], "goal": t[3], "cur": min(vals[t[0]], t[3]), "done": vals[t[0]] >= t[3]} for t in TASKS]
+    bonus = bool(c.execute("SELECT 1 FROM app_game_log WHERE user_id=? AND day=? AND game='bonus'", (uid, day)).fetchone())
+    return out, bonus
+
+
+def _streak_days(c, uid):
+    days = {r[0] for r in c.execute("SELECT DISTINCT day FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga') ORDER BY day DESC LIMIT 60", (uid,)).fetchall()}
+    cur = datetime.strptime(_tday(), "%Y-%m-%d"); n = 0
+    if cur.strftime("%Y-%m-%d") not in days: cur -= timedelta(days=1)
+    while cur.strftime("%Y-%m-%d") in days: n += 1; cur -= timedelta(days=1)
+    return n
+
+
+def _week_rank(c, uid):
+    ws = _week_start()
+    rows = c.execute("SELECT user_id, SUM(pts) p FROM app_game_log WHERE day>=? GROUP BY user_id HAVING p>0 ORDER BY p DESC, MIN(at) ASC", (ws,)).fetchall()
+    rank = None
+    for i, r in enumerate(rows):
+        if r[0] == uid: rank = i + 1; break
+    return rows, rank
+
+
+def _badges(c, uid, rank):
+    g = c.execute("SELECT COALESCE(SUM(win),0), COALESCE(SUM(correct),0) FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga')", (uid,)).fetchone()
+    wins, corr = g[0], g[1]
+    perfect = c.execute("SELECT 1 FROM app_game_log WHERE user_id=? AND win=1 AND wrong=0 AND correct>=8 LIMIT 1", (uid,)).fetchone()
+    wg = {r[0] for r in c.execute("SELECT DISTINCT game FROM app_game_log WHERE user_id=? AND win=1", (uid,)).fetchall()}
+    st = _streak_days(c, uid)
+    t7 = c.execute("SELECT COUNT(*) FROM app_game_log WHERE user_id=? AND game='bonus'", (uid,)).fetchone()[0]
+    have = {"first_win": wins >= 1, "w10": wins >= 10, "w50": wins >= 50, "c100": corr >= 100, "c1000": corr >= 1000, "perfect": bool(perfect),
+            "both": {"castle", "poyga"} <= wg, "d3": st >= 3, "d7": st >= 7, "d14": st >= 14, "task7": t7 >= 7, "top3": bool(rank and rank <= 3)}
+    return have, st, wins, corr
+
+
+def game_report(uid, body):
+    uid = int(uid); game = str(body.get("game") or "")
+    if game not in GAMES: raise GErr(400, "O‘yin noto‘g‘ri.")
+    def _i(k, hi): 
+        try: return max(0, min(hi, int(body.get(k) or 0)))
+        except Exception: return 0
+    lv, correct, wrong = _i("lv", 30), _i("correct", 80), _i("wrong", 80)
+    win = 1 if body.get("win") else 0
+    if correct + wrong < 3: return {"ok": True, "pts": 0, "skipped": True}
+    day = _tday(); now = _iso()
+    with _C["db"]() as c:
+        last = c.execute("SELECT at FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga') ORDER BY id DESC LIMIT 1", (uid,)).fetchone()
+        if last:
+            try:
+                if (_now() - datetime.fromisoformat(last[0])).total_seconds() < MIN_GAP_S: return {"ok": True, "pts": 0, "skipped": True}
+            except Exception: pass
+        used = c.execute("SELECT COALESCE(SUM(pts),0) FROM app_game_log WHERE user_id=? AND day=? AND game!='bonus'", (uid, day)).fetchone()[0]
+        pts = correct * 10 + (40 + lv * 6 if win else 0) - wrong * 2
+        pts = max(0, min(pts, max(0, DAY_PTS_CAP - used)))
+        r0, rk0 = _week_rank(c, uid); rk0 = rk0 if len(r0) >= 5 else None
+        b0, _, _, _ = _badges(c, uid, rk0)
+        t0, bonus0 = _tasks_state(c, uid, day)
+        c.execute("INSERT INTO app_game_log(user_id,day,game,lv,win,correct,wrong,pts,at) VALUES(?,?,?,?,?,?,?,?,?)", (uid, day, game, lv, win, correct, wrong, pts, now))
+        t1, bonus1 = _tasks_state(c, uid, day)
+        got_bonus = 0
+        if all(t["done"] for t in t1) and not bonus1:
+            c.execute("INSERT INTO app_game_log(user_id,day,game,lv,win,correct,wrong,pts,at) VALUES(?,?,'bonus',0,0,0,0,?,?)", (uid, day, TASK_BONUS, now)); got_bonus = TASK_BONUS
+        r1, rk1 = _week_rank(c, uid); rk1 = rk1 if len(r1) >= 5 else None
+        b1, _, _, _ = _badges(c, uid, rk1)
+        c.commit()
+    new_b = [{"id": b[0], "ico": b[1], "name": b[2]} for b in BADGES if b1.get(b[0]) and not b0.get(b[0])]
+    done_now = [t0[i]["text"] for i in range(len(t1)) if t1[i]["done"] and not t0[i]["done"]]
+    return {"ok": True, "pts": pts, "bonus": got_bonus, "new_badges": new_b, "tasks_done": done_now, "capped": pts == 0 and used >= DAY_PTS_CAP}
+
+
+def hub(uid):
+    uid = int(uid); day = _tday()
+    with _C["db"]() as c:
+        rows, rank = _week_rank(c, uid)
+        tasks, bonus = _tasks_state(c, uid, day)
+        have, st, wins, corr = _badges(c, uid, rank if len(rows) >= 5 else None)
+        xp = c.execute("SELECT COALESCE(SUM(pts),0) FROM app_game_log WHERE user_id=?", (uid,)).fetchone()[0]
+        wk = c.execute("SELECT COALESCE(SUM(pts),0) FROM app_game_log WHERE user_id=? AND day>=?", (uid, _week_start())).fetchone()[0]
+        top = []
+        for i, r in enumerate(rows[:20]):
+            a = c.execute("SELECT name, login FROM app_account WHERE user_id=?", (r[0],)).fetchone()
+            top.append({"rank": i + 1, "name": _short(a[0] if a else "", a[1] if a else ""), "pts": r[1], "me": r[0] == uid})
+    return {"ok": True, "xp": xp, "level": _level(xp), "week_pts": wk, "rank": rank, "players": len(rows), "streak": st, "wins": wins, "correct": corr,
+            "tasks": tasks, "bonus": TASK_BONUS, "bonus_got": bonus, "top": top,
+            "badges": [{"id": b[0], "ico": b[1], "name": b[2], "hint": b[3], "have": bool(have.get(b[0]))} for b in BADGES]}
+
+
 def handle(path, body, uid, admin):
     """/api/ax/g/* -> (status, dict)."""
     body = body if isinstance(body, dict) else {}
@@ -217,5 +362,7 @@ def handle(path, body, uid, admin):
         if a == "inbox/seen": return 200, inbox_seen(uid)
         if a == "ref": return 200, ref_state(uid)
         if a == "ref/use": return 200, ref_use(uid, body.get("code"))
+        if a == "game": return 200, game_report(uid, body)
+        if a == "hub": return 200, hub(uid)
     except GErr as e: return e.status, {"ok": False, "error": e.msg}
     return 404, {"ok": False, "error": "Topilmadi."}
