@@ -35,9 +35,13 @@
         ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : 0.5;
         var comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
         noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate); var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        loadSamples();
         return true;
       } catch (e) { return false; }
     }
+    /* v213: haqiqiy ovoz fayllari (ixtiyoriy): miniapp/snd/<nom>.mp3 bo'lsa — o'sha ishlatiladi, bo'lmasa sintez */
+    var SAMPLES = {}, SNAMES = ['neigh', 'fall', 'howl', 'growl', 'cheer', 'aww', 'groan', 'death', 'cannon', 'arrowhit', 'shoot', 'wall', 'boss', 'gallop'];
+    function loadSamples() { SNAMES.forEach(function (k) { try { fetch('snd/' + k + '.mp3?v=213').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (ok, no) { ctx.decodeAudioData(b, ok, no); }); }).then(function (buf) { SAMPLES[k] = buf; }).catch(function () {}); } catch (e) {} }); }
     function env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
     function kick(t, v) { var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.14); env(g, t, 0.005, 0.28, v); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.35); }
     function tek(t, v, f) { var s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; fl.type = 'bandpass'; fl.frequency.value = f || 2200; fl.Q.value = 1.2; env(g, t, 0.003, 0.07, v); s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + 0.12); }
@@ -104,24 +108,72 @@
       sfx: function (k) {
         if (muted || !ensure()) return; try { ctx.resume(); } catch (e) {}
         var t = ctx.currentTime + 0.01;
+        if (SAMPLES[k]) { try { var sb = ctx.createBufferSource(), sg = ctx.createGain(); sb.buffer = SAMPLES[k]; sg.gain.value = 0.9; sb.connect(sg); sg.connect(master); sb.start(t); } catch (e) {} return; }
         function tone(f0, f1, d, v, type, dl) { var o = ctx.createOscillator(), g = ctx.createGain(); o.type = type || 'sine'; var st = t + (dl || 0); o.frequency.setValueAtTime(f0, st); if (f1) o.frequency.exponentialRampToValueAtTime(f1, st + d); env(g, st, 0.01, d, v); o.connect(g); g.connect(master); o.start(st); o.stop(st + d + 0.05); }
         function swoosh(d, v, f0, f1) { var s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; fl.type = 'bandpass'; fl.Q.value = 2; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + d); env(g, t, 0.02, d, v); s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + d + 0.1); }
+        /* v213: jonli ovozlar — formantli sintez (ot, bo'ri, odam, jang) */
+        function noise(d, v, type, f0, f1, q, dl) { var s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; s.loop = true; fl.type = type; fl.Q.value = q || 1; var st = t + (dl || 0); fl.frequency.setValueAtTime(f0, st); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, st + d); g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(v, st + Math.min(0.02, d / 4)); g.gain.exponentialRampToValueAtTime(0.0001, st + d); s.connect(fl); fl.connect(g); g.connect(master); s.start(st); s.stop(st + d + 0.05); }
+        /* voice: pts=[[vaqt,chastota],...], fm=[[formant,Q,kuch],...], vib=[Hz,chuqurlik], br=nafas shovqini */
+        function voice(pts, fm, vol, o) {
+          o = o || {}; var dl = o.dl || 0, st = t + dl, dur = pts[pts.length - 1][0];
+          var osc = ctx.createOscillator(), amp = ctx.createGain(); osc.type = o.type || 'sawtooth';
+          osc.frequency.setValueAtTime(pts[0][1], st);
+          for (var i = 1; i < pts.length; i++) osc.frequency.linearRampToValueAtTime(pts[i][1], st + pts[i][0]);
+          if (o.vib) { var lf = ctx.createOscillator(), lg = ctx.createGain(); lf.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; lf.connect(lg); lg.connect(osc.frequency); lf.start(st); lf.stop(st + dur + 0.1); }
+          if (o.trem) { var tf = ctx.createOscillator(), tg = ctx.createGain(); tf.frequency.value = o.trem[0]; tg.gain.value = o.trem[1]; tf.connect(tg); tg.connect(amp.gain); tf.start(st); tf.stop(st + dur + 0.1); }
+          var att = o.att || 0.04;
+          amp.gain.setValueAtTime(0.0001, st); amp.gain.exponentialRampToValueAtTime(vol, st + att); amp.gain.setValueAtTime(vol, st + Math.max(att, dur * (o.hold || 0.6))); amp.gain.exponentialRampToValueAtTime(0.0001, st + dur);
+          fm.forEach(function (f) { var bp = ctx.createBiquadFilter(), fg = ctx.createGain(); bp.type = 'bandpass'; bp.frequency.value = f[0]; bp.Q.value = f[1]; fg.gain.value = f[2]; osc.connect(bp); bp.connect(fg); fg.connect(amp); });
+          amp.connect(master); osc.start(st); osc.stop(st + dur + 0.1);
+          if (o.br) { var bs = ctx.createBufferSource(), bf = ctx.createBiquadFilter(), bg = ctx.createGain(); bs.buffer = noiseBuf; bs.loop = true; bf.type = 'bandpass'; bf.frequency.value = o.brf || 2400; bf.Q.value = 0.8; bg.gain.setValueAtTime(0.0001, st); bg.gain.exponentialRampToValueAtTime(vol * o.br, st + att); bg.gain.exponentialRampToValueAtTime(0.0001, st + dur); bs.connect(bf); bf.connect(bg); bg.connect(master); bs.start(st); bs.stop(st + dur + 0.1); }
+        }
+        function whinny(dl, sc, vol) { sc = sc || 1; vol = vol || 0.5;
+          voice([[0, 520 * sc], [0.1, 1050 * sc], [0.2, 1480 * sc], [0.5, 1380 * sc], [0.7, 1100 * sc], [0.95, 640 * sc], [1.25, 430 * sc]], [[950, 5, 1.0], [2300, 6, 0.7], [3700, 7, 0.35]], vol, { dl: dl, vib: [17, 55 * sc], br: 0.5, brf: 3000, att: 0.05, hold: 0.55 });
+          voice([[0, 360 * sc], [0.2, 700 * sc], [0.5, 690 * sc], [0.95, 330 * sc], [1.25, 220 * sc]], [[700, 4, 0.8], [1700, 5, 0.5]], vol * 0.5, { dl: dl, vib: [15, 30], att: 0.06, hold: 0.55 }); }
+        var VX = {
+          neigh: function () { whinny(0, 1, 0.45); },
+          neighS: function () { voice([[0, 700], [0.12, 1300], [0.35, 1100], [0.55, 560]], [[950, 5, 1.0], [2300, 6, 0.7]], 0.32, { vib: [16, 40], br: 0.4, brf: 3000 }); },
+          /* otning yiqilishi: qisqa qo'rqqan kishnash + tuyoq urilishi + chang */
+          fall: function () { voice([[0, 760], [0.08, 1500], [0.28, 1700], [0.46, 900], [0.6, 520]], [[1000, 5, 1.0], [2500, 6, 0.7], [3800, 7, 0.3]], 0.42, { vib: [19, 70], br: 0.5, brf: 3200, att: 0.03, hold: 0.5 });
+            tone(95, 38, 0.25, 0.55, 'sine', 0.38); noise(0.3, 0.35, 'lowpass', 900, 200, 0.7, 0.38); noise(0.5, 0.12, 'bandpass', 2500, 800, 0.6, 0.45);
+            voice([[0, 330], [0.15, 250], [0.4, 180]], [[500, 3, 1.0], [1100, 4, 0.5]], 0.15, { dl: 0.7, br: 0.9, brf: 1800 }); },
+          /* bo'ri uvlashi: ikki ovoz, sekin vibrato, nafas */
+          howl: function () {
+            voice([[0, 300], [0.5, 520], [1.1, 600], [1.8, 570], [2.5, 330]], [[520, 6, 1.0], [1150, 7, 0.55], [2300, 8, 0.15]], 0.28, { vib: [5.2, 7], br: 0.18, brf: 1500, att: 0.35, hold: 0.7, type: 'sawtooth' });
+            voice([[0, 360], [0.6, 610], [1.2, 700], [1.9, 650], [2.6, 380]], [[560, 6, 1.0], [1250, 7, 0.5]], 0.16, { dl: 0.45, vib: [4.6, 8], att: 0.4, hold: 0.7 });
+            voice([[0, 450], [0.5, 800], [1.0, 880], [1.5, 520]], [[700, 7, 1.0], [1500, 8, 0.4]], 0.07, { dl: 0.9, vib: [6, 9], att: 0.3 }); },
+          growl: function () { voice([[0, 85], [0.35, 100], [0.7, 66]], [[300, 3, 1.0], [800, 4, 0.7], [1500, 5, 0.25]], 0.34, { trem: [31, 0.12], br: 0.45, brf: 700, att: 0.1, hold: 0.55 }); noise(0.6, 0.1, 'lowpass', 500, 200, 0.7); },
+          bark: function () { voice([[0, 420], [0.08, 300], [0.2, 240]], [[650, 5, 1.0], [1500, 6, 0.5]], 0.26, { br: 0.5, brf: 1500, att: 0.01, hold: 0.3 }); },
+          /* odam: olomon xursandchiligi (hurray + qarsak) */
+          cheer: function () { [0, 0.07, 0.15, 0.04, 0.11].forEach(function (d, i) { var b = 190 + i * 37 + (i % 2 ? 40 : 0); voice([[0, b * 0.9], [0.18, b * 1.25], [0.55, b * 1.3], [1.1, b * 1.1], [1.5, b]], [[700, 4, 1.0], [1150, 5, 0.8], [2700, 6, 0.3]], 0.13, { dl: d, vib: [6 + i, 6], br: 0.4, brf: 2200, att: 0.12, hold: 0.7 }); });
+            for (var i = 0; i < 26; i++) noise(0.05, 0.08 + Math.random() * 0.08, 'highpass', 2500 + Math.random() * 2500, 0, 0.8, 0.3 + i * 0.045 + Math.random() * 0.04); },
+          /* odam: "voy" — afsus */
+          aww: function () { [0, 0.06, 0.12].forEach(function (d, i) { var b = 230 - i * 22; voice([[0, b * 1.2], [0.3, b * 1.05], [0.9, b * 0.8]], [[480, 4, 1.0], [900, 5, 0.7], [2400, 6, 0.2]], 0.12, { dl: d, vib: [5, 5], br: 0.25, brf: 1500, att: 0.1 }); }); },
+          groan: function () { voice([[0, 200], [0.35, 150], [0.6, 110]], [[450, 4, 1.0], [850, 5, 0.6]], 0.2, { vib: [6, 5], br: 0.3, brf: 1200, att: 0.05 }); },
+          death: function () { voice([[0, 260], [0.12, 190], [0.3, 120]], [[600, 4, 1.0], [1100, 5, 0.6], [2400, 6, 0.2]], 0.2, { br: 0.5, brf: 1800, att: 0.015, hold: 0.4 }); tone(900, 500, 0.12, 0.08, 'square'); },
+          boss: function () { voice([[0, 62], [0.4, 78], [1.0, 52]], [[220, 3, 1.0], [600, 4, 0.8], [1300, 5, 0.4]], 0.5, { trem: [24, 0.15], br: 0.5, brf: 600, att: 0.12, hold: 0.7 }); tone(48, 30, 0.9, 0.5, 'sine'); },
+          /* jang */
+          arrowhit: function () { tone(190, 70, 0.1, 0.5, 'sine'); noise(0.09, 0.3, 'bandpass', 1400, 600, 1.2); tone(1700, 1200, 0.04, 0.1, 'square'); },
+          cannon: function () { tone(130, 28, 0.55, 0.9, 'sine'); noise(0.7, 0.55, 'lowpass', 1600, 120, 0.7); noise(0.12, 0.4, 'highpass', 2500, 0, 0.8); tone(70, 25, 0.8, 0.5, 'sine', 0.05); },
+          fireb: function () { noise(0.45, 0.35, 'bandpass', 500, 2600, 1.3); noise(0.5, 0.14, 'highpass', 3000, 0, 0.8, 0.1); tone(220, 700, 0.3, 0.1, 'sawtooth'); },
+          wall: function () { tone(70, 30, 0.35, 0.8, 'sine'); noise(0.5, 0.5, 'lowpass', 1200, 150, 0.8); for (var i = 0; i < 6; i++) tone(500 + Math.random() * 800, 200, 0.05, 0.1, 'square', 0.1 + i * 0.07 + Math.random() * 0.05); },
+          drum: function () { tone(110, 45, 0.3, 0.7, 'sine'); noise(0.08, 0.2, 'bandpass', 900, 400, 1); },
+          gallop: function () { tone(75, 40, 0.07, 0.35, 'sine'); tone(85, 40, 0.07, 0.3, 'sine', 0.11); noise(0.04, 0.12, 'bandpass', 1100, 400, 1, 0.01); noise(0.04, 0.1, 'bandpass', 1300, 500, 1, 0.12); }
+        };
         if (k === 'ok') { tone(784, 0, 0.22, 0.28, 'triangle'); tone(1175, 0, 0.3, 0.26, 'triangle', 0.09); }
-        else if (k === 'bad') { tone(196, 110, 0.32, 0.3, 'sawtooth'); }
+        else if (k === 'bad') { tone(311, 233, 0.28, 0.2, 'triangle'); tone(233, 156, 0.4, 0.2, 'triangle', 0.16); }
         else if (k === 'jump') { swoosh(0.35, 0.3, 500, 2400); tone(330, 660, 0.25, 0.14, 'sine'); }
         else if (k === 'hit') { tone(120, 45, 0.3, 0.6, 'sine'); swoosh(0.25, 0.35, 1800, 300); }
         else if (k === 'water') { tone(900, 1400, 0.12, 0.14, 'sine'); tone(1200, 1800, 0.12, 0.12, 'sine', 0.1); tone(1000, 1500, 0.14, 0.1, 'sine', 0.2); }
-        else if (k === 'win') { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0, 0.5, 0.22, 'triangle', i * 0.12); }); }
-        else if (k === 'lose') { [392, 330, 262, 196].forEach(function (f, i) { tone(f, 0, 0.45, 0.22, 'triangle', i * 0.18); }); }
+        else if (k === 'win') { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0, 0.5, 0.22, 'triangle', i * 0.12); }); setTimeout(function () { try { api.sfx('cheer'); } catch (e) {} }, 350); }
+        else if (k === 'lose') { [392, 330, 262, 196].forEach(function (f, i) { tone(f, 0, 0.45, 0.22, 'triangle', i * 0.18); }); setTimeout(function () { try { api.sfx('aww'); } catch (e) {} }, 300); }
         else if (k === 'tick') { tone(1500, 0, 0.05, 0.1, 'square'); }
-        else if (k === 'shoot') { swoosh(0.18, 0.25, 3000, 800); }
+        else if (k === 'shoot') { tone(260, 90, 0.14, 0.3, 'triangle'); tone(1100, 300, 0.1, 0.1, 'square'); swoosh(0.22, 0.22, 4200, 900); }
         else if (k === 'flip') { tone(600, 900, 0.07, 0.12, 'triangle'); }
         /* v200: Poyga uchun vaziyatga mos ovozlar */
         else if (k.indexOf('hoof') === 0) { var hk = +k.charAt(4) || 0; tone(95 - hk * 9, 48, 0.09, 0.2, 'sine'); swoosh(0.05, 0.12, 900 + hk * 250, 350); }
         else if (k === 'land') { tone(85, 40, 0.18, 0.4, 'sine'); swoosh(0.16, 0.2, 1200, 250); }
-        else if (k === 'neigh') { var no = ctx.createOscillator(), ng = ctx.createGain(), nf = ctx.createBiquadFilter(); no.type = 'sawtooth'; nf.type = 'bandpass'; nf.frequency.value = 1500; nf.Q.value = 1.4; no.frequency.setValueAtTime(520, t); no.frequency.linearRampToValueAtTime(980, t + 0.16); no.frequency.linearRampToValueAtTime(640, t + 0.34); no.frequency.linearRampToValueAtTime(360, t + 0.6); var nl = ctx.createOscillator(), nlg = ctx.createGain(); nl.frequency.value = 24; nlg.gain.value = 38; nl.connect(nlg); nlg.connect(no.frequency); nl.start(t); nl.stop(t + 0.65); ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.26, t + 0.05); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.62); no.connect(nf); nf.connect(ng); ng.connect(master); no.start(t); no.stop(t + 0.65); }
-        else if (k === 'growl') { var go = ctx.createOscillator(), gg = ctx.createGain(), gf = ctx.createBiquadFilter(); go.type = 'sawtooth'; go.frequency.setValueAtTime(95, t); go.frequency.linearRampToValueAtTime(70, t + 0.7); gf.type = 'lowpass'; gf.frequency.value = 520; var gl = ctx.createOscillator(), glg = ctx.createGain(); gl.frequency.value = 32; glg.gain.value = 0.12; gl.connect(glg); glg.connect(gg.gain); gl.start(t); gl.stop(t + 0.75); gg.gain.setValueAtTime(0.0001, t); gg.gain.exponentialRampToValueAtTime(0.2, t + 0.12); gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.72); go.connect(gf); gf.connect(gg); gg.connect(master); go.start(t); go.stop(t + 0.75); swoosh(0.5, 0.06, 400, 200); }
-        else if (k === 'howl') { var ho = ctx.createOscillator(), hg = ctx.createGain(); ho.type = 'sine'; ho.frequency.setValueAtTime(330, t); ho.frequency.exponentialRampToValueAtTime(620, t + 0.9); ho.frequency.exponentialRampToValueAtTime(420, t + 2.0); var hv = ctx.createOscillator(), hvg = ctx.createGain(); hv.frequency.value = 5.5; hvg.gain.value = 9; hv.connect(hvg); hvg.connect(ho.frequency); hv.start(t); hv.stop(t + 2.1); hg.gain.setValueAtTime(0.0001, t); hg.gain.exponentialRampToValueAtTime(0.12, t + 0.5); hg.gain.exponentialRampToValueAtTime(0.0001, t + 2.0); ho.connect(hg); hg.connect(master); ho.start(t); ho.stop(t + 2.1); }
+        else if (VX[k]) { VX[k](); }
         else if (k === 'horn') { [0, 0.28].forEach(function (dl, hi) { var ho2 = ctx.createOscillator(), ho3 = ctx.createOscillator(), hg2 = ctx.createGain(), hf = ctx.createBiquadFilter(); ho2.type = ho3.type = 'sawtooth'; var f0 = hi ? 392 : 294; ho2.frequency.value = f0; ho3.frequency.value = f0 * 1.005; hf.type = 'lowpass'; hf.frequency.value = 1300; var st2 = t + dl; hg2.gain.setValueAtTime(0.0001, st2); hg2.gain.exponentialRampToValueAtTime(0.17, st2 + 0.06); hg2.gain.exponentialRampToValueAtTime(0.0001, st2 + (hi ? 0.9 : 0.3)); ho2.connect(hf); ho3.connect(hf); hf.connect(hg2); hg2.connect(master); ho2.start(st2); ho3.start(st2); ho2.stop(st2 + 1); ho3.stop(st2 + 1); }); }
       },
       btnHtml: function () { return '<button type="button" class="msBtn" onclick="window.MS.toggle()">' + (muted ? '🔇' : '🔊') + '</button>'; }

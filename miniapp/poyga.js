@@ -213,16 +213,16 @@
       Array.prototype.forEach.call(opts, function (b, k) { b.disabled = true; b.classList.remove('sel'); if (k === q.a) b.classList.add('ok'); else if (k === i) b.classList.add('bad'); });
       var ex = $('pgEx'); if (ex) ex.innerHTML = (ok ? '' : '<div class="pgAns">To‘g‘ri javob: <b>' + E(q.o[q.a]) + '</b></div>') + (q.e ? '<div class="pgExp">' + E(q.e) + '</div>' : '');
       g.res = { lane: i, ok: ok, t: 0 }; g.lp = { t: 0 };
-      try { MS.sfx(ok ? 'ok' : 'bad'); } catch (e) {}
+      try { if (ok) MS.sfx('ok'); } catch (e) {}
       ev.st = 'done'; g.segDone++;
       if (ok) {
         g.ok++; g.streak++; g.best = Math.max(g.best, g.streak); var gain = 9 + Math.min(8, g.streak * 2); g.gap = Math.min(100, g.gap + gain);
-        try { MS.sfx('jump'); } catch (e) {} pop('+' + gain, '#7CFFB0'); if (g.streak === 3 || g.streak === 6 || g.streak === 10) banner('Ajoyib! 🔥' + g.streak, 'Ketma-ket to‘g‘ri javoblar');
+        try { MS.sfx('jump'); setTimeout(function () { try { MS.sfx('neighS'); } catch (e) {} }, 260); } catch (e) {} pop('+' + gain, '#7CFFB0'); if (g.streak === 3 || g.streak === 6 || g.streak === 10) banner('Ajoyib! 🔥' + g.streak, 'Ketma-ket to‘g‘ri javoblar');
         g.ph = 'pass'; g.surge = 1;
         for (var k = 0; k < 16; k++) spawn({ x: xOf(laneLat(i, g.NL), DR), y: yOf(DR) - H * 0.18, vx: (Math.random() - 0.5) * 220, vy: -60 - Math.random() * 120, life: 0, max: 0.7 + Math.random() * 0.4, r: 2 + Math.random() * 2.5, col: k % 2 ? '#ffe08a' : '#7CFFB0', g: 1 });
       } else {
         g.wrong++; g.streak = 0; g.mist.push({ q: q.q, a: q.o[q.a], e: q.e });
-        try { MS.sfx('neigh'); MS.sfx('hit'); } catch (e) {} g.gap -= g.P.pen; g.surge = -1; pop('−' + Math.round(g.P.pen), '#ff6b6b'); g.shake = 0.35; g.flash = 0.35; g.ph = 'crash';
+        try { MS.sfx('fall'); } catch (e) {} g.gap -= g.P.pen; g.surge = -1; pop('−' + Math.round(g.P.pen), '#ff6b6b'); g.shake = 0.35; g.flash = 0.35; g.ph = 'crash';
         banner('Darvozaga urildingiz!', 'Bo‘rilar yaqinlashdi');
         for (var k2 = 0; k2 < 14; k2++) spawn({ x: xOf(laneLat(i, g.NL), DR) + (Math.random() - 0.5) * 40, y: yOf(DR) - H * 0.12, vx: (Math.random() - 0.5) * 300, vy: -40 - Math.random() * 200, life: 0, max: 0.6 + Math.random() * 0.4, r: 2.5 + Math.random() * 3, col: k2 % 2 ? '#8b5a2b' : LC[Math.min(i, 3)][0], g: 1 });
       }
@@ -241,7 +241,7 @@
     function caught() {
       var g = G; if (!g || g.ph === 'caught') return;
       g.ph = 'caught'; g.gap = 0; g.endT = 0; g.flash = 0.6; g.shake = 0.5; g.gates = false; selUpd(true);
-      banner('Bo‘rilar yetib oldi!', ''); try { MS.sfx('growl'); setTimeout(function () { MS.sfx('neigh'); }, 250); } catch (e) {}
+      banner('Bo‘rilar yetib oldi!', ''); try { MS.sfx('growl'); setTimeout(function () { MS.sfx('bark'); MS.sfx('groan'); }, 300); } catch (e) {}
       panelWait('🐺 Bo‘rilar sizni quvib yetdi…');
     }
     function update(dt) {
@@ -259,6 +259,9 @@
       var n = g.gates && (ph === 'ask' || ph === 'dash') ? g.NL : 4, tl = laneLat(clamp(g.li, 0, n - 1), n);
       g.rp += (tl - g.rp) * Math.min(1, dt * 9); g.cam += (g.rp * 0.4 - g.cam) * Math.min(1, dt * 4);
       // ovoz
+      /* v213: 3D burilish — kamera yo'lakka qarab egiladi (yo'l egrilanadi, ufq qiyshayadi) */
+      { var nLn = g.gates && (ph === 'ask' || ph === 'dash') ? g.NL : 4, dlat = laneLat(clamp(g.li, 0, nLn - 1), nLn) - g.rp, ty = clamp(dlat * 0.16, -0.34, 0.34); if (ph === 'crash') ty = (g.yawC = g.yawC || (Math.random() < 0.5 ? -0.3 : 0.3)); else g.yawC = 0; if (ph === 'rest' || ph === 'win' || ph === 'caught') ty = 0;
+        g.yaw = (g.yaw || 0) + (ty - (g.yaw || 0)) * Math.min(1, dt * (ph === 'crash' ? 9 : 4.5)); g.bob = (g.bob || 0) + dt * (4 + 8 * clamp(g.sv / 3, 0, 1)); }
       if ((ph === 'run' || ph === 'ask' || ph === 'dash' || ph === 'pass' || ph === 'carr') && g.sv > 0.3) { g.hoofT -= dt; if (g.hoofT <= 0) { try { MS.sfx('hoof' + (g.hoofN++ % 3)); } catch (e) {} g.hoofT = clamp(0.36 - 0.2 * vr, 0.12, 0.36); } }
       if (g.gap < 32 && ph !== 'caught' && ph !== 'win' && ph !== 'rest') { g.growlT -= dt; if (g.growlT <= 0) { try { MS.sfx('growl'); } catch (e) {} g.growlT = 2.2 + Math.random() * 1.6; } }
       // qal'a kattalashishi
@@ -391,7 +394,7 @@
     }
     function drawRider(g) {
       var ph = g.ph, key = 'ot3', jy = 0, rot = 0, al = 1, sy = 1, x = xOf(g.rp, DR), fy = yOf(DR), hh = rh(), spd = clamp(g.sv / 3, 0, 1), phase = g.rfr * Math.PI / 2;
-      var lean = clamp((laneLat(clamp(g.li, 0, (g.gates && (ph === 'ask' || ph === 'dash') ? g.NL : 4) - 1), g.gates && (ph === 'ask' || ph === 'dash') ? g.NL : 4) - g.rp) * 0.1, -0.16, 0.16);
+      var lean = clamp((laneLat(clamp(g.li, 0, (g.gates && (ph === 'ask' || ph === 'dash') ? g.NL : 4) - 1), g.gates && (ph === 'ask' || ph === 'dash') ? g.NL : 4) - g.rp) * 0.16, -0.3, 0.3);
       if (ph !== 'rest' && ph !== 'win' && ph !== 'caught') { var amp = 0.35 + 0.65 * spd; key = Math.sin(phase) > 0 ? 'ot3' : 'ot4'; jy = Math.abs(Math.sin(phase)) * H * 0.016 * amp; sy = 1 + 0.02 * Math.sin(2 * phase) * amp; rot = lean; }
       if (ph === 'pass') { key = 'ot1'; var t = clamp(g.lp.t / 0.8, 0, 1); jy = Math.sin(Math.PI * t) * H * 0.13; rot = lean; }
       if (ph === 'crash') { key = 'ot2'; var tc = clamp(g.lp.t / 0.9, 0, 1); jy = Math.sin(Math.PI * Math.min(1, tc * 1.3)) * H * 0.04; rot = lean + Math.sin(Math.PI * tc) * 0.08; }
@@ -419,6 +422,8 @@
       var ph = g.ph, hy = HY();
       cx.save();
       if (g.shake > 0) cx.translate((Math.random() - 0.5) * 7 * g.shake * 3, (Math.random() - 0.5) * 5 * g.shake * 3);
+      { var yw = g.yaw || 0, pvx = W / 2, pvy = yOf(DR), zs = 1 + Math.min(0.1, Math.abs(yw) * 0.28) + 0.012;
+        cx.translate(pvx, pvy); cx.rotate(-yw * 0.2); cx.transform(1, 0, -yw * 0.55, 1, 0, 0); cx.scale(zs, zs); cx.translate(-pvx, -pvy + Math.sin(g.bob || 0) * H * 0.0022); }
       // osmon
       if (IM && IM.sky) { var sc = Math.max(W / IM.sky.width, hy * 1.3 / IM.sky.height) * 1.14; cx.drawImage(IM.sky, (W - IM.sky.width * sc) / 2 - Math.sin(g.time * 0.05) * (IM.sky.width * sc - W) * 0.4 - g.cam * 12, -IM.sky.height * sc * 0.06, IM.sky.width * sc, IM.sky.height * sc); }
       else { var sg = cx.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, '#1a1060'); sg.addColorStop(1, '#6a3ab0'); cx.fillStyle = sg; cx.fillRect(-10, -10, W + 20, H + 20); }
@@ -462,6 +467,7 @@
       var st = !win ? 0 : (m <= Math.floor(n * 0.1) ? 3 : m <= Math.floor(n * 0.3) ? 2 : 1);
       if (win) { var p = prog(); p.done = Math.max(p.done, g.lv); p.stars[g.lv] = Math.max(p.stars[g.lv] || 0, st); LS.s('pg_prog', p); }
       var lv = g.lv, mist = g.mist.slice(0, 12), best = g.best, ok = g.ok;
+      try { window.GROW_REPORT && GROW_REPORT({ game: 'poyga', lv: lv, win: !!win, correct: ok, wrong: m, best: best }); } catch (e) {}
       try { MS.sfx(win ? 'win' : 'lose'); } catch (e) {}
       cancelAnimationFrame(raf); raf = 0; G = null; if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; } if (kd) { document.removeEventListener('keydown', kd); kd = null; }
       MG.info('');

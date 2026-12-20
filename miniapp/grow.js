@@ -244,10 +244,113 @@ function openInbox() { try { openSection('apkNotices'); } catch (e) {} }
 
   /* ---------- ishga tushirish ---------- */
   window.GROW = { openInbox: openInbox, openRef: openRef, share: shareCard, poll: pollInbox };
-  function tick() { try { readBell(); persBox(); } catch (e) {} try { addShareBtns(); } catch (e) {} try { admBox(); } catch (e) {} }
+
+  /* ---------- v214: 🏅 Yutuqlar (faqat Mashq bo'limida): daraja, kunlik vazifa, nishon, haftalik reyting, bellashuv ---------- */
+  var HUB = null, hubAt = 0, hubBusy = false, GAMEN = { castle: 'Qal‘a himoyasi', poyga: 'Poyga' };
+  function loadHub(force, cb) {
+    if (hubBusy) return; if (!force && HUB && Date.now() - hubAt < 60000) { if (cb) cb(HUB); return; }
+    hubBusy = true;
+    post('/api/ax/g/hub', {}).then(function (r) { hubBusy = false; if (r && r.ok) { HUB = r; hubAt = Date.now(); paintHub(); if (cb) cb(r); } }).catch(function () { hubBusy = false; });
+  }
+  function pts(o) { return Math.max(0, (o.correct || 0) * 10 + (o.win ? 40 + (o.lv || 0) * 6 : 0) - (o.wrong || 0) * 2); }
+  function toast(html) {
+    var t = document.createElement('div'); t.className = 'gwToast'; t.innerHTML = html; document.body.appendChild(t);
+    setTimeout(function () { t.classList.add('off'); }, 3800); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 4300);
+  }
+  /* natija -> server (o'yinlar oxirida chaqiriladi) */
+  window.GROW_REPORT = function (o) {
+    try {
+      if (!loggedIn()) return;
+      var sc = pts(o); try { localStorage.setItem('gw_last', JSON.stringify({ g: o.game, l: o.lv, s: sc, w: o.win ? 1 : 0 })); } catch (e) {}
+      post('/api/ax/g/game', { game: o.game, lv: o.lv, win: o.win ? 1 : 0, correct: o.correct, wrong: o.wrong }).then(function (r) {
+        if (!r || !r.ok) return;
+        var m = [];
+        if (r.pts) m.push('<b>+' + r.pts + ' XP</b>');
+        (r.tasks_done || []).forEach(function (t) { m.push('✅ ' + esc(t)); });
+        if (r.bonus) m.push('🎁 Kunlik bonus <b>+' + r.bonus + ' XP</b>');
+        (r.new_badges || []).forEach(function (b) { m.push(b.ico + ' Yangi nishon: <b>' + esc(b.name) + '</b>'); });
+        if (m.length) setTimeout(function () { toast(m.join('<br>')); }, 1400);
+        loadHub(true);
+      }).catch(function () {});
+      checkChallenge(o, sc);
+    } catch (e) {}
+  };
+  /* do'st bellashuvi: havola ?ch=<base64 json> */
+  function chGet() { try { return JSON.parse(ls('gw_ch') || 'null'); } catch (e) { return null; } }
+  function chParse() {
+    try {
+      var m = /[?&]ch=([^&#]+)/.exec(location.search + location.hash); if (!m) return;
+      var o = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]).replace(/-/g, '+').replace(/_/g, '/')))));
+      if (o && GAMEN[o.g] && o.s > 0) { localStorage.setItem('gw_ch', JSON.stringify({ g: o.g, l: o.l | 0, s: o.s | 0, n: String(o.n || 'Do‘stingiz').slice(0, 24) })); }
+    } catch (e) {}
+  }
+  function chMake(o) { var n = (prof().name || 'Do‘stingiz').split(' ')[0]; var j = JSON.stringify({ g: o.g, l: o.l, s: o.s, n: n }); return btoa(unescape(encodeURIComponent(j))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function checkChallenge(o, sc) {
+    var c = chGet(); if (!c || c.g !== o.game) return;
+    var win = sc > c.s, eq = sc === c.s; try { localStorage.removeItem('gw_ch'); } catch (e) {}
+    setTimeout(function () {
+      sheet('<h3>' + (win ? '🏆 Siz yutdingiz!' : eq ? '🤝 Durang!' : '😤 Bu safar yutqazdingiz') + '</h3><div class="gwVs"><div><small>' + esc(c.n) + '</small><b>' + c.s + '</b></div><i>VS</i><div class="me"><small>Siz</small><b>' + sc + '</b></div></div>' +
+        '<p class="gwNote">' + (win ? 'Do‘stingizga natijangizni yuborib qo‘ying 😉' : 'Yana urinib ko‘ring — qayta o‘ynab, rekordni yangilang!') + '</p><div class="gwBtns"><button type="button" class="gwB" id="gwChShare">⚔️ Do‘stni chaqirish</button></div>');
+      var b = $('gwChShare'); if (b) b.onclick = function () { challengeShare({ g: o.game, l: o.lv, s: sc }); };
+    }, 2200);
+  }
+  function challengeText(o) {
+    return '⚔️ ' + (GAMEN[o.g] || 'O‘yin') + ' — ' + (o.l ? o.l + '-daraja, ' : '') + o.s + ' ball to‘pladim! Yenga olasanmi?\n\n👉 ' + baseUrl() + '/?app=1&ch=' + chMake(o) + '\n🤖 Bot: @Esse_baholovchi_bot';
+  }
+  function challengeShare(o) { shareText(challengeText(o)); }
+  function lastResult() { try { return JSON.parse(ls('gw_last') || 'null'); } catch (e) { return null; } }
+  function openTop() {
+    var h = HUB; if (!h) return;
+    var rows = h.top.map(function (t) { return '<div class="gwRow' + (t.me ? ' me' : '') + '"><span class="rk">' + (t.rank <= 3 ? ['🥇', '🥈', '🥉'][t.rank - 1] : t.rank) + '</span><b>' + esc(t.name) + (t.me ? ' (siz)' : '') + '</b><em>' + t.pts + ' XP</em></div>'; }).join('');
+    sheet('<h3>🏆 Haftalik reyting</h3>' + (rows || '<div class="gwEmpty">Bu hafta hali hech kim o‘ynamagan. Birinchi bo‘ling!</div>') +
+      (h.rank && h.rank > 20 ? '<div class="gwRow me"><span class="rk">' + h.rank + '</span><b>Siz</b><em>' + h.week_pts + ' XP</em></div>' : '') +
+      '<p class="gwNote">Reyting dushanbadan yakshanbagacha. Har to‘g‘ri javob — 10 XP, g‘alaba — qo‘shimcha XP. Qal‘a himoyasi va Poyga hisobga olinadi.</p>');
+  }
+  function openBadges() {
+    var h = HUB; if (!h) return;
+    sheet('<h3>🎖 Nishonlar</h3><div class="gwBg">' + h.badges.map(function (b) { return '<div class="' + (b.have ? 'on' : '') + '"><i>' + b.ico + '</i><b>' + esc(b.name) + '</b><small>' + esc(b.hint) + '</small></div>'; }).join('') + '</div>');
+  }
+  function paintHub() {
+    var el = $('gwHub'); if (!el || !HUB) return; var h = HUB, L = h.level;
+    var pct = L.to ? Math.min(100, Math.round((h.xp - L.from) / Math.max(1, L.to - L.from) * 100)) : 100;
+    var done = h.tasks.filter(function (t) { return t.done; }).length;
+    var have = h.badges.filter(function (b) { return b.have; });
+    var c = chGet(), lr = lastResult();
+    el.innerHTML = '<div class="gwHd"><div><small>YUTUQLARIM</small><b>' + esc(L.name) + '</b></div><span class="gwStk">🔥 ' + h.streak + ' kun</span></div>' +
+      '<div class="gwXp"><div class="axBar"><i style="width:' + Math.max(3, pct) + '%"></i></div><small>' + h.xp + ' XP' + (L.to ? ' • keyingi daraja «' + esc(L.next) + '»: ' + L.to + ' XP' : ' • eng yuqori daraja') + '</small></div>' +
+      (c ? '<div class="gwCh"><b>⚔️ ' + esc(c.n) + ' sizni bellashuvga chaqirdi!</b><span>' + esc(GAMEN[c.g]) + (c.l ? ' • ' + c.l + '-daraja' : '') + ' — <u>' + c.s + ' ball</u>. Yenga olasizmi?</span><button type="button" id="gwChGo">Qabul qilaman</button></div>' : '') +
+      '<div class="gwTk"><div class="gwTkH"><b>Bugungi vazifalar</b><span>' + done + '/' + h.tasks.length + (h.bonus_got ? ' • 🎁 bonus olindi' : ' • to‘liq bajarsangiz +' + h.bonus + ' XP') + '</span></div>' +
+      h.tasks.map(function (t) { var p = Math.round(t.cur / t.goal * 100); return '<div class="gwT' + (t.done ? ' ok' : '') + '"><span>' + t.ico + '</span><div><b>' + esc(t.text) + '</b><div class="axBar sm"><i style="width:' + p + '%"></i></div></div><em>' + (t.done ? '✓' : t.cur + '/' + t.goal) + '</em></div>'; }).join('') + '</div>' +
+      '<div class="gwBgRow" id="gwBgOpen"><b>🎖 Nishonlar <small>' + have.length + '/' + h.badges.length + '</small></b><div>' + h.badges.map(function (b) { return '<i class="' + (b.have ? 'on' : '') + '">' + b.ico + '</i>'; }).join('') + '</div></div>' +
+      '<div class="gwBtns"><button type="button" class="gwB" id="gwTopOpen">🏆 Haftalik reyting' + (h.rank ? ' • ' + h.rank + '-o‘rin' : '') + '</button>' +
+      '<button type="button" class="gwB sec" id="gwChMk">⚔️ Do‘stni chaqirish</button></div>';
+    $('gwTopOpen').onclick = openTop; $('gwBgOpen').onclick = openBadges;
+    $('gwChMk').onclick = function () {
+      var r = lastResult();
+      if (!r || !r.s) { say('Avval Qal‘a himoyasi yoki Poygada o‘ynang — natijangiz bilan do‘stni chaqirasiz.'); return; }
+      challengeShare({ g: r.g, l: r.l, s: r.s });
+    };
+    var go = $('gwChGo'); if (go) go.onclick = function () { var cc = chGet(); try { if (cc && cc.g === 'castle' && window.openCastle) window.openCastle(); else if (cc && cc.g === 'poyga' && window.openPoyga) window.openPoyga(); } catch (e) {} };
+  }
+  function hubBox() {
+    var m = $('mashq'); if (!m || m.classList.contains('hidden') || !loggedIn()) return;
+    var el = $('gwHub');
+    if (!el) {
+      el = document.createElement('section'); el.id = 'gwHub';
+      var a = m.querySelector(':scope > .dcCard') || m.querySelector(':scope > .csEntry') || m.querySelector(':scope > .mgRow'); if (a) m.insertBefore(el, a); else { var sf = $('apkScoreFull'); if (sf && sf.parentNode === m) sf.insertAdjacentElement('afterend', el); else m.appendChild(el); }
+      if (HUB) paintHub();
+    }
+    if (!HUB || Date.now() - hubAt > 60000) loadHub(false);
+  }
+
+  var secAdm = null;
+  function secureSync() {   // faqat admin ekranni suratga olishi mumkin (yangi APK kerak: MSNative ko'prigi)
+    try { var a = isAdmin(); if (a === secAdm || !window.MSNative || !MSNative.setSecure) return; secAdm = a; MSNative.setSecure(!a); } catch (e) {}
+  }
+  function tick() { try { secureSync(); } catch (e) {} try { readBell(); persBox(); } catch (e) {} try { addShareBtns(); } catch (e) {} try { admBox(); } catch (e) {} try { hubBox(); } catch (e) {} }
   setInterval(tick, 1200);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) pollInbox(); });
   setInterval(pollInbox, 120000);
-  function start() { tick(); setTimeout(function () { usePending(); pollInbox(); }, 2500); }
+  function start() { chParse(); tick(); setTimeout(function () { usePending(); pollInbox(); }, 2500); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
