@@ -207,7 +207,7 @@ def ref_stats():
 # ---------------------------------------------------------------- v214: yutuqlar (XP, kunlik vazifa, nishon, haftalik reyting)
 DAY_PTS_CAP = 700            # kuniga eng ko'pi bilan shuncha ball (suiiste'molga qarshi)
 MIN_GAP_S = 12               # ikki o'yin natijasi orasidagi eng kam vaqt
-GAMES = ("castle", "poyga")
+GAMES = ("castle", "poyga", "gift")
 TASKS = [  # (id, matn, belgi, maqsad, qiymat funksiyasi kaliti)
     ("t_castle", "Qal‘ada 10 ta to‘g‘ri javob", "🏰", 10),
     ("t_poyga", "Poygada 10 ta to‘g‘ri javob", "🐎", 10),
@@ -256,7 +256,7 @@ def _short(name, login):
 
 
 def _tasks_state(c, uid, day):
-    r = c.execute("SELECT game, SUM(correct), SUM(win) FROM app_game_log WHERE user_id=? AND day=? AND game IN ('castle','poyga') GROUP BY game", (uid, day)).fetchall()
+    r = c.execute("SELECT game, SUM(correct), SUM(win) FROM app_game_log WHERE user_id=? AND day=? AND game IN ('castle','poyga','gift') GROUP BY game", (uid, day)).fetchall()
     cc = {g: (a or 0) for g, a, b in r}; wins = sum((b or 0) for g, a, b in r)
     vals = {"t_castle": cc.get("castle", 0), "t_poyga": cc.get("poyga", 0), "t_win": wins}
     out = [{"id": t[0], "text": t[1], "ico": t[2], "goal": t[3], "cur": min(vals[t[0]], t[3]), "done": vals[t[0]] >= t[3]} for t in TASKS]
@@ -265,7 +265,7 @@ def _tasks_state(c, uid, day):
 
 
 def _streak_days(c, uid):
-    days = {r[0] for r in c.execute("SELECT DISTINCT day FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga') ORDER BY day DESC LIMIT 60", (uid,)).fetchall()}
+    days = {r[0] for r in c.execute("SELECT DISTINCT day FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga','gift') ORDER BY day DESC LIMIT 60", (uid,)).fetchall()}
     cur = datetime.strptime(_tday(), "%Y-%m-%d"); n = 0
     if cur.strftime("%Y-%m-%d") not in days: cur -= timedelta(days=1)
     while cur.strftime("%Y-%m-%d") in days: n += 1; cur -= timedelta(days=1)
@@ -282,7 +282,7 @@ def _week_rank(c, uid):
 
 
 def _badges(c, uid, rank):
-    g = c.execute("SELECT COALESCE(SUM(win),0), COALESCE(SUM(correct),0) FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga')", (uid,)).fetchone()
+    g = c.execute("SELECT COALESCE(SUM(win),0), COALESCE(SUM(correct),0) FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga','gift')", (uid,)).fetchone()
     wins, corr = g[0], g[1]
     perfect = c.execute("SELECT 1 FROM app_game_log WHERE user_id=? AND win=1 AND wrong=0 AND correct>=8 LIMIT 1", (uid,)).fetchone()
     wg = {r[0] for r in c.execute("SELECT DISTINCT game FROM app_game_log WHERE user_id=? AND win=1", (uid,)).fetchall()}
@@ -304,7 +304,7 @@ def game_report(uid, body):
     if correct + wrong < 3: return {"ok": True, "pts": 0, "skipped": True}
     day = _tday(); now = _iso()
     with _C["db"]() as c:
-        last = c.execute("SELECT at FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga') ORDER BY id DESC LIMIT 1", (uid,)).fetchone()
+        last = c.execute("SELECT at FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga','gift') ORDER BY id DESC LIMIT 1", (uid,)).fetchone()
         if last:
             try:
                 if (_now() - datetime.fromisoformat(last[0])).total_seconds() < MIN_GAP_S: return {"ok": True, "pts": 0, "skipped": True}
