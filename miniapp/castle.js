@@ -112,7 +112,7 @@
   var CAS = null;
   function geom() {
     CAS = null; if (!IM.ok) return;
-    var cs = (W * 1.0) / IM.cas.width, ch = IM.cas.height * cs, crop = 0.06;
+    var cs = Math.min(W / IM.cas.width, (H * 0.4) / IM.cas.height), ch = IM.cas.height * cs, crop = 0.06;
     CAS = { cs: cs, w: IM.cas.width * cs, h: ch, x: (W - IM.cas.width * cs) / 2, y: H - ch * (1 - crop) };
   }
   function HZ() { return H * 0.30; }
@@ -499,7 +499,7 @@
     if (CAS) { /* rasmli qal'ada bayroqlar tayyor */ }
     else [0, W - tw].forEach(function (tx, ti) { var fx = tx + tw / 2; flag(x, fx, wt - th - tw * 0.62 * 1.1 - 2, u * 1.15, clock); });
     if (!CAS) for (var k = 0; k < 3; k++) { var ap = archerPos(k); archer(x, ap[0], ap[1] + 1, u * 1.15, 0); }
-    else for (var k2 = 0; k2 < 3; k2++) { var ap2 = archerPos(k2); scholar(x, ap2[0], ap2[1] + 1, u * (k2 ? 2.0 : 2.5), clock + k2); }
+    else g.proj.forEach(function (p) { if (p.started && p.from && p.t < 0.09) { var fa = 1 - p.t / 0.09, fr = 15 * u * 1.4; x.save(); x.globalAlpha = fa * 0.9; var gr = x.createRadialGradient(p.from[0], p.from[1], 1, p.from[0], p.from[1], fr); gr.addColorStop(0, 'rgba(255,235,160,1)'); gr.addColorStop(1, 'rgba(255,190,60,0)'); x.fillStyle = gr; x.beginPath(); x.arc(p.from[0], p.from[1], fr, 0, 7); x.fill(); x.restore(); } });
     /* snaryadlar */
     g.proj.forEach(function (p) {
       if (!p.started) return;
