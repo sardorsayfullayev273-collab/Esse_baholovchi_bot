@@ -5,7 +5,7 @@
 • To'lov: foydalanuvchi paket tanlaydi → kartaga to'laydi → «To'lov qildim» + chek rasmi → adminga Telegramda xabar → admin bir bosishda tasdiqlaydi → muddat o'zi qo'yiladi.
 • Himoya: bitta chek rasmi ikki marta o'tmaydi (SHA-256), bitta foydalanuvchida bir vaqtda bitta tekshiruvdagi ariza, kuniga 5 ta ariza.
 Yo'llar: /api/ax/pay/* (ilova a'zosi), /api/ax/pay/admin/* (faqat admin). Server tomonida majburiy tekshiruv: AI esse. Qolgan bo'limlarni mijoz (pay.js) yopadi."""
-import base64, hashlib, json, re
+import base64, hashlib, json, os, re
 from datetime import datetime, timedelta, timezone
 
 _C = {"db": None, "notify": None, "admin_id": None, "card": None}
@@ -26,8 +26,9 @@ class PayErr(Exception):
     def __init__(self, status, msg): super().__init__(msg); self.status = status; self.msg = msg
 
 
-def configure(get_db, notify=None, admin_id=None, card=None):
-    _C["db"] = get_db; _C["notify"] = notify; _C["card"] = card
+def configure(get_db, notify=None, admin_id=None, card=None, legacy=None):
+    """legacy: (uid) -> bool — Telegram foydalanuvchisida botdagi eski Premium hali amalda bo'lsa (v219: yagona Premium, hech kim yo'qotmasin)."""
+    _C["db"] = get_db; _C["notify"] = notify; _C["card"] = card; _C["legacy"] = legacy
     try: _C["admin_id"] = int(admin_id) if admin_id else None
     except Exception: _C["admin_id"] = None
 
@@ -58,6 +59,7 @@ def init():
         for col, typ in (("plan_until", "TEXT"), ("plan", "TEXT")):   # app_auth.init ham qo'shadi; bu yerda ham xavfsiz
             try: c.execute("ALTER TABLE app_account ADD COLUMN %s %s" % (col, typ))
             except Exception: pass
+        c.execute("CREATE TABLE IF NOT EXISTS tg_plan(user_id INTEGER PRIMARY KEY, plan_until TEXT, plan TEXT)")   # v219: Telegram foydalanuvchilari uchun ilova Premium'i
         # eski, qaror qilingan arizalarning rasmi 90 kundan keyin tozalanadi (baza hajmi)
         try: c.execute("UPDATE app_payreq SET img=NULL WHERE status!='new' AND img IS NOT NULL AND decided<?", (_iso(_now() - timedelta(days=90)),))
         except Exception: pass
@@ -181,7 +183,22 @@ def premium_of(uid, c=None):
     if own:
         with _C["db"]() as cc: return premium_of(uid, cc)
     r = c.execute("SELECT kind, expires_at, plan_until FROM app_account WHERE user_id=?", (uid,)).fetchone()
-    if not r: return (uid < APP_ID_BASE), None, (uid < APP_ID_BASE)   # Telegram foydalanuvchisi: bu tizim unga tegmaydi
+    if not r:
+        if uid >= APP_ID_BASE: return False, None, False
+        if os.getenv("TG_UNIFIED_PREMIUM", "1") == "0": return True, None, True   # eski tartib: Telegram foydalanuvchisiga bu tizim tegmaydi
+        # v219: yagona Premium — Telegram foydalanuvchisi ham APK kabi: ilova to'lovi (tg_plan) yoki botdagi eski Premium (grandfather)
+        best = None
+        try:
+            t = c.execute("SELECT plan_until FROM tg_plan WHERE user_id=?", (uid,)).fetchone()
+            if t and t[0]:
+                d = datetime.fromisoformat(t[0])
+                if d > _now(): best = d
+        except Exception: pass
+        if best: return True, best, False
+        try:
+            if _C.get("legacy") and _C["legacy"](uid): return True, None, True
+        except Exception: pass
+        return False, None, False
     return _until(r)
 
 
@@ -468,7 +485,16 @@ def _promo_release(c, rid):
 def _grant(c, uid, days, title):
     uid = int(uid); now = _now()
     r = c.execute("SELECT kind, expires_at, plan_until FROM app_account WHERE user_id=?", (uid,)).fetchone()
-    if not r: raise PayErr(404, "Foydalanuvchi hisobi topilmadi.")
+    if not r:
+        if uid >= APP_ID_BASE: raise PayErr(404, "Foydalanuvchi hisobi topilmadi.")
+        t = c.execute("SELECT plan_until FROM tg_plan WHERE user_id=?", (uid,)).fetchone()   # v219: Telegram foydalanuvchisi
+        base = now
+        if t and t[0]:
+            try: base = max(base, datetime.fromisoformat(t[0]))
+            except Exception: pass
+        new = _iso(base + timedelta(days=int(days)))
+        c.execute("INSERT INTO tg_plan(user_id, plan_until, plan) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET plan_until=excluded.plan_until, plan=excluded.plan", (uid, new, title))
+        return new
     base = now
     if r[2]:
         try: base = max(base, datetime.fromisoformat(r[2]))

@@ -1110,6 +1110,14 @@ def _esse_video_open():
     try: return mp.setting('esse_video_open','0')=='1'
     except Exception: return False
 
+def _legacy_tg_premium(uid):
+    """v219: yagona Premium — botdagi eski «Premium» (growth) hali amalda bo'lgan Telegram foydalanuvchisi yangi tizimda ham Premium (hech kim yo'qotmaydi)."""
+    try:
+        from datetime import timezone
+        exp = growth_premium_until(int(uid))
+        return bool(exp and exp > datetime.now(timezone.utc))
+    except Exception: return False
+
 def _app_premium(uid):
     """v195: ilova hisobi (uid >= 7e12) Premium obunasi bormi (app_pay). Xatoda — bepul deb hisoblanadi."""
     try:
@@ -5417,6 +5425,15 @@ def tg_api(method, payload):
         data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=15) as r: return json.loads(r.read().decode())
 
+def _tg_send_user(uid, text):
+    """v217: foydalanuvchiga botdan shaxsiy xabar (parol tiklash). -> (ok, xato matni)"""
+    try:
+        tg_api('sendMessage', {'chat_id': int(uid), 'text': str(text)[:3500]}); return True, ''
+    except urllib.error.HTTPError as e:
+        return False, ('foydalanuvchi botni to‘xtatgan yoki hali /start bosmagan' if e.code in (400, 403) else 'Telegram xatosi %s' % e.code)
+    except Exception:
+        logger.debug('foydalanuvchiga xabar yuborilmadi', exc_info=True); return False, 'tarmoq xatosi'
+
 def _vd_notify(text):
     """v128: Videodars — adminga xabar (HTTP oqimini kutdirmaslik uchun alohida oqimda)."""
     def _go():
@@ -5897,7 +5914,9 @@ class HealthHandler(BaseHTTPRequestHandler):
     def _is_admin(self,uid): return uid is not None and int(uid)==int(ADMIN_ID)
     def _is_app_acct(self,uid):
         """Ilova hisobi (uid >= 7e12) — faqat shaxsni aniqlash; Premium degani emas."""
-        return bool(apk_ is not None and apk_.is_member(uid))
+        if uid is None: return False
+        if apk_ is not None and apk_.is_member(uid): return True
+        return os.getenv('TG_UNIFIED_PREMIUM','1')!='0'   # v219: yagona Premium — Telegram foydalanuvchisi ham ilova a'zosi kabi (Premium bo'lsagina hamma bo'lim ochiq)
     def _is_member(self,uid):
         """v195: ilova hisobi faqat Premium bo'lsagina «a'zo» (hamma bo'lim ochiq). Bepul hisob — cheklangan."""
         return bool(self._is_app_acct(uid) and _app_premium(uid))
@@ -10075,12 +10094,12 @@ def main():
                     gate=(apay_.essay_gate if apay_ is not None else None))   # v165: bepul darajada esse soni cheklangan
                 aes_.init()
             if apay_ is not None:
-                apay_.configure(mx.db, notify=_vd_notify, admin_id=ADMIN_ID, card=mp.card_info); apay_.init()   # v165
+                apay_.configure(mx.db, notify=_vd_notify, admin_id=ADMIN_ID, card=mp.card_info, legacy=_legacy_tg_premium); apay_.init()   # v165
             try:
                 import app_mt as amt_; amt_.configure(mx.db); amt_.init()   # v179
             except Exception: logger.exception('app_mt init')
             try:
-                import app_grow as agr_; agr_.configure(mx.db, notify=_vd_notify); agr_.init()   # v209: parol so'rovi, bildirishnoma, referal
+                import app_grow as agr_; agr_.configure(mx.db, notify=_vd_notify, send=_tg_send_user); agr_.init()   # v209: parol so'rovi, bildirishnoma, referal
             except Exception: logger.exception('app_grow init')
             try:
                 import app_dc as adc_; adc_.configure(mx.db); adc_.init()   # v199: Kunlik chempionat
