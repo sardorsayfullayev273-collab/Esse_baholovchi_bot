@@ -64,8 +64,10 @@
       '<button type="button" data-a="ref">🎁 Do‘st taklif qilish<small>Ikkalangizga +3 kun Premium</small></button>' +
       '<button type="button" data-a="inbox">🔔 Xabarlar<small>To‘lov, bonus va yangiliklar</small></button>' +
       '<button type="button" data-a="contact">💬 Adminga murojaat<small>Savol va takliflar</small></button>' +
-      '<button type="button" data-a="passwd">🔑 Parolni almashtirish<small>Yangi parol o‘rnating</small></button>' +
-      '<button type="button" data-a="logout" class="danger">🚪 Dasturdan chiqish<small>Hisobdan chiqasiz</small></button>';
+      (document.documentElement.classList.contains('tgmode')
+        ? '<button type="button" data-a="oldui">⟲ Eski ko‘rinishga qaytish<small>Telegramdagi oldingi ko‘rinish</small></button>'
+        : '<button type="button" data-a="passwd">🔑 Parolni almashtirish<small>Yangi parol o‘rnating</small></button>' +
+          '<button type="button" data-a="logout" class="danger">🚪 Dasturdan chiqish<small>Hisobdan chiqasiz</small></button>');
     var sub = document.createElement('div'); sub.className = 'apkSub hidden';
     var after = $('accBody') || p.firstChild;
     if (after && after.parentNode) after.parentNode.insertBefore(box, after.nextSibling);
@@ -81,7 +83,8 @@
       if (a === 'rating') openSection('rating');
       else if (a === 'ref') { if (window.GROW) GROW.openRef(); }
       else if (a === 'inbox') { if (window.GROW) GROW.openInbox(); }
-      else if (a === 'contact') { var u = (typeof authorUser === 'function' && authorUser()) || 'Sardor_Sayfullayev777'; location.href = 'https://t.me/' + String(u).replace(/^@/, ''); }
+      else if (a === 'oldui') { try { localStorage.setItem('ms_newui', '0'); } catch (x) {} location.reload(); }
+      else if (a === 'contact') { var u = (typeof authorUser === 'function' && authorUser()) || 'Sardor_Sayfullayev777'; var cu = 'https://t.me/' + String(u).replace(/^@/, ''); try { if (document.documentElement.classList.contains('tgmode') && window.Telegram.WebApp.openTelegramLink) { window.Telegram.WebApp.openTelegramLink(cu); return; } } catch (x) {} location.href = cu; }
       else if (a === 'logout') { if (confirm('Dasturdan chiqasizmi? Qayta kirish uchun login va parol kerak bo‘ladi.')) { try { fetch('/api/app/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(function () {}); } catch (x) {} setTimeout(function () { window.apkLogout && window.apkLogout(); }, 250); } }
       else if (a === 'passwd') {
         var o = prompt('Joriy parol:'); if (o === null) return; var n = prompt('Yangi parol (kamida 6 belgi):'); if (n === null) return;

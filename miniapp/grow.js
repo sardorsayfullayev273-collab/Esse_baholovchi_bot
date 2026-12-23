@@ -13,7 +13,7 @@
       .catch(function () { return { ok: false, error: 'Internetga ulanib bo‘lmadi.' }; });
   }
   function prof() { try { return JSON.parse(ls('ms_app_prof') || '{}') || {}; } catch (e) { return {}; } }
-  function loggedIn() { return !!ls('ms_app_token'); }
+  function loggedIn() { return !!ls('ms_app_token') || document.documentElement.classList.contains('tgmode'); }
   function isAdmin() { try { return !!(typeof ME !== 'undefined' && ME && ME.is_admin); } catch (e) { return false; } }
   function baseUrl() { var b = ls('ms_api_base') || location.origin || ''; return /^https?:/.test(b) ? b.replace(/\/$/, '') : 'https://esse-baholovchi-bot.onrender.com'; }
   function ago(s) { try { var m = Math.floor((Date.now() - new Date(s).getTime()) / 60000); if (m < 1) return 'hozir'; if (m < 60) return m + ' daq oldin'; if (m < 1440) return Math.floor(m / 60) + ' soat oldin'; return Math.floor(m / 1440) + ' kun oldin'; } catch (e) { return ''; } }
@@ -226,17 +226,24 @@ function openInbox() { try { openSection('apkNotices'); } catch (e) {} }
     post('/api/ax/g/admin/pw/list', {}).then(function (r) {
       var B = $('gwPw'); if (!B) return; if (!r || !r.ok || !r.items.length) { B.innerHTML = ''; return; }
       B.innerHTML = '<b class="gwPwH">🔑 Parol so‘rovlari (' + r.items.length + ')</b>' + r.items.map(function (x) {
-        return '<div class="gwPwI" data-id="' + x.id + '" data-u="' + x.uid + '" data-l="' + esc(x.login) + '"><div><strong>' + esc(x.name || x.login) + '</strong><small>📱 ' + esc(x.login) + ' • so‘rov: ' + ago(x.at) + (x.last ? ' • oxirgi kirish: ' + ago(x.last) : ' • hali kirmagan') + '</small></div><button type="button" data-a="new">Yangi parol</button><button type="button" data-a="skip" class="g">✕</button></div>';
+        return '<div class="gwPwI" data-id="' + x.id + '" data-u="' + x.uid + '" data-l="' + esc(x.login) + '" data-t="' + (x.tg ? 1 : 0) + '"><div><strong>' + esc(x.name || x.login) + '</strong><small>📱 ' + esc(x.login) + ' • so‘rov: ' + ago(x.at) + (x.last ? ' • oxirgi kirish: ' + ago(x.last) : ' • hali kirmagan') + '</small></div><button type="button" data-a="new">Yangi parol</button><button type="button" data-a="skip" class="g">✕</button></div>';
       }).join('');
       B.onclick = function (e) {
-        var b = e.target.closest('button[data-a]'); if (!b) return; var it = b.closest('.gwPwI'), id = +it.getAttribute('data-id'), uid = +it.getAttribute('data-u'), lg = it.getAttribute('data-l');
+        var b = e.target.closest('button[data-a]'); if (!b) return; var it = b.closest('.gwPwI'), id = +it.getAttribute('data-id'), uid = +it.getAttribute('data-u'), lg = it.getAttribute('data-l'), isTg = it.getAttribute('data-t') === '1';
         if (b.getAttribute('data-a') === 'skip') { post('/api/ax/g/admin/pw/done', { id: id }).then(function () { admAt = 0; admBox(); }); return; }
         if (!confirm(lg + ' uchun yangi parol yaratilsinmi? Eski parol ishlamay qoladi.')) return;
         post('/api/app/admin/reset', { uid: uid, password: '' }).then(function (x) {
           if (!x || !x.ok) return say((x && x.error) || 'Xatolik');
           var txt = 'Milliy sertifikat akademiyasi ilovasi\nLogin: ' + lg + '\nYangi parol: ' + x.password + '\n(Kirgach, Profil → Parolni almashtirish orqali o‘zingiznikini qo‘ying.)';
-          it.innerHTML = '<div style="flex:1"><strong>✅ ' + esc(lg) + '</strong><small>Yangi parol: <b>' + esc(x.password) + '</b> — foydalanuvchiga yuboring</small></div><button type="button" id="gwPwCp">📋 Nusxalash</button>';
-          $('gwPwCp').onclick = function () { copy(txt); }; copy(txt);
+          it.innerHTML = '<div style="flex:1"><strong>✅ ' + esc(lg) + '</strong><small id="gwPwSt">Yangi parol: <b>' + esc(x.password) + '</b> — ' + (isTg ? 'botda yuborish mumkin' : 'foydalanuvchiga yuboring (bu hisob botga bog‘lanmagan)') + '</small></div>' + (isTg ? '<button type="button" id="gwPwBot">✈️ Botda yuborish</button>' : '') + '<button type="button" id="gwPwCp" class="g">📋 Nusxalash</button>';
+          $('gwPwCp').onclick = function () { copy(txt); say('Nusxalandi'); }; copy(txt);
+          var bb = $('gwPwBot'); if (bb) bb.onclick = function () {
+            bb.disabled = true; bb.textContent = 'Yuborilmoqda…';
+            post('/api/ax/g/admin/pw/send', { uid: uid, password: x.password }).then(function (r) {
+              if (r && r.ok) { bb.textContent = '✅ Botga yuborildi'; var st = $('gwPwSt'); if (st) st.innerHTML = 'Parol foydalanuvchiga <b>bot orqali</b> yuborildi.'; }
+              else { bb.disabled = false; bb.textContent = '✈️ Qayta urinish'; say((r && r.error) || 'Yuborib bo‘lmadi — nusxa orqali yuboring.'); }
+            }).catch(function () { bb.disabled = false; bb.textContent = '✈️ Qayta urinish'; say('Tarmoq xatosi'); });
+          };
         });
       };
     });

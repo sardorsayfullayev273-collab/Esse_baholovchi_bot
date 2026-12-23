@@ -658,10 +658,12 @@
     Promise.all([post('/api/ax/essay/stats', {}), post('/api/ax/essay/topics', {}), post('/api/ax/essay/history', {})]).then(function (a) {
       var s = a[0] || {}, t = a[1] || {}, h = a[2] || {}, lim = t.limit || {};
       var trend = (s.last != null && s.prev != null) ? (s.last >= s.prev ? '▲ ' : '▼ ') + Math.abs(s.last - s.prev).toFixed(1) : '';
-      el.innerHTML = '<div class="eCta"><div><small>SUN’IY INTELLEKT</small><b>Essengizni 12 mezon bo‘yicha tekshiring</b><span>Natija bir necha soniyada: ball, xatolar va tavsiyalar</span></div><button type="button" id="eGo">Esse yozish</button><em>' + (lim.unlimited ? 'Admin: cheklovsiz' : (lim.left != null ? 'Bugun yana ' + lim.left + ' ta tekshiruv' : '')) + '</em></div>' +
+      el.innerHTML = '<div class="eCenter"><b>🎓 Markaz o‘quvchilari uchun — BEPUL</b><span>Markazimizda o‘qiydiganlar esseni to‘lovsiz, to‘g‘ridan-to‘g‘ri ustozga yuboradi.</span><button type="button" id="eCtr">📨 Esseni adminga yuborish</button></div>' +
+        '<div class="eCta"><div><small>SUN’IY INTELLEKT</small><b>Essengizni 12 mezon bo‘yicha tekshiring</b><span>Natija bir necha soniyada: ball, xatolar va tavsiyalar</span></div><button type="button" id="eGo">Esse yozish</button><em>' + (lim.unlimited ? 'Admin: cheklovsiz' : (lim.left != null ? 'Bugun yana ' + lim.left + ' ta tekshiruv' : '')) + '</em></div>' +
         '<div class="eStats"><div><b>' + (s.count || 0) + '</b><small>tekshiruv</small></div><div><b>' + (s.avg != null ? s.avg : '—') + '</b><small>o‘rtacha ball</small></div><div><b>' + (s.best != null ? s.best : '—') + '</b><small>eng yuqori</small></div></div>' + (trend ? '<p class="eTrend">So‘nggi natija oldingisiga nisbatan ' + trend + ' ball</p>' : '') +
         '<h4 class="esH">So‘nggi natijalar</h4>' + ((h.items || []).length ? '<div class="esHist">' + h.items.slice(0, 4).map(function (x) { return '<button type="button" data-id="' + x.id + '"><span>' + esc(x.topic) + '</span><small>' + fmtDate(x.created) + '</small><b>' + (x.status === 'ok' ? x.score75 + ' ball' : '…') + '</b></button>'; }).join('') + '</div>' : '<div class="axEmpty sm">Hali esse tekshirilmagan. Birinchisini yozing!</div>');
       $('eGo').onclick = function () { openSection('apkEssay'); };
+      if ($('eCtr')) $('eCtr').onclick = function () { var m = 'Assalomu alaykum! Men markaz o‘quvchisiman, esse tekshirtirmoqchiman. Esseni shu yerga yuboraman (matn, rasm yoki PDF).'; try { contactAuthor(m); } catch (x) { location.href = 'https://t.me/Sardor_Sayfullayev777?text=' + encodeURIComponent(m); } };
       var hs = el.querySelector('.esHist'); if (hs) hs.onclick = function (e) { var x = e.target.closest('button'); if (!x) return; post('/api/ax/essay/get', { id: +x.getAttribute('data-id') }).then(function (r2) { if (r2 && r2.ok && r2.status === 'ok') { ES.res = r2; ES.view = 'result'; openSection('apkEssay'); } else say('Natija mavjud emas.'); }); };
     });
   }
@@ -1098,7 +1100,7 @@
   U.homeHooks.push(function () { try { updHi(); renderPlan(); renderHomeX(); loadNotices(false); renderMascot(); U.scoreRefresh(); } catch (e) {} });
   setInterval(function () { if ($('apkPlayer') && $('apkPlayer').classList.contains('hidden') && V.timer) stopPlayer(true); }, 3000);
 
-  var BUILD = 'v211';
+  var BUILD = 'v219';
   function stampVer() {
     var vb = $('verBar'); if (!vb) return;
     function put() { if (!vb.querySelector('.axBuild')) vb.insertAdjacentHTML('beforeend', '<br><span class="axBuild">Ilova qatlami: ' + BUILD + '</span>'); }
