@@ -88,7 +88,7 @@ def is_open(): return setting("akad_open", "0") == "1"
 def _member(uid):
     """v143: ilova a'zosi (admin bergan login-parol, uid >= 7e12) — bo'lim ochiq va to'liq ruxsat. Telegram foydalanuvchilariga ta'sir qilmaydi."""
     try:
-        if uid is None or int(uid) < 7_000_000_000_000: return False
+        if uid is None: return False   # v231: yagona Premium — Telegram foydalanuvchisi ham (Premium bo'lsa) to'liq kiradi
         import app_pay
         return bool(app_pay.premium_of(int(uid))[0])   # v195: faqat Premium bo'lsa
     except Exception: return False
