@@ -6145,6 +6145,8 @@ class HealthHandler(BaseHTTPRequestHandler):
             _u=urlparse(self.path); self.path=_u.path; self.query=parse_qs(_u.query)
             if self.path in ('/ping','/healthz'):   # v221: yengil «tirikmisan» yo'li (bazaga tegmaydi)
                 _r=b'ok'; self.send_response(200); self.send_header('Content-Type','text/plain'); self.send_header('Content-Length','2'); self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(_r); return
+            if self.path=='/ver':   # v230: server versiyasi va Premium rejimi (tekshirish uchun, maxfiy narsa yo'q)
+                _r=('server v230; unified_premium=%s; apk_mod=%s'%(os.getenv('TG_UNIFIED_PREMIUM','1')!='0', apk_ is not None)).encode(); self.send_response(200); self.send_header('Content-Type','text/plain'); self.send_header('Content-Length',str(len(_r))); self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(_r); return
             if self.path=='/api/doc/page':   # v142: PDF sahifasi (JPEG). Imzolangan token + foydalanuvchiga bog'liq
                 uid=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if uid is None or doc_ is None: self._json({'ok':False,'error':'Kirish kerak.'},401); return
