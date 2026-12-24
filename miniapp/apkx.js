@@ -540,9 +540,27 @@
         (ES.mock ? '<div class="esMockNote"><b>🎯 Mock esse</b><span>Esse mock mavzusida yoziladi. Tekshirilgach, bali mock natijangizga avtomatik qo‘shiladi.</span></div>' : '') + '<label class="axLb">Esse mavzusi</label><textarea id="esTopic" rows="3"' + (ES.mock ? ' readonly' : '') + ' placeholder="Mavzuni yozing yoki pastdan tanlang">' + esc(ES.topic) + '</textarea>' +
         (ES.mock ? '' : '<div class="esChips">') + (ES.mock ? '' : r.topics.slice(0, 6).map(function (t, i) { return '<button type="button" data-i="' + i + '">' + esc(t.length > 70 ? t.slice(0, 68) + '…' : t) + '</button>'; }).join('') + '</div>') +
         '<label class="axLb">Esse matni</label><textarea id="esText" rows="12" placeholder="Essengizni shu yerga yozing yoki joylang (lotin alifbosida)">' + esc(ES.text) + '</textarea>' +
+        '<div class="esDoc"><button type="button" class="axBtn ghost" id="esDocBtn">📄 Word (.docx) yuklash</button><input type="file" id="esDocIn" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden><small>Rasm (surat) qabul qilinmaydi — faqat matn yoki Word.</small></div>' +
         '<div class="esWc" id="esWc"></div><button type="button" class="axBtn esGo" id="esGo">Tekshirishni boshlash</button><p class="axDesc">Matn kamida ' + ES.min + ' so‘z bo‘lishi kerak. Natija 24 ballik va 75 ballik tizimda beriladi.</p>';
       function upd() { ES.topic = $('esTopic').value; ES.text = $('esText').value; var n = wc(ES.text); $('esWc').textContent = n + ' so‘z' + (n < ES.min ? ' (kamida ' + ES.min + ')' : ''); $('esWc').className = 'esWc' + (n >= ES.min ? ' ok' : ''); }
       $('esTopic').oninput = upd; $('esText').oninput = upd; upd();
+      $('esDocBtn').onclick = function () { $('esDocIn').click(); };
+      $('esDocIn').onchange = function () {
+        var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+        if (!/\.docx$/i.test(f.name)) { say('Faqat .docx (Word) fayl. Rasm va PDF qabul qilinmaydi.'); return; }
+        if (f.size > 4500000) { say('Fayl juda katta (4 MB gacha).'); return; }
+        var bt = $('esDocBtn'); bt.disabled = true; bt.textContent = 'O‘qilmoqda…';
+        var fr = new FileReader();
+        fr.onload = function () {
+          post('/api/ax/essay/docx', { file: String(fr.result || '') }).then(function (rr) {
+            bt.disabled = false; bt.textContent = '📄 Word (.docx) yuklash';
+            if (!rr || !rr.ok) { say((rr && rr.error) || 'Word fayl o‘qilmadi.'); return; }
+            $('esText').value = rr.text; upd(); say('Word matni joylandi ✅');
+          });
+        };
+        fr.onerror = function () { bt.disabled = false; bt.textContent = '📄 Word (.docx) yuklash'; say('Fayl o‘qilmadi.'); };
+        fr.readAsDataURL(f);
+      };
       if (b.querySelector('.esChips')) b.querySelector('.esChips').onclick = function (e) { var x = e.target.closest('button'); if (!x) return; $('esTopic').value = ES.topics[+x.getAttribute('data-i')]; upd(); };
       $('esGo').onclick = function () {
         upd(); var btn = $('esGo'); btn.disabled = true; btn.textContent = 'Yuborilmoqda…';

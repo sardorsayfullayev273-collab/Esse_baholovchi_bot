@@ -203,6 +203,8 @@ function apiFetch(url,opt={}){
   opt.headers=Object.assign({'X-Init-Data':tg?.initData||''},opt.headers||{});
   return fetch(url,opt).then(r=>{ if(r.status===403){ try{ r.clone().json().then(j=>{ if(j&&j.sub_required) showSubGate(j); }).catch(()=>{}); }catch(e){} } return r; });
 }
+// v221: /api/me sahifa to'liq yuklanishini (barcha rasm va skriptlarni) kutmasdan darhol so'raladi — server uyg'onishi va tarmoq skriptlar bilan parallel ketadi
+let _meEarly=null; try{ _meEarly=apiFetch(apiUrl('/api/me'),{cache:'no-store'}).then(r=>r.json()); _meEarly.catch(()=>{}); }catch(e){ _meEarly=null; }
 function notify(msg){ if(tg?.showAlert){ try{ tg.showAlert(msg); return; }catch(e){} } window.alert(msg); }
 let ME={ok:false,is_admin:false,can_create:false};
 // v105: bosh sahifadagi «badiiy asarlar» banneri — soni doim 40, narx bazadan olinadi
@@ -210,6 +212,7 @@ let ME={ok:false,is_admin:false,can_create:false};
 function openDeepLink(){
   try{
     const g=(new URLSearchParams(location.search).get('go')||'').trim();
+    if(g==='esse'&&typeof openSection==='function'){openSection(document.documentElement.classList.contains('apkmode')?'apkEssay':'essewin');return;}
     if(['essewin','gazal','books','certwin','teacher','results','videodars'].indexOf(g)>=0 && typeof openSection==='function') openSection(g);
   }catch(e){}
 }
@@ -287,7 +290,7 @@ async function updateAsarHero(){
   }catch(e){}
 }
 async function loadMe(){
-  try{ const r=await apiFetch(apiUrl('/api/me'),{cache:'no-store'}); ME=await r.json(); }catch(e){ ME={ok:false,is_admin:false,can_create:false}; }
+  try{ if(_meEarly){ const _p=_meEarly; _meEarly=null; ME=await _p; } else { const r=await apiFetch(apiUrl('/api/me'),{cache:'no-store'}); ME=await r.json(); } }catch(e){ try{ const r=await apiFetch(apiUrl('/api/me'),{cache:'no-store'}); ME=await r.json(); }catch(e2){ ME={ok:false,is_admin:false,can_create:false}; } }
   document.querySelectorAll('.needCreate').forEach(x=>x.classList.toggle('hidden',!ME.can_create));
   document.querySelectorAll('.adminOnly').forEach(x=>x.classList.toggle('hidden',!ME.is_admin)); if(ME.is_admin) ['nDeadline','sDeadline'].forEach(id=>{ const s=$(id); if(s&&!s.querySelector('option[value="0"]')) s.insertAdjacentHTML('beforeend','<option value="0">♾ Muddatsiz (faqat admin)</option>'); });
   document.querySelectorAll('.nonAdminNote').forEach(x=>x.classList.toggle('hidden',!!ME.can_create));
