@@ -573,8 +573,329 @@
     $('mgA').onclick = function () { gbStart(GB.lv); }; $('mgM').onclick = gbMenu;
   }
 
+  /* ======================================================= ANAGRAMMA (v221) */
+  var AN = { data: null, lv: 0, q: [], i: 0, ok: 0, bad: 0, hint: 0, st: 0, best: 0, mist: [], slots: [], tiles: [], lock: false, fixed: [] };
+  var ANLV = [['Oson', '4–5 harfli so‘zlar', 4, 5], ['O‘rta', '6–7 harfli so‘zlar', 6, 7], ['Qiyin', '8 va undan uzun', 8, 30]], ANN = 10;
+  function tk(w) { return String(w).match(/[oOgG]‘|./g) || []; }
+  function anagram() {
+    open('Anagramma', 'play', 'juft');
+    body('<div class="mgLoad">⏳ Yuklanmoqda…</div>');
+    getJ('oyin_soz.json').then(function (d) { AN.data = d; anMenu(); }).catch(function () { body('<div class="mgErr">Ma‘lumotni yuklab bo‘lmadi. Internetni tekshiring.</div>'); });
+  }
+  function anMenu() {
+    info(''); unsub(); var p = LS.g('mg_anagram', {});
+    var h = '<div class="mgHero"><small>IMLO • SO‘Z BOYLIGI</small><h2>🔤 Anagramma</h2><p>Harflar aralashib ketgan. Ularni to‘g‘ri tartibda terib, so‘zni toping — imlosi ham yodingizda qoladi.</p></div><div class="mgH3">Daraja</div><div class="mgLv three">';
+    ANLV.forEach(function (l, i) { var st = p['l' + i] || 0; h += '<button type="button" class="mgLb" data-i="' + i + '">' + E(l[0]) + '<small>' + E(l[1]) + ' ' + ('★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st)) + '</small></button>'; });
+    h += '</div><p class="mgNote">Har darajada ' + ANN + ' ta so‘z. Harfni bosing — katakka tushadi, katakni bossangiz qaytadi.</p>';
+    body(h); Array.prototype.forEach.call(document.querySelectorAll('.mgLb'), function (b) { b.onclick = function () { anStart(+b.dataset.i); }; });
+  }
+  function anStart(lv) {
+    var L = ANLV[lv], pool = AN.data.w.filter(function (w) { var n = tk(w).length; return n >= L[2] && n <= L[3]; });
+    AN.lv = lv; AN.q = shuffle(pool).slice(0, ANN); AN.i = 0; AN.ok = 0; AN.bad = 0; AN.hint = 0; AN.st = 0; AN.best = 0; AN.mist = [];
+    sub(anMenu); anShow();
+  }
+  function anShow() {
+    var w = AN.q[AN.i], t = tk(w), sc, tries = 0; AN.lock = false;
+    do { sc = shuffle(t.map(function (x, k) { return k; })); tries++; } while (tries < 20 && sc.every(function (k, j) { return t[k] === t[j]; }) && t.length > 1);
+    AN.tiles = sc.map(function (k) { return { t: t[k], used: false }; }); AN.slots = t.map(function () { return -1; }); AN.fixed = t.map(function () { return false; });
+    info('<b>' + (AN.i + 1) + '/' + AN.q.length + '</b> • ✅ ' + AN.ok);
+    body('<div class="anBox"><div class="anQ">Harflardan so‘z tuzing</div><div class="anSl" id="anSl"></div><div class="anPl" id="anPl"></div><div id="anFb" class="anFb"></div>' +
+      '<div class="anBt"><button type="button" class="mgBtn g" id="anCl">↺ Tozalash</button><button type="button" class="mgBtn g" id="anHt">💡 Maslahat</button><button type="button" class="mgBtn g" id="anSk">Keyingisi ›</button></div></div>');
+    $('anCl').onclick = function () { if (AN.lock) return; AN.slots.forEach(function (k, j) { if (k >= 0 && !AN.fixed[j]) { AN.tiles[k].used = false; AN.slots[j] = -1; } }); anDraw(); };
+    $('anHt').onclick = anHint; $('anSk').onclick = anSkip; anDraw();
+  }
+  function anDraw() {
+    var sl = $('anSl'), pl = $('anPl'); if (!sl || !pl) return;
+    sl.innerHTML = AN.slots.map(function (k, j) { return '<button type="button" class="anS' + (k >= 0 ? ' f' : '') + (AN.fixed[j] ? ' fx' : '') + '" data-j="' + j + '">' + (k >= 0 ? E(AN.tiles[k].t) : '') + '</button>'; }).join('');
+    pl.innerHTML = AN.tiles.map(function (x, k) { return '<button type="button" class="anT' + (x.used ? ' u' : '') + '" data-k="' + k + '">' + E(x.t) + '</button>'; }).join('');
+    Array.prototype.forEach.call(pl.querySelectorAll('.anT'), function (b) { b.onclick = function () { anPlace(+b.dataset.k); }; });
+    Array.prototype.forEach.call(sl.querySelectorAll('.anS'), function (b) { b.onclick = function () { anTake(+b.dataset.j); }; });
+  }
+  function anPlace(k) {
+    if (AN.lock || AN.tiles[k].used) return; var j = AN.slots.indexOf(-1); if (j < 0) return;
+    AN.slots[j] = k; AN.tiles[k].used = true; try { MS.sfx('pop'); } catch (e) {} anDraw();
+    if (AN.slots.indexOf(-1) < 0) anCheck();
+  }
+  function anTake(j) { if (AN.lock || AN.fixed[j] || AN.slots[j] < 0) return; AN.tiles[AN.slots[j]].used = false; AN.slots[j] = -1; anDraw(); }
+  function anCheck() {
+    var w = AN.q[AN.i], g = AN.slots.map(function (k) { return AN.tiles[k].t; }).join(''), fb = $('anFb');
+    if (g === w) {
+      AN.lock = true; AN.ok++; AN.st++; if (AN.st > AN.best) AN.best = AN.st; try { MS.sfx('ok'); } catch (e) {}
+      Array.prototype.forEach.call(document.querySelectorAll('.anS'), function (b) { b.classList.add('good'); });
+      if (fb) fb.innerHTML = '<div class="gbOkMsg">✨ To‘g‘ri: <b>' + E(w) + '</b>' + (AN.st >= 3 ? ' • 🔥 ' + AN.st + ' ta ketma-ket' : '') + '</div>';
+      setTimeout(anNext, 1000);
+    } else {
+      AN.bad++; AN.st = 0; AN.lock = true; try { MS.sfx('bad'); navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+      Array.prototype.forEach.call(document.querySelectorAll('.anS:not(.fx)'), function (b) { b.classList.add('bad'); });
+      if (fb) fb.innerHTML = '<div class="gbBadMsg"><span>Bu to‘g‘ri emas. Qayta urinib ko‘ring.</span></div>';
+      setTimeout(function () { AN.slots.forEach(function (k, j) { if (k >= 0 && !AN.fixed[j]) { AN.tiles[k].used = false; AN.slots[j] = -1; } }); AN.lock = false; var f2 = $('anFb'); if (f2) f2.innerHTML = ''; anDraw(); }, 700);
+    }
+  }
+  function anHint() {
+    if (AN.lock) return; var w = tk(AN.q[AN.i]), j = -1;
+    for (var x = 0; x < w.length; x++) { if (!AN.fixed[x]) { j = x; break; } }
+    if (j < 0) return;
+    if (AN.slots[j] >= 0) { AN.tiles[AN.slots[j]].used = false; AN.slots[j] = -1; }
+    var k = -1; AN.tiles.forEach(function (t, i) { if (k < 0 && !t.used && t.t === w[j]) k = i; });
+    if (k < 0) { AN.slots.forEach(function (s, jj) { if (k < 0 && s >= 0 && !AN.fixed[jj] && AN.tiles[s].t === w[j]) { k = s; AN.slots[jj] = -1; } }); }
+    if (k < 0) return;
+    AN.slots[j] = k; AN.tiles[k].used = true; AN.fixed[j] = true; AN.hint++; try { MS.sfx('pop'); } catch (e) {} anDraw();
+    if (AN.slots.indexOf(-1) < 0) anCheck();
+  }
+  function anSkip() {
+    if (AN.lock) return; AN.lock = true; AN.bad++; AN.st = 0; var w = AN.q[AN.i]; AN.mist.push(w); try { MS.sfx('bad'); } catch (e) {}
+    var fb = $('anFb'); if (fb) fb.innerHTML = '<div class="gbBadMsg"><b>To‘g‘ri javob: ' + E(w) + '</b><button type="button" class="mgBtn" id="anNx">Davom etish ›</button></div>';
+    if ($('anNx')) $('anNx').onclick = anNext;
+  }
+  function anNext() { if (!$('anSl')) return; AN.i++; if (AN.i >= AN.q.length) anEnd(); else anShow(); }
+  function anEnd() {
+    var n = AN.q.length, pen = AN.bad + AN.hint, st = pen <= Math.floor(n * 0.2) ? 3 : pen <= Math.floor(n * 0.6) ? 2 : 1, win = AN.ok >= Math.ceil(n * 0.6);
+    var p = LS.g('mg_anagram', {}); p['l' + AN.lv] = Math.max(p['l' + AN.lv] || 0, win ? st : 0); LS.s('mg_anagram', p);
+    try { window.GROW_REPORT && GROW_REPORT({ game: 'anagram', lv: AN.lv + 1, win: win, correct: AN.ok, wrong: Math.min(AN.bad, n), best: AN.best }); } catch (e) {}
+    info('');
+    var h = '<div class="mgRes"><div style="font-size:48px">🔤</div><h2>' + (win ? 'Barakalla!' : 'Yana urinib ko‘ring') + '</h2><div class="mgStars">' + stars(win ? st : 0) + '</div><div class="mgKv"><div><b>' + AN.ok + '/' + n + '</b><span>topilgan so‘z</span></div><div><b>' + AN.bad + '</b><span>xato</span></div><div><b>' + AN.hint + '</b><span>maslahat</span></div></div>' +
+      (AN.mist.length ? '<div class="mgH3" style="text-align:left">O‘tkazilgan so‘zlar</div><div class="mgE" style="text-align:left">' + AN.mist.map(E).join(' • ') + '</div>' : '') +
+      '<div class="mgBtns">' + (win && AN.lv < 2 ? '<button class="mgBtn" id="mgN">Keyingi daraja ›</button>' : '') + (win ? '<button class="mgBtn" id="mgC" style="background:linear-gradient(135deg,#ffd45e,#e09a00)">🏅 A+ sertifikat</button>' : '') + '<button class="mgBtn g" id="mgA">Qayta o‘ynash</button><button class="mgBtn g" id="mgM">Darajalar</button></div></div>';
+    body(h); try { MS.sfx(win ? 'win' : 'lose'); } catch (e) {}
+    if ($('mgC')) $('mgC').onclick = function () { cert({ game: 'Anagramma', lv: AN.lv + 1, stars: st }); };
+    if ($('mgN')) $('mgN').onclick = function () { anStart(AN.lv + 1); };
+    $('mgA').onclick = function () { anStart(AN.lv); }; $('mgM').onclick = anMenu;
+  }
+
+  /* ======================================================= IMLO BLITS (v221): to'g'ri yozilganmi? */
+  var BL = { data: null, lv: 0, q: [], i: 0, ok: 0, bad: 0, st: 0, best: 0, lives: 3, mist: [], lock: false, t0: 0, tm: 0, ms: 0 };
+  var BLLV = [['Oson', '12 so‘z • 7 soniya', 12, 7000], ['O‘rta', '20 so‘z • 5 soniya', 20, 5000], ['Qiyin', '30 so‘z • 4 soniya', 30, 4000]];
+  function blits() {
+    open('Imlo blits', 'play', 'juft');
+    body('<div class="mgLoad">⏳ Yuklanmoqda…</div>');
+    getJ('oyin_soz.json').then(function (d) { BL.data = d; blMenu(); }).catch(function () { body('<div class="mgErr">Ma‘lumotni yuklab bo‘lmadi. Internetni tekshiring.</div>'); });
+  }
+  function blMenu() {
+    clearInterval(BL.tm); info(''); unsub(); var p = LS.g('mg_blits', {});
+    var h = '<div class="mgHero"><small>IMLO • TEZKOR O‘YIN</small><h2>⚡ Imlo blits</h2><p>So‘z chiqadi — to‘g‘ri yozilganmi yoki xatomi? Vaqt tugamasidan javob bering. 3 ta jon bor ❤️</p></div><div class="mgH3">Daraja</div><div class="mgLv three">';
+    BLLV.forEach(function (l, i) { var st = p['l' + i] || 0; h += '<button type="button" class="mgLb" data-i="' + i + '">' + E(l[0]) + '<small>' + E(l[1]) + ' ' + ('★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st)) + '</small></button>'; });
+    h += '</div><p class="mgNote">Xato javob yoki vaqt tugashi — bitta jon ketadi. Barcha so‘zdan jonlar bilan o‘tsangiz, daraja yutiladi.</p>';
+    body(h); Array.prototype.forEach.call(document.querySelectorAll('.mgLb'), function (b) { b.onclick = function () { blStart(+b.dataset.i); }; });
+  }
+  function blStart(lv) {
+    var L = BLLV[lv], ps = shuffle(BL.data.p).slice(0, L[2]);
+    BL.lv = lv; BL.ms = L[3]; BL.ok = 0; BL.bad = 0; BL.st = 0; BL.best = 0; BL.lives = 3; BL.mist = []; BL.i = 0;
+    BL.q = ps.map(function (x, i) { var good = (i % 2 === 0); return { s: good ? x[1] : x[0], good: good, r: x[1], w: x[0], h: x[2] || '' }; }); BL.q = shuffle(BL.q);
+    sub(blMenu); blShow();
+  }
+  function blHearts() { var h = ''; for (var i = 0; i < 3; i++) h += i < BL.lives ? '❤️' : '🖤'; return h; }
+  function blShow() {
+    BL.lock = false; var q = BL.q[BL.i];
+    info('<b>' + (BL.i + 1) + '/' + BL.q.length + '</b> ' + blHearts());
+    body('<div class="blBox"><div class="blBar"><i id="blFill"></i></div><div class="blCard" id="blCard"><small>Bu so‘z qanday yozilgan?</small><b>' + E(q.s) + '</b></div><div id="blFb" class="anFb"></div>' +
+      '<div class="blBt"><button type="button" class="blNo" id="blNo">❌ Xato</button><button type="button" class="blYes" id="blYes">✅ To‘g‘ri</button></div></div>');
+    $('blYes').onclick = function () { blAns(true); }; $('blNo').onclick = function () { blAns(false); };
+    BL.t0 = Date.now(); clearInterval(BL.tm);
+    BL.tm = setInterval(function () {
+      var f = $('blFill'); if (!f) { clearInterval(BL.tm); return; }
+      var k = Math.min(1, (Date.now() - BL.t0) / BL.ms); f.style.width = (100 - k * 100) + '%'; f.className = k > 0.7 ? 'hot' : '';
+      if (k >= 1 && !BL.lock) { clearInterval(BL.tm); blAns(null); }
+    }, 60);
+  }
+  function blAns(say) {
+    if (BL.lock) return; BL.lock = true; clearInterval(BL.tm); var q = BL.q[BL.i], good = say === q.good, card = $('blCard'), fb = $('blFb');
+    if (good) {
+      BL.ok++; BL.st++; if (BL.st > BL.best) BL.best = BL.st; try { MS.sfx('ok'); } catch (e) {}
+      if (card) card.classList.add('good');
+      if (fb) fb.innerHTML = '<div class="gbOkMsg">✨ To‘g‘ri' + (BL.st >= 3 ? ' • 🔥 ' + BL.st : '') + '</div>';
+      setTimeout(blNext, 650);
+    } else {
+      BL.bad++; BL.st = 0; BL.lives--; BL.mist.push(q); try { MS.sfx('bad'); navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+      if (card) card.classList.add('bad'); info('<b>' + (BL.i + 1) + '/' + BL.q.length + '</b> ' + blHearts());
+      var why = say === null ? '⏰ Vaqt tugadi. ' : '';
+      var msg = q.good ? 'Bu so‘z <b>to‘g‘ri</b> yozilgan edi.' + (q.w ? ' Xato shakli: «' + E(q.w) + '».' : '') : 'Bu yerda <b>xato</b> bor. To‘g‘ri yozilishi: <b>' + E(q.r) + '</b>.' + (q.h ? ' ' + E(q.h) : '');
+      if (fb) fb.innerHTML = '<div class="gbBadMsg"><span>' + why + msg + '</span><button type="button" class="mgBtn" id="blNx">Davom etish ›</button></div>';
+      if ($('blNx')) $('blNx').onclick = blNext;
+    }
+  }
+  function blNext() { if (!$('blCard')) return; BL.i++; if (BL.lives <= 0 || BL.i >= BL.q.length) blEnd(); else blShow(); }
+  function blEnd() {
+    clearInterval(BL.tm); var n = BL.q.length, win = BL.lives > 0 && BL.i >= n, st = BL.lives >= 3 ? 3 : BL.lives === 2 ? 2 : 1;
+    var p = LS.g('mg_blits', {}); p['l' + BL.lv] = Math.max(p['l' + BL.lv] || 0, win ? st : 0); LS.s('mg_blits', p);
+    try { window.GROW_REPORT && GROW_REPORT({ game: 'blits', lv: BL.lv + 1, win: win, correct: BL.ok, wrong: BL.bad, best: BL.best }); } catch (e) {}
+    info('');
+    var h = '<div class="mgRes"><div style="font-size:48px">⚡</div><h2>' + (win ? 'Zo‘r natija!' : 'Jonlar tugadi') + '</h2><div class="mgStars">' + stars(win ? st : 0) + '</div><div class="mgKv"><div><b>' + BL.ok + '</b><span>to‘g‘ri</span></div><div><b>' + BL.bad + '</b><span>xato</span></div><div><b>' + BL.best + '</b><span>eng uzun seriya</span></div></div>' +
+      (BL.mist.length ? '<div class="mgH3" style="text-align:left">Takrorlang</div>' + BL.mist.slice(0, 12).map(function (q) { return '<details class="mgDet"><summary>' + E(q.good ? q.r : q.w) + '</summary><div class="mgV">To‘g‘ri: ' + E(q.r) + '</div>' + (q.h ? '<div class="mgE">' + E(q.h) + '</div>' : '') + '</details>'; }).join('') : '') +
+      '<div class="mgBtns">' + (win && BL.lv < 2 ? '<button class="mgBtn" id="mgN">Keyingi daraja ›</button>' : '') + (win ? '<button class="mgBtn" id="mgC" style="background:linear-gradient(135deg,#ffd45e,#e09a00)">🏅 A+ sertifikat</button>' : '') + '<button class="mgBtn g" id="mgA">Qayta o‘ynash</button><button class="mgBtn g" id="mgM">Darajalar</button></div></div>';
+    body(h); try { MS.sfx(win ? 'win' : 'lose'); } catch (e) {}
+    if ($('mgC')) $('mgC').onclick = function () { cert({ game: 'Imlo blits', lv: BL.lv + 1, stars: st }); };
+    if ($('mgN')) $('mgN').onclick = function () { blStart(BL.lv + 1); };
+    $('mgA').onclick = function () { blStart(BL.lv); }; $('mgM').onclick = blMenu;
+  }
+  window.openAnagram = anagram; window.openBlits = blits;
+
+  /* ======================================================= SHAXMAT + ONA TILI (bot bilan, to‘liq telefonda) */
+  var CH = {}, CHLV = [['Oson', 'Bot sust o‘ynaydi', 1, 0.5], ['O‘rta', 'Bot o‘ylab o‘ynaydi', 2, 0.7], ['Qiyin', 'Bot kuchli', 3, 0.9]];
+  var CHG = { P: '♟', N: '♞', B: '♝', R: '♜', Q: '♛', K: '♚' }, CHV = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
+  var CHD = { N: [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]], B: [[-1, -1], [-1, 1], [1, -1], [1, 1]], R: [[-1, 0], [1, 0], [0, -1], [0, 1]] };
+  CHD.Q = CHD.B.concat(CHD.R); CHD.K = CHD.Q;
+  function chW(p) { return p && p === p.toUpperCase(); }
+  function chStart() {
+    var b = new Array(64), back = 'RNBQKBNR', i; for (i = 0; i < 64; i++) b[i] = '';
+    for (i = 0; i < 8; i++) { b[i] = back[i].toLowerCase(); b[8 + i] = 'p'; b[48 + i] = 'P'; b[56 + i] = back[i]; }
+    return b;
+  }
+  function chAtt(b, sq, by) {   // sq maydon by tomon tomonidan hujum ostidami
+    var r = sq >> 3, c = sq & 7, k, d, rr, cc, p, w = by === 'w';
+    var pr = w ? r + 1 : r - 1; if (pr >= 0 && pr < 8) { for (d = -1; d <= 1; d += 2) { cc = c + d; if (cc >= 0 && cc < 8 && b[pr * 8 + cc] === (w ? 'P' : 'p')) return true; } }
+    for (k = 0; k < 8; k++) { rr = r + CHD.N[k][0]; cc = c + CHD.N[k][1]; if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === (w ? 'N' : 'n')) return true; }
+    for (k = 0; k < 8; k++) { rr = r + CHD.K[k][0]; cc = c + CHD.K[k][1]; if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === (w ? 'K' : 'k')) return true; }
+    for (k = 0; k < 8; k++) {
+      var dr = CHD.Q[k][0], dc = CHD.Q[k][1], diag = dr !== 0 && dc !== 0; rr = r + dr; cc = c + dc;
+      while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) { p = b[rr * 8 + cc]; if (p) { var u = p.toUpperCase(); if (chW(p) === w && (u === 'Q' || (diag ? u === 'B' : u === 'R'))) return true; break; } rr += dr; cc += dc; }
+    }
+    return false;
+  }
+  function chPseudo(b, side) {
+    var out = [], w = side === 'w', s, p, u, r, c, k, rr, cc, t, q;
+    for (s = 0; s < 64; s++) {
+      p = b[s]; if (!p || chW(p) !== w) continue; u = p.toUpperCase(); r = s >> 3; c = s & 7;
+      if (u === 'P') {
+        var dir = w ? -1 : 1, st = w ? 6 : 1, pr = w ? 0 : 7; rr = r + dir;
+        if (rr >= 0 && rr < 8 && !b[rr * 8 + c]) { out.push({ f: s, t: rr * 8 + c, pr: rr === pr }); if (r === st && !b[(rr + dir) * 8 + c]) out.push({ f: s, t: (rr + dir) * 8 + c }); }
+        for (k = -1; k <= 1; k += 2) { cc = c + k; if (cc < 0 || cc > 7 || rr < 0 || rr > 7) continue; q = b[rr * 8 + cc]; if (q && chW(q) !== w) out.push({ f: s, t: rr * 8 + cc, x: q, pr: rr === pr }); }
+      } else if (u === 'N' || u === 'K') {
+        for (k = 0; k < 8; k++) { rr = r + CHD[u][k][0]; cc = c + CHD[u][k][1]; if (rr < 0 || rr > 7 || cc < 0 || cc > 7) continue; q = b[rr * 8 + cc]; if (!q || chW(q) !== w) out.push({ f: s, t: rr * 8 + cc, x: q }); }
+      } else {
+        var ds = CHD[u];
+        for (k = 0; k < ds.length; k++) { rr = r + ds[k][0]; cc = c + ds[k][1]; while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) { q = b[rr * 8 + cc]; if (q) { if (chW(q) !== w) out.push({ f: s, t: rr * 8 + cc, x: q }); break; } out.push({ f: s, t: rr * 8 + cc }); rr += ds[k][0]; cc += ds[k][1]; } }
+      }
+    }
+    return out;
+  }
+  function chDo(b, m) { var n = b.slice(), p = n[m.f]; n[m.t] = m.pr ? (chW(p) ? 'Q' : 'q') : p; n[m.f] = ''; return n; }
+  function chKing(b, side) { var k = side === 'w' ? 'K' : 'k'; for (var i = 0; i < 64; i++) if (b[i] === k) return i; return -1; }
+  function chLegal(b, side) {
+    var opp = side === 'w' ? 'b' : 'w';
+    return chPseudo(b, side).filter(function (m) { var n = chDo(b, m), k = chKing(n, side); return k >= 0 && !chAtt(n, k, opp); });
+  }
+  function chEval(b) {   // oq tomon nuqtai nazaridan
+    var s = 0, i, p, v, r, c;
+    for (i = 0; i < 64; i++) {
+      p = b[i]; if (!p) continue; r = i >> 3; c = i & 7; v = CHV[p.toUpperCase()];
+      var cen = 6 - (Math.abs(3.5 - r) + Math.abs(3.5 - c)) * 1.5; if (p.toUpperCase() === 'K') cen = 0;
+      if (p.toUpperCase() === 'P') cen = (chW(p) ? 6 - r : r - 1) * 6;
+      s += chW(p) ? v + cen : -(v + cen);
+    }
+    return s;
+  }
+  function chSearch(b, side, d, a, bt) {   // negamax (oq nuqtai nazaridan ball)
+    if (d === 0) return side === 'w' ? chEval(b) : -chEval(b);
+    var ms = chLegal(b, side), opp = side === 'w' ? 'b' : 'w', i, v, best = -1e9;
+    if (!ms.length) { var k = chKing(b, side); return (k >= 0 && chAtt(b, k, opp)) ? -99999 - d : 0; }
+    ms.sort(function (x, y) { return (y.x ? CHV[y.x.toUpperCase()] : 0) - (x.x ? CHV[x.x.toUpperCase()] : 0); });
+    for (i = 0; i < ms.length; i++) { v = -chSearch(chDo(b, ms[i]), opp, d - 1, -bt, -a); if (v > best) best = v; if (best > a) a = best; if (a >= bt) break; }
+    return best;
+  }
+  function chBot(b, side, depth) {
+    var ms = chLegal(b, side), opp = side === 'w' ? 'b' : 'w', best = null, bv = -1e9, i, v;
+    ms = shuffle(ms);
+    for (i = 0; i < ms.length; i++) { v = -chSearch(chDo(b, ms[i]), opp, depth - 1, -1e9, 1e9) + (depth === 1 ? Math.random() * 60 : Math.random() * 4); if (v > bv) { bv = v; best = ms[i]; } }
+    return best;
+  }
+  function chess() {
+    open('Shaxmat + ona tili', 'play', 'juft');
+    body('<div class="mgLoad">⏳ Yuklanmoqda…</div>');
+    getJ('imlo_bank.json').then(function (d) { CH.bank = (d || []).filter(function (q) { return q && q.o && q.o.length >= 3 && q.a != null; }); chMenu(); }).catch(function () { body('<div class="mgErr">Savollarni yuklab bo‘lmadi. Internetni tekshiring.</div>'); });
+  }
+  function chMenu() {
+    chStop(); info(''); unsub(); var p = LS.g('mg_chess', {});
+    var h = '<div class="mgHero"><small>SHAXMAT • IMLO</small><h2>♟ Shaxmat + ona tili</h2><p>Siz oq donalar bilan botga qarshi o‘ynaysiz. Ikkalangizga <b>1 daqiqa</b> vaqt. Har <b>3 yurishdan</b> keyin savol: to‘g‘ri javob <b>+30 soniya</b>, xato yoki javobsiz — vaqt kamayaveradi.</p></div><div class="mgLv">';
+    CHLV.forEach(function (l, i) { var st = p['l' + i] || 0; h += '<button type="button" class="mgLb" data-i="' + i + '">' + E(l[0]) + '<small>' + E(l[1]) + ' ' + ('★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st)) + '</small></button>'; });
+    h += '</div><p class="mgNote">Soddalashtirilgan qoidalar: rokirovka va «o‘tishda olish» yo‘q, piyoda oxirgi qatorda farzinga aylanadi.</p>';
+    body(h); Array.prototype.forEach.call(document.querySelectorAll('.mgLb'), function (b) { b.onclick = function () { chBegin(+b.dataset.i); }; });
+  }
+  function chStop() { clearInterval(CH.tm); clearTimeout(CH.bt); clearTimeout(CH.qt); clearInterval(CH.qi); CH.over = true; }
+  function chBegin(lv) {
+    chStop(); sub(chMenu);
+    CH.lv = lv; CH.b = chStart(); CH.turn = 'w'; CH.t = { w: 60000, b: 60000 }; CH.n = { w: 0, b: 0 }; CH.ok = 0; CH.bad = 0; CH.ply = 0; CH.sel = -1; CH.legal = []; CH.last = null; CH.over = false; CH.q = null; CH.at = Date.now(); CH.log = '';
+    body('<div class="chBox"><div class="chClk b" id="chCb"></div><div class="chBd" id="chBd"></div><div class="chClk w" id="chCw"></div><div class="chQ" id="chQ"></div><div class="chSt" id="chSt"></div><div class="mgBtns"><button type="button" class="mgBtn g" id="chRs">🏳 Taslim bo‘lish</button></div></div>');
+    $('chRs').onclick = function () { if (!CH.over) chEnd('lose', 'Siz taslim bo‘ldingiz'); };
+    CH.tm = setInterval(chTick, 100); chDraw(); chInfo();
+  }
+  function chInfo() { info('Daraja: <b>' + E(CHLV[CH.lv][0]) + '</b> • ✅ ' + CH.ok + ' ❌ ' + CH.bad); }
+  function fmt(ms) { ms = Math.max(0, ms); var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function chTick() {
+    if (CH.over) return; var now = Date.now(), dt = now - CH.at; CH.at = now; CH.t[CH.turn] -= dt;
+    if (CH.t[CH.turn] <= 0) { CH.t[CH.turn] = 0; chClk(); chEnd(CH.turn === 'w' ? 'lose' : 'win', CH.turn === 'w' ? 'Vaqtingiz tugadi' : 'Botning vaqti tugadi'); return; }
+    chClk();
+  }
+  function chClk() {
+    var a = $('chCw'), c = $('chCb'); if (!a || !c) return;
+    a.innerHTML = '<span>👤 Siz</span><b>' + fmt(CH.t.w) + '</b>'; c.innerHTML = '<span>🤖 Bot</span><b>' + fmt(CH.t.b) + '</b>';
+    a.className = 'chClk w' + (CH.turn === 'w' ? ' on' : '') + (CH.t.w < 10000 ? ' low' : ''); c.className = 'chClk b' + (CH.turn === 'b' ? ' on' : '') + (CH.t.b < 10000 ? ' low' : '');
+  }
+  function chDraw() {
+    var bd = $('chBd'); if (!bd) return; var h = '', i, p, r, c, dark, cls, k = chKing(CH.b, CH.turn), chk = k >= 0 && chAtt(CH.b, k, CH.turn === 'w' ? 'b' : 'w');
+    for (i = 0; i < 64; i++) {
+      r = i >> 3; c = i & 7; p = CH.b[i]; dark = (r + c) % 2 === 1; cls = 'chSq ' + (dark ? 'd' : 'l');
+      if (i === CH.sel) cls += ' sel'; if (CH.last && (CH.last.f === i || CH.last.t === i)) cls += ' lm';
+      if (CH.legal.some(function (m) { return m.t === i; })) cls += p ? ' cap' : ' mv';
+      if (chk && i === k) cls += ' chk';
+      h += '<button type="button" class="' + cls + '" data-i="' + i + '">' + (p ? '<i class="' + (chW(p) ? 'pw' : 'pb') + '">' + CHG[p.toUpperCase()] + '\uFE0E</i>' : '') + '</button>';
+    }
+    bd.innerHTML = h; chClk();
+    Array.prototype.forEach.call(bd.querySelectorAll('.chSq'), function (x) { x.onclick = function () { chClick(+x.dataset.i); }; });
+    var st = $('chSt'); if (st) st.textContent = CH.over ? '' : (CH.turn === 'w' ? (chk ? '⚠️ Shoh xavfda! Yuringiz' : 'Sizning yuringiz') : '🤖 Bot o‘ylayapti…');
+  }
+  function chClick(i) {
+    if (CH.over || CH.turn !== 'w') return; var p = CH.b[i], m;
+    if (CH.sel >= 0) { m = CH.legal.filter(function (x) { return x.t === i; })[0]; if (m) { chMove(m); return; } }
+    if (p && chW(p)) { CH.sel = i; CH.legal = chLegal(CH.b, 'w').filter(function (x) { return x.f === i; }); try { MS.sfx('flip'); } catch (e) {} } else { CH.sel = -1; CH.legal = []; }
+    chDraw();
+  }
+  function chMove(m) {
+    var side = CH.turn; CH.b = chDo(CH.b, m); CH.last = m; CH.sel = -1; CH.legal = []; CH.ply++; CH.n[side]++;
+    try { MS.sfx(m.x ? 'bad' : 'flip'); } catch (e) {}
+    var opp = side === 'w' ? 'b' : 'w', ms = chLegal(CH.b, opp), k = chKing(CH.b, opp), chk = k >= 0 && chAtt(CH.b, k, side);
+    CH.turn = opp; CH.at = Date.now(); chDraw();
+    if (!ms.length) { chEnd(chk ? (side === 'w' ? 'win' : 'lose') : 'draw', chk ? (side === 'w' ? 'Mat! Siz yutdingiz' : 'Mat! Bot yutdi') : 'Pat — durang'); return; }
+    if (CH.ply >= 240) { chEnd('draw', 'Yurishlar ko‘payib ketdi — durang'); return; }
+    if (CH.n[side] % 3 === 0) chAsk(side);
+    if (opp === 'b') CH.bt = setTimeout(chBotMove, 900 + Math.random() * 700);
+  }
+  function chBotMove() {
+    if (CH.over || CH.turn !== 'b') return; var m = chBot(CH.b, 'b', CHLV[CH.lv][2]); if (!m) return; chMove(m);
+  }
+  function chAsk(side) {
+    var bank = CH.bank; if (!bank || !bank.length) return;
+    if (side === 'b') { var okb = Math.random() < CHLV[CH.lv][3]; clearTimeout(CH.qb); CH.qb = setTimeout(function () { if (!CH.over && okb) { CH.t.b += 30000; chClk(); } }, 2500 + Math.random() * 4000); return; }
+    var q = bank[Math.floor(Math.random() * bank.length)], idx = shuffle(q.o.map(function (x, i) { return i; }));
+    CH.q = { q: q, idx: idx, end: Date.now() + 20000, done: false }; chQDraw();
+    clearInterval(CH.qi); CH.qi = setInterval(function () { if (!CH.q || CH.over) { clearInterval(CH.qi); return; } var left = CH.q.end - Date.now(); var bar = $('chQb'); if (bar) bar.style.width = Math.max(0, left / 200) + '%'; if (left <= 0) chAns(-1); }, 120);
+  }
+  function chQDraw() {
+    var el = $('chQ'); if (!el || !CH.q) return; var q = CH.q.q;
+    el.innerHTML = '<div class="chQh">❓ Savol: to‘g‘ri javobga <b>+30 soniya</b></div><div class="chQt">' + E(q.q) + '</div><div class="chQb"><i id="chQb"></i></div>' +
+      CH.q.idx.map(function (k) { return '<button type="button" class="chQo" data-k="' + k + '">' + E(q.o[k]) + '</button>'; }).join('');
+    Array.prototype.forEach.call(el.querySelectorAll('.chQo'), function (x) { x.onclick = function () { chAns(+x.dataset.k); }; });
+  }
+  function chAns(k) {
+    if (!CH.q || CH.q.done) return; CH.q.done = true; clearInterval(CH.qi); var q = CH.q.q, good = k === q.a, el = $('chQ');
+    if (good) { CH.ok++; if (!CH.over) CH.t.w += 30000; try { MS.sfx('ok'); } catch (e) {} } else { CH.bad++; try { MS.sfx('bad'); } catch (e) {} }
+    if (el) el.innerHTML = '<div class="chQr ' + (good ? 'y' : 'n') + '">' + (good ? '✅ To‘g‘ri! +30 soniya' : (k < 0 ? '⌛ Vaqt tugadi — vaqt qo‘shilmadi' : '❌ Xato — vaqt qo‘shilmadi')) + '</div>' + (q.e ? '<div class="chQe">' + E(q.e) + '</div>' : '');
+    CH.q = null; chInfo(); chClk(); clearTimeout(CH.qt); CH.qt = setTimeout(function () { var e2 = $('chQ'); if (e2 && !CH.q) e2.innerHTML = ''; }, 4500);
+  }
+  function chEnd(res, msg) {
+    if (CH.over && CH.done) return; CH.over = true; CH.done = true; clearInterval(CH.tm); clearTimeout(CH.bt); clearInterval(CH.qi);
+    var win = res === 'win', st = win ? (CH.ok >= 2 ? 3 : 2) : (res === 'draw' ? 1 : 0), p = LS.g('mg_chess', {}); p['l' + CH.lv] = Math.max(p['l' + CH.lv] || 0, st); LS.s('mg_chess', p);
+    try { window.GROW_REPORT && GROW_REPORT({ game: 'chess', lv: CH.lv + 1, win: win, correct: CH.ok, wrong: CH.bad, best: 0 }); } catch (e) {}
+    info(''); var el = $('chQ'); if (el) el.innerHTML = '';
+    var h = '<div class="mgRes"><div style="font-size:48px">' + (win ? '🏆' : res === 'draw' ? '🤝' : '♟') + '</div><h2>' + E(msg) + '</h2><div class="mgStars">' + stars(st) + '</div><div class="mgKv"><div><b>' + CH.ok + '</b><span>to‘g‘ri javob</span></div><div><b>' + CH.bad + '</b><span>xato</span></div><div><b>' + Math.ceil(CH.ply / 2) + '</b><span>yurish</span></div></div>' +
+      '<div class="mgBtns">' + (win && CH.lv < 2 ? '<button class="mgBtn" id="mgN">Keyingi daraja ›</button>' : '') + '<button class="mgBtn g" id="mgA">Qayta o‘ynash</button><button class="mgBtn g" id="mgM">Menyu</button></div></div>';
+    body(h); try { MS.sfx(win ? 'win' : 'lose'); } catch (e) {}
+    CH.done = false; if ($('mgN')) $('mgN').onclick = function () { chBegin(CH.lv + 1); };
+    $('mgA').onclick = function () { chBegin(CH.lv); }; $('mgM').onclick = chMenu;
+  }
+  window.openChess = chess;
+
   /* ======================================================= KIRISH KARTALARI (Mashq sahifasi) */
-  var GAMES = [['bayt', '📜', 'Bayt yig‘ish', 'She’riy san’atlar', bayt], ['gift', '🎁', 'Sovg‘a qutisi', 'Sinonim, paronim, obrazlar', gift]];
+  var GAMES = [['bayt', '📜', 'Bayt yig‘ish', 'She’riy san’atlar', bayt], ['gift', '🎁', 'Sovg‘a qutisi', 'Sinonim, paronim, obrazlar', gift], ['anagram', '🔤', 'Anagramma', 'Harflardan so‘z tuzing', anagram], ['blits', '⚡', 'Imlo blits', 'To‘g‘ri yoki xato — tez javob', blits], ['chess', '♟', 'Shaxmat + ona tili', 'Har 3 yurishda savol, +30 soniya', chess]];
   window.openBayt = bayt; window.openJuft = gift; window.openGift = gift;
   function inject() {
     var m = $('mashq'); if (!m || m.querySelector('.mgRow')) return;

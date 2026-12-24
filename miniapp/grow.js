@@ -253,7 +253,7 @@ function openInbox() { try { openSection('apkNotices'); } catch (e) {} }
   window.GROW = { openInbox: openInbox, openRef: openRef, share: shareCard, poll: pollInbox };
 
   /* ---------- v214: 🏅 Yutuqlar (faqat Mashq bo'limida): daraja, kunlik vazifa, nishon, haftalik reyting, bellashuv ---------- */
-  var HUB = null, hubAt = 0, hubBusy = false, GAMEN = { castle: 'Qal‘a himoyasi', poyga: 'Poyga', gift: 'Sovg‘a qutisi' };
+  var HUB = null, hubAt = 0, hubBusy = false, GAMEN = { castle: 'Qal‘a himoyasi', poyga: 'Poyga', gift: 'Sovg‘a qutisi', anagram: 'Anagramma', blits: 'Imlo blits', chess: 'Shaxmat' };
   function loadHub(force, cb) {
     if (hubBusy) return; if (!force && HUB && Date.now() - hubAt < 60000) { if (cb) cb(HUB); return; }
     hubBusy = true;
