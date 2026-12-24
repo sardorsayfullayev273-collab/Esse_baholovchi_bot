@@ -584,7 +584,7 @@
   }
   function anMenu() {
     info(''); unsub(); var p = LS.g('mg_anagram', {});
-    var h = '<div class="mgHero"><small>IMLO • SO‘Z BOYLIGI</small><h2>🔤 Anagramma</h2><p>Harflar aralashib ketgan. Ularni to‘g‘ri tartibda terib, so‘zni toping — imlosi ham yodingizda qoladi.</p></div><div class="mgH3">Daraja</div><div class="mgLv three">';
+    var h = '<div class="mgHero hasArt">' + pic('anagram') + art('anagram') + '<small>IMLO • SO‘Z BOYLIGI</small><h2>🔤 Anagramma</h2><p>Harflar aralashib ketgan. Ularni to‘g‘ri tartibda terib, so‘zni toping — imlosi ham yodingizda qoladi.</p></div><div class="mgH3">Daraja</div><div class="mgLv v">';
     ANLV.forEach(function (l, i) { var st = p['l' + i] || 0; h += '<button type="button" class="mgLb" data-i="' + i + '">' + E(l[0]) + '<small>' + E(l[1]) + ' ' + ('★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st)) + '</small></button>'; });
     h += '</div><p class="mgNote">Har darajada ' + ANN + ' ta so‘z. Harfni bosing — katakka tushadi, katakni bossangiz qaytadi.</p>';
     body(h); Array.prototype.forEach.call(document.querySelectorAll('.mgLb'), function (b) { b.onclick = function () { anStart(+b.dataset.i); }; });
@@ -672,7 +672,7 @@
   }
   function blMenu() {
     clearInterval(BL.tm); info(''); unsub(); var p = LS.g('mg_blits', {});
-    var h = '<div class="mgHero"><small>IMLO • TEZKOR O‘YIN</small><h2>⚡ Imlo blits</h2><p>So‘z chiqadi — to‘g‘ri yozilganmi yoki xatomi? Vaqt tugamasidan javob bering. 3 ta jon bor ❤️</p></div><div class="mgH3">Daraja</div><div class="mgLv three">';
+    var h = '<div class="mgHero hasArt">' + pic('blits') + art('blits') + '<small>IMLO • TEZKOR O‘YIN</small><h2>⚡ Imlo blits</h2><p>So‘z chiqadi — to‘g‘ri yozilganmi yoki xatomi? Vaqt tugamasidan javob bering. 3 ta jon bor ❤️</p></div><div class="mgH3">Daraja</div><div class="mgLv v">';
     BLLV.forEach(function (l, i) { var st = p['l' + i] || 0; h += '<button type="button" class="mgLb" data-i="' + i + '">' + E(l[0]) + '<small>' + E(l[1]) + ' ' + ('★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st)) + '</small></button>'; });
     h += '</div><p class="mgNote">Xato javob yoki vaqt tugashi — bitta jon ketadi. Barcha so‘zdan jonlar bilan o‘tsangiz, daraja yutiladi.</p>';
     body(h); Array.prototype.forEach.call(document.querySelectorAll('.mgLb'), function (b) { b.onclick = function () { blStart(+b.dataset.i); }; });
@@ -728,6 +728,17 @@
     $('mgA').onclick = function () { blStart(BL.lv); }; $('mgM').onclick = blMenu;
   }
   window.openAnagram = anagram; window.openBlits = blits;
+
+  /* ======================================================= O‘YIN RASMLARI (SVG) — img/mg_<id>.jpg qo‘ysangiz o‘sha ko‘rinadi */
+  function tile(x, y, r, ch, c1, c2) { return '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')"><rect x="-17" y="-17" width="34" height="34" rx="8" fill="url(#' + c1 + ')" stroke="' + c2 + '" stroke-width="1.5"/><rect x="-14" y="-14" width="28" height="12" rx="6" fill="#fff" opacity=".22"/><text x="0" y="8" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="22" fill="#3a2500">' + ch + '</text></g>'; }
+  function art(id) {
+    var d = '<defs><linearGradient id="gG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#e0a000"/></linearGradient><linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fa8ff"/><stop offset="1" stop-color="#2a56d6"/></linearGradient><radialGradient id="gL" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd45e" stop-opacity=".55"/><stop offset="1" stop-color="#ffd45e" stop-opacity="0"/></radialGradient></defs>', g = '';
+    if (id === 'anagram') g = '<circle cx="80" cy="60" r="56" fill="url(#gL)"/>' + tile(40, 74, -14, 'A', 'gG', '#a67200') + tile(78, 44, 9, 'S', 'gG', '#a67200') + tile(112, 80, 16, 'O', 'gG', '#a67200') + tile(104, 30, -8, 'Z', 'gB', '#bcd3ff').replace('#3a2500', '#fff') + '<path d="M22 28 l4 8 8 4 -8 4 -4 8 -4 -8 -8 -4 8 -4z" fill="#ffe9a3"/>';
+    else if (id === 'blits') g = '<circle cx="80" cy="60" r="52" fill="url(#gL)"/><circle cx="80" cy="60" r="38" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="8"/><circle cx="80" cy="60" r="38" fill="none" stroke="url(#gG)" stroke-width="8" stroke-linecap="round" stroke-dasharray="170 240" transform="rotate(-90 80 60)"/><path d="M88 26 L62 66 H80 L72 96 L100 52 H82 Z" fill="url(#gG)" stroke="#a67200" stroke-width="1.5" stroke-linejoin="round"/><g font-family="Georgia,serif" font-weight="700"><circle cx="30" cy="34" r="12" fill="#1f9d55"/><path d="M24 34 l5 5 9 -10" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="132" cy="92" r="12" fill="#d64545"/><path d="M127 87 l10 10 M137 87 l-10 10" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></g>';
+    else if (id === 'chess') { var q = ''; for (var r = 0; r < 4; r++) for (var c = 0; c < 6; c++) if ((r + c) % 2) q += '<rect x="' + (c * 22 + 14) + '" y="' + (r * 22 + 24) + '" width="22" height="22" fill="rgba(255,255,255,.16)"/>'; g = '<circle cx="86" cy="56" r="56" fill="url(#gL)"/><g transform="rotate(-8 80 60)">' + q + '<rect x="14" y="24" width="132" height="88" fill="none" stroke="#e0a000" stroke-width="2"/></g><text x="92" y="100" text-anchor="middle" font-size="86" fill="url(#gG)" stroke="#8a5d00" stroke-width="1.4" font-family="Arial,sans-serif">♞\uFE0E</text><text x="36" y="58" text-anchor="middle" font-size="30" fill="#fff" opacity=".85" font-family="Arial,sans-serif">♚\uFE0E</text>'; }
+    return g ? '<svg class="mgArt" viewBox="0 0 160 120" aria-hidden="true">' + d + g + '</svg>' : '';
+  }
+  function pic(id) { return '<img class="mgPic" src="img/mg_' + id + '.jpg?v=1" alt="" onload="this.parentNode.classList.add(\'hasPic\')" onerror="this.remove()">'; }
 
   /* ======================================================= SHAXMAT + ONA TILI (bot bilan, to‘liq telefonda) */
   var CH = {}, CHLV = [['Oson', 'Bot sust o‘ynaydi', 1, 0.5], ['O‘rta', 'Bot o‘ylab o‘ynaydi', 2, 0.7], ['Qiyin', 'Bot kuchli', 3, 0.9]];
@@ -801,11 +812,11 @@
   function chess() {
     open('Shaxmat + ona tili', 'play', 'juft');
     body('<div class="mgLoad">⏳ Yuklanmoqda…</div>');
-    getJ('imlo_bank.json').then(function (d) { CH.bank = (d || []).filter(function (q) { return q && q.o && q.o.length >= 3 && q.a != null; }); chMenu(); }).catch(function () { body('<div class="mgErr">Savollarni yuklab bo‘lmadi. Internetni tekshiring.</div>'); });
+    Promise.all([getJ('imlo_bank.json'), getJ('ms_bank.json').catch(function () { return []; })]).then(function (rr) { var d = (rr[0] || []).concat(rr[1] || []); CH.bank = (d || []).filter(function (q) { return q && q.o && q.o.length >= 3 && q.a != null; }); chMenu(); }).catch(function () { body('<div class="mgErr">Savollarni yuklab bo‘lmadi. Internetni tekshiring.</div>'); });
   }
   function chMenu() {
     chStop(); info(''); unsub(); var p = LS.g('mg_chess', {});
-    var h = '<div class="mgHero"><small>SHAXMAT • IMLO</small><h2>♟ Shaxmat + ona tili</h2><p>Siz oq donalar bilan botga qarshi o‘ynaysiz. Ikkalangizga <b>1 daqiqa</b> vaqt. Har <b>3 yurishdan</b> keyin savol: to‘g‘ri javob <b>+30 soniya</b>, xato yoki javobsiz — vaqt kamayaveradi.</p></div><div class="mgLv">';
+    var h = '<div class="mgHero hasArt">' + pic('chess') + art('chess') + '<small>SHAXMAT • IMLO</small><h2>♟ Shaxmat + ona tili</h2><p>Siz oq donalar bilan botga qarshi o‘ynaysiz. Ikkalangizga <b>1 daqiqa</b> vaqt. Har <b>3 yurishdan</b> keyin savol: to‘g‘ri javob <b>+30 soniya</b>, xato yoki javobsiz — vaqt kamayaveradi.</p></div><div class="mgLv v">';
     CHLV.forEach(function (l, i) { var st = p['l' + i] || 0; h += '<button type="button" class="mgLb" data-i="' + i + '">' + E(l[0]) + '<small>' + E(l[1]) + ' ' + ('★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st)) + '</small></button>'; });
     h += '</div><p class="mgNote">Soddalashtirilgan qoidalar: rokirovka va «o‘tishda olish» yo‘q, piyoda oxirgi qatorda farzinga aylanadi.</p>';
     body(h); Array.prototype.forEach.call(document.querySelectorAll('.mgLb'), function (b) { b.onclick = function () { chBegin(+b.dataset.i); }; });
@@ -878,7 +889,8 @@
   function chAns(k) {
     if (!CH.q || CH.q.done) return; CH.q.done = true; clearInterval(CH.qi); var q = CH.q.q, good = k === q.a, el = $('chQ');
     if (good) { CH.ok++; if (!CH.over) CH.t.w += 30000; try { MS.sfx('ok'); } catch (e) {} } else { CH.bad++; try { MS.sfx('bad'); } catch (e) {} }
-    if (el) el.innerHTML = '<div class="chQr ' + (good ? 'y' : 'n') + '">' + (good ? '✅ To‘g‘ri! +30 soniya' : (k < 0 ? '⌛ Vaqt tugadi — vaqt qo‘shilmadi' : '❌ Xato — vaqt qo‘shilmadi')) + '</div>' + (q.e ? '<div class="chQe">' + E(q.e) + '</div>' : '');
+    if (el) el.innerHTML = '<div class="chQr ' + (good ? 'y' : 'n') + '">' + (good ? '✅ To‘g‘ri! +30 soniya' : (k < 0 ? '⌛ Vaqt tugadi — vaqt qo‘shilmadi' : '❌ Xato — vaqt qo‘shilmadi')) + '</div>' + '';
+    if (!good) bulb(q.e || ('To‘g‘ri javob: «' + q.o[q.a] + '»'));
     CH.q = null; chInfo(); chClk(); clearTimeout(CH.qt); CH.qt = setTimeout(function () { var e2 = $('chQ'); if (e2 && !CH.q) e2.innerHTML = ''; }, 4500);
   }
   function chEnd(res, msg) {
@@ -894,6 +906,15 @@
   }
   window.openChess = chess;
 
+  /* 💡 qisqa izoh pufagi: xato javobdan keyin bir necha soniya ko‘rinadi */
+  function bulb(txt, host) {
+    var old = document.querySelector('.mgBulb'); if (old) old.remove(); if (!txt) return;
+    var el = document.createElement('div'); el.className = 'mgBulb'; el.innerHTML = '<i>💡</i><span>' + E(txt) + '</span>';
+    (host || document.getElementById('mgRoot') || document.body).appendChild(el);
+    var t = setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 400); }, 4600);
+    el.onclick = function () { clearTimeout(t); el.remove(); };
+  }
+
   /* ======================================================= KIRISH KARTALARI (Mashq sahifasi) */
   var GAMES = [['bayt', '📜', 'Bayt yig‘ish', 'She’riy san’atlar', bayt], ['gift', '🎁', 'Sovg‘a qutisi', 'Sinonim, paronim, obrazlar', gift], ['anagram', '🔤', 'Anagramma', 'Harflardan so‘z tuzing', anagram], ['blits', '⚡', 'Imlo blits', 'To‘g‘ri yoki xato — tez javob', blits], ['chess', '♟', 'Shaxmat + ona tili', 'Har 3 yurishda savol, +30 soniya', chess]];
   window.openBayt = bayt; window.openJuft = gift; window.openGift = gift;
@@ -908,10 +929,12 @@
       big.onclick = function () { pg[4](); };
     }
     var row = document.createElement('div'); row.className = 'mgRow';
-    row.innerHTML = GAMES.filter(function (g) { return g[0] !== 'poyga'; }).map(function (g) { return '<button type="button" class="mgEnt" data-g="' + g[0] + '"><i>' + g[1] + '</i><b>' + E(g[2]) + '</b><span>' + E(g[3]) + '</span></button>'; }).join('');
+    row.innerHTML = GAMES.filter(function (g) { return g[0] !== 'poyga' && g[0] !== 'chess'; }).map(function (g) { return '<button type="button" class="mgEnt' + (art(g[0]) ? ' hasArt' : '') + '" data-g="' + g[0] + '">' + pic(g[0]) + art(g[0]) + '<i>' + g[1] + '</i><b>' + E(g[2]) + '</b><span>' + E(g[3]) + '</span></button>'; }).join('');
+    var ch = GAMES.filter(function (g) { return g[0] === 'chess'; })[0], chb = null;
+    if (ch) { chb = document.createElement('button'); chb.type = 'button'; chb.className = 'csEntry pgBig chBig'; chb.innerHTML = pic('chess') + art('chess') + '<div class="csEt"><small>YANGI • O‘YIN</small><b>Shaxmat + ona tili</b><span>Har 3 yurishda savol — to‘g‘ri javob +30 soniya</span><em>O‘ynash ›</em></div>'; chb.onclick = function () { ch[4](); }; }
     var ref = anchor && anchor.nextSibling;
-    if (anchor) { if (big) m.insertBefore(big, ref); m.insertBefore(row, big ? big.nextSibling : ref); }
-    else { if (big) m.appendChild(big); m.appendChild(row); }
+    if (anchor) { var last = null; [big, chb].forEach(function (x) { if (x) { m.insertBefore(x, last ? last.nextSibling : ref); last = x; } }); m.insertBefore(row, last ? last.nextSibling : ref); }
+    else { if (big) m.appendChild(big); if (chb) m.appendChild(chb); m.appendChild(row); }
     Array.prototype.forEach.call(row.querySelectorAll('.mgEnt'), function (b) { b.onclick = function () { GAMES.forEach(function (g) { if (g[0] === b.dataset.g) g[4](); }); }; });
   }
   window.__mg = { cert: cert, MS: MS, LS: LS, E: E, shuffle: shuffle, say: say, open: open, close: close, body: body, info: info, goPrem: goPrem, stars: stars, STATE: STATE, prem: prem, sub: sub, unsub: unsub, registerGame: function (g) { var k = -1; GAMES.forEach(function (x, i) { if (x[0] === g[0]) k = i; }); if (k >= 0) GAMES[k] = g; else GAMES.push(g); var r = document.querySelector('.mgRow'); if (r) r.remove(); inject(); } };

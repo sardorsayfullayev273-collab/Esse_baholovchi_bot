@@ -166,3 +166,44 @@
 .chQb{height:4px;background:rgba(255,255,255,.12);border-radius:3px;margin-bottom:8px;overflow:hidden}.chQb i{display:block;height:100%;width:100%;background:#46d68c}
 .chQo{display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:15px}
 .chQr{font-weight:700}.chQr.y{color:#6ee7a0}.chQr.n{color:#ff9a9a}.chQe{font-size:12px;color:#cfd8ff;margin-top:4px}
+
+.mgEnt{min-height:112px}.mgEnt.hasArt{padding-right:44%}.mgEnt.hasArt>i{display:none}
+.mgEnt .mgArt{position:absolute;right:-8px;bottom:-4px;width:58%;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.mgEnt .mgPic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
+.mgEnt .mgPic~*{position:relative}.mgEnt .mgPic~.mgArt{position:absolute}
+.mgEnt>i,.mgEnt>b,.mgEnt>span{position:relative;z-index:1}
+.chBig{min-height:128px}
+.chBig .mgArt{position:absolute;right:-6px;top:50%;transform:translateY(-50%);height:118%;pointer-events:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+.chBig:after{background:linear-gradient(90deg,rgba(5,14,44,.9) 0%,rgba(5,14,44,.6) 50%,rgba(5,14,44,0) 80%)!important}
+.chBig{background:linear-gradient(135deg,#0d2a6b,#071544)}
+.chBig .mgPic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mgHero.hasArt{position:relative;overflow:hidden;padding-right:38%}
+.mgHero.hasArt .mgArt{position:absolute;right:-6px;top:50%;transform:translateY(-50%);width:44%;opacity:.95;pointer-events:none}
+.mgLv.v{display:flex;flex-direction:column;gap:10px}
+.mgLv.v .mgLb{aspect-ratio:auto;flex-direction:row;justify-content:space-between;padding:16px 18px;font-size:20px;border-radius:16px;background:linear-gradient(135deg,#17378c,#0a1a4c);position:relative;overflow:hidden}
+.mgLv.v .mgLb:before{content:"";position:absolute;right:-18px;top:-18px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,rgba(255,212,94,.35),rgba(255,212,94,0) 70%)}
+.mgLv.v .mgLb small{font-size:12px;letter-spacing:.3px;white-space:normal;text-align:right;position:relative}
+.mgLv.v .mgLb:active{transform:scale(.98)}
+.chBig .mgArt{height:100%!important;width:auto!important;top:0!important;transform:none!important;right:-4px!important}
+.chBig .csEt{max-width:60%}
+.chBig .mgArt{max-width:50%!important;width:50%!important}
+
+.hasPic>.mgArt{display:none!important}
+.mgEnt.hasPic>i{display:none}
+.mgEnt.hasPic{padding-right:14px;background:#0b1a44}
+.mgEnt.hasPic:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,14,44,.9) 0%,rgba(5,14,44,.55) 55%,rgba(5,14,44,.05) 100%)}
+.mgEnt .mgPic{object-position:center}
+.mgHero.hasArt .mgPic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.mgHero.hasPic:before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,rgba(5,14,44,.92) 0%,rgba(5,14,44,.7) 55%,rgba(5,14,44,.15) 100%)}
+.mgHero.hasArt>small,.mgHero.hasArt>h2,.mgHero.hasArt>p{position:relative;z-index:1}
+.mgHero.hasPic{padding-right:18px}
+.chBig .csEt{z-index:2}
+.mgEnt.hasPic{display:flex;flex-direction:column;justify-content:flex-end;min-height:132px;padding-bottom:12px}
+.mgEnt.hasPic:after{background:linear-gradient(0deg,rgba(5,14,44,.92) 0%,rgba(5,14,44,.6) 48%,rgba(5,14,44,0) 85%),linear-gradient(90deg,rgba(5,14,44,.6) 0%,rgba(5,14,44,0) 70%)}
+
+.mgBulb{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);width:min(92vw,400px);z-index:99999;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#fff6d6,#ffe08a);color:#3a2a00;font-size:14px;line-height:1.4;box-shadow:0 10px 28px rgba(0,0,0,.45),0 0 0 1.5px #d9a93a;animation:mgBulbIn .35s ease-out;transition:opacity .4s,transform .4s}
+.mgBulb i{font-style:normal;font-size:26px;line-height:1;filter:drop-shadow(0 0 6px #ffd45e)}
+.mgBulb span{flex:1;font-weight:600}
+.mgBulb.out{opacity:0;transform:translateX(-50%) translateY(14px)}
+@keyframes mgBulbIn{from{opacity:0;transform:translateX(-50%) translateY(20px) scale(.96)}to{opacity:1;transform:translateX(-50%)}}
+.csExp:before,.pgExp:before,.gbBadMsg span:before{content:"💡 "}

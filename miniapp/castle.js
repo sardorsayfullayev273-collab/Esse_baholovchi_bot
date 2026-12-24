@@ -9,7 +9,7 @@
     s: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
   var CATN = { asar: 'Badiiy asarlar', imlo: 'Imlo', soz: 'So‘z yasalishi', morf: 'Morfologiya', sint: 'Sintaksis', punk: 'Punktuatsiya', leks: 'Leksikologiya', usl: 'Uslubiyat', nazar: 'Mumtoz adabiyot', tarix: 'Badiiy asarlar', matn: 'Matn bilan ishlash' };
-  var FALLBACK = ['imlo_bank.json', 'dtm19_imlo.json', 'dtm19_morf.json', 'dtm19_sint.json', 'dtm19_punk.json', 'dtm19_leks.json', 'dtm19_soz.json', 'dtm19_usl.json'];   // mumtoz va badiiy asar savollari serverdan
+  var FALLBACK = ['imlo_bank.json', 'ms_bank.json', 'dtm19_imlo.json', 'dtm19_morf.json', 'dtm19_sint.json', 'dtm19_punk.json', 'dtm19_leks.json', 'dtm19_soz.json', 'dtm19_usl.json'];   // mumtoz va badiiy asar savollari serverdan
   var LEVELS = 10, MAXHEART = 5, QTIME = 25;
   var POOL = null, POOLP = null, SRC = '';
 
@@ -29,12 +29,13 @@
       .then(function (t) { var j = JSON.parse(t); try { localStorage.setItem(k, t); } catch (e) {} return j; })
       .catch(function (e) { var t = null; try { t = localStorage.getItem(k); } catch (x) {} if (t) { try { return JSON.parse(t); } catch (y) {} } throw e; });
   }
-  function getJ(f) { return offJ(f, 187); }
+  function getJ(f) { return offJ(f, 229); }
   function loadPool() {
     if (POOL) return Promise.resolve(POOL);
     if (POOLP) return POOLP;
-    POOLP = getJ('mashq_bank.json').then(function (d) {
-      var arr = Array.isArray(d) ? d : (d.questions || d.items || []);
+    POOLP = Promise.all([getJ('mashq_bank.json'), getJ('ms_bank.json').catch(function () { return []; })]).then(function (rr) {
+      var d = rr[0], arr = Array.isArray(d) ? d : (d.questions || d.items || []);
+      arr = arr.concat(Array.isArray(rr[1]) ? rr[1] : []);
       var out = arr.map(function (x) { return norm(x); }).filter(Boolean).filter(function (q) { return q.c !== 'nazar' && q.c !== 'tarix'; });
       if (out.length < 20) throw new Error('kam');
       SRC = 'mashq_bank'; return out;
