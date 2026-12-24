@@ -111,6 +111,20 @@ def handle(path, body, uid, is_admin):
                 out["ahead"] = int(ahead); out["eta_min"] = max(1, int(((ahead // par) + 1) * 0.8 + 0.5))
             except Exception: pass
         return 200, out
+    if p == "docx":   # v222: Word (.docx) -> oddiy matn (rasm yo'q, AI chaqirilmaydi)
+        import base64, re as _re
+        try:
+            import qrich
+            b64 = str(body.get("file") or "")
+            if "," in b64[:80]: b64 = b64.split(",", 1)[1]
+            raw = base64.b64decode(b64)
+            txt, _w = qrich.docx_to_text(raw, uid, allow_images=False)
+        except ValueError as e: return 400, {"ok": False, "error": str(e)}
+        except Exception: return 400, {"ok": False, "error": "Word fayl o‘qilmadi. .docx formatda saqlab qayta yuklang."}
+        txt = _re.sub(r"\[/?(?:b|i|u|sup|sub)\]", "", txt or "")
+        txt = _re.sub(r"\[img[^\]]*\]", "", txt).strip()
+        if len(txt) < 20: return 400, {"ok": False, "error": "Word fayl ichida matn topilmadi."}
+        return 200, {"ok": True, "text": txt[:30000]}
     if p == "start":
         topic = str(body.get("topic") or "").strip()[:400]; text = str(body.get("text") or "").strip()
         if len(topic) < 8: return 400, {"ok": False, "error": "Esse mavzusini yozing yoki ro‘yxatdan tanlang."}

@@ -1656,9 +1656,15 @@ MAIN_MENU_TEXT = ("🏠 Asosiy menyu ochildi.\n\n"
                   "🎓 Boshqa hamma bo‘lim — Mini ilovada.")
 REF_BUTTON_TEXT = "🎁 Do‘st taklif qilish"
 BALANCE_BUTTON_TEXT = "💼 Hisobim"
-MAIN_KEYBOARD = ReplyKeyboardMarkup([
-    ["✍️ Esse tekshirish", TEST_ENTRY_BUTTON_TEXT],
-], resize_keyboard=True)   # v117: Milliy sertifikat, Do'st taklif, Hisobim — Mini App ichida (chap pastdagi «Milliy sertifikat» tugmasi)
+APP_BTN_TEXT = "🚀 A+ sari olg‘a"   # v221: Mini ilovaga kirish tugmasi (pastki doimiy klaviatura, menyu tugmasi va /start xabarida bir xil)
+def _main_kb_rows():
+    rows = [["✍️ Esse tekshirish", TEST_ENTRY_BUTTON_TEXT]]
+    try:
+        _mu = miniapp_web_url()
+        if _mu: rows.insert(0, [KeyboardButton(APP_BTN_TEXT, web_app=WebAppInfo(url=_mu))])
+    except Exception: pass
+    return rows
+MAIN_KEYBOARD = ReplyKeyboardMarkup(_main_kb_rows(), resize_keyboard=True)   # v117: Milliy sertifikat, Do'st taklif, Hisobim — Mini App ichida (chap pastdagi «Milliy sertifikat» tugmasi)
 
 GROWTH_KEYBOARD = ReplyKeyboardMarkup([
     ["🧠 Xatolarim", "📚 Xatolar ustida ishlash"],
@@ -1674,9 +1680,17 @@ STATISTICS_MENU = InlineKeyboardMarkup([
     [InlineKeyboardButton("📊 Chuqur statistika", callback_data="stats_deep")],
 ])
 
+_ESSAY_IMG_ON=os.getenv("ESSAY_IMAGE_AI","0")=="1"   # v222: 1 qilinsa rasm/PDF esse yana yoqiladi
+ESSE_APP_TEXT=("✍️ <b>Esse tekshirish endi Mini ilova ichida</b>\n\n"
+ "🤖 <b>AI tekshiruv</b> — esse matnini yozing yoki <b>Word (.docx)</b> faylni yuklang. 24 va 75 ballik natija.\n"
+ "👨‍🏫 <b>Ekspert tekshiruvi</b> — markaz o‘quvchilari uchun <b>BEPUL</b> (to‘g‘ridan-to‘g‘ri adminga yuboriladi).\n\n"
+ "ℹ️ Rasm (surat) qabul qilinmaydi — faqat matn yoki Word.")
+NO_IMAGE_TEXT=("📵 AI tekshiruvga rasm (surat) va skaner PDF qabul qilinmaydi.\n\n"
+ "✅ Esseni <b>oddiy matn</b> qilib yuboring yoki <b>Word (.docx)</b> fayl yuboring.\n"
+ "👨‍🏫 Qo‘lyozma esse bo‘lsa — ekspert tekshiruvi (markaz o‘quvchilari uchun BEPUL): Mini ilova → Esse → Ekspert.")
 EVALUATION_METHOD_KEYBOARD = InlineKeyboardMarkup([
     [InlineKeyboardButton("🤖 Sun’iy intellekt yordamida baholash", callback_data="eval_ai")],
-    [InlineKeyboardButton("👨‍🏫 Haqiqiy ekspert yordamida baholash", callback_data="eval_expert")],
+    [InlineKeyboardButton("👨‍🏫 Ekspert (markaz o‘quvchilariga BEPUL)", callback_data="eval_expert")],
 ])
 
 EXPERT_CONFIRM_KEYBOARD = InlineKeyboardMarkup([
@@ -3758,9 +3772,11 @@ async def start(update,context):
     except Exception: logger.exception("onboarding begin")
     await update.message.reply_text(
         "Assalomu alaykum! 👋\n\n"
+        "🚀 <b>A+ sari olg‘a</b> — butun ilova (testlar, esse, o‘yinlar, lug‘atlar) pastdagi shu tugma orqali ochiladi.\n\n"
         "✍️ Esse tekshirish — esseni baho va tavsiyalar bilan tekshirtiring.\n"
         "📝 Testlar — test kiritish va javob yuborish.\n"
         "🎁 Do‘stlaringizni taklif qiling — ikkalangizga bepul tekshiruv (Mini ilova → Profil).",
+        parse_mode="HTML",
         reply_markup=MAIN_KEYBOARD
     )
     await send_app_open(update.message)   # v135: bitta bosishda Mini ilova
@@ -4115,6 +4131,8 @@ async def handle_pdf(update, context):
         )
         return
 
+    if not _ESSAY_IMG_ON:
+        await update.message.reply_text(NO_IMAGE_TEXT,parse_mode="HTML",reply_markup=MAIN_KEYBOARD); return
     document = update.message.document
     size = int(document.file_size or 0)
     if size and size > MAX_PDF_SIZE_BYTES:
@@ -4257,6 +4275,9 @@ async def handle_photo(update,context):
         return
     if context.user_data.get("stage")!="essay_ai":
         await update.message.reply_text("Avval «✍️ Esse tekshirish» tugmasini bosing.",reply_markup=MAIN_KEYBOARD); return
+    if not _ESSAY_IMG_ON:   # v222: rasm OCR AI xarajati — hamma uchun o‘chirilgan
+        if not update.message.media_group_id: await update.message.reply_text(NO_IMAGE_TEXT,parse_mode="HTML",reply_markup=MAIN_KEYBOARD)
+        return
 
     mgid = update.message.media_group_id
     if mgid:
@@ -5052,6 +5073,11 @@ Y-1/Y-2 uchun javob harfi, O-1 uchun so‘z/jumla, O-1 a/b uchun `A javob;;B jav
     # Normal menu
     if text=="✍️ Esse tekshirish":
         context.user_data.clear()
+        _u=miniapp_web_url()
+        if _u:   # v222: esse tekshirish to‘liq Mini ilova ichida
+            _u=_u+("&" if "?" in _u else "?")+"go=esse"
+            await update.message.reply_text(ESSE_APP_TEXT, parse_mode="HTML", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("✍️ Esse tekshirishni ochish",web_app=WebAppInfo(url=_u))]]))
+            return
         context.user_data["stage"]="topic"
         await update.message.reply_text(essay_free_warning(update.effective_user.id)+"📝 Esse mavzusi/vaziyatini yuboring.", reply_markup=MAIN_KEYBOARD)
         return
@@ -5161,6 +5187,46 @@ Y-1/Y-2 uchun javob harfi, O-1 uchun so‘z/jumla, O-1 a/b uchun `A javob;;B jav
         except Exception as e:
             quota_refund(uid,"essay",src)
             logger.exception("text error"); await status.edit_text("⚠️ Tekshiruvni yakunlashda texnik muammo yuz berdi. Limitingiz qaytarildi, birozdan so‘ng qayta urinib ko‘ring."+admin_err(uid,e)); context.user_data.clear()
+
+
+async def handle_docx(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """v222: Word (.docx) esse — matnga aylantirib, oddiy matn kabi AI ga beriladi."""
+    if not update.message or not update.message.document: return
+    if context.user_data.get("stage")!="essay_ai":
+        await update.message.reply_text("Avval «✍️ Esse tekshirish» tugmasini bosing.",reply_markup=MAIN_KEYBOARD); return
+    if not await require_subscription(update, context): return
+    d=update.message.document
+    if int(d.file_size or 0)>5*1024*1024:
+        await update.message.reply_text("⚠️ Word fayl juda katta (5 MB gacha).",reply_markup=MAIN_KEYBOARD); return
+    try:
+        f=await context.bot.get_file(d.file_id); b=io.BytesIO(); await f.download_to_memory(b)
+        raw,_w=qr_.docx_to_text(b.getvalue(),update.effective_user.id,allow_images=False)
+    except ValueError as e:
+        await update.message.reply_text("⚠️ "+str(e),reply_markup=MAIN_KEYBOARD); return
+    except Exception:
+        logger.exception("docx essay"); await update.message.reply_text("⚠️ Word faylni o‘qib bo‘lmadi.",reply_markup=MAIN_KEYBOARD); return
+    text=re.sub(r"\[/?(?:b|i|u|sup|sub|img[^\]]*)\]","",raw or "").strip()[:20000]
+    bad=precheck_essay_text(text)
+    if bad: await update.message.reply_text(bad,reply_markup=MAIN_KEYBOARD); return
+    lock=await user_lock(update.effective_user.id)
+    if lock.locked(): await update.message.reply_text("⏳ Oldingi tekshiruv tugamadi."); return
+    async with lock:
+        uid=update.effective_user.id; topic=context.user_data.get("topic","")
+        loc=local_special_result(topic,text)
+        if loc is None:
+            src=await quota_gate(update.message,uid,"essay",key_text(topic,text))
+            if src is None: return
+        else: src=None
+        status=await update.message.reply_text("⏳ Word esse tekshirilmoqda...")
+        try:
+            result=loc if loc is not None else await run_evaluation_silently(lambda: evaluate_text(topic,text), status=status)
+            save_check(uid,"text",topic,result.get("total",0),result.get("word_count",word_count(text)),result.get("status","normal"),result)
+            context.user_data["pending_result"]=result; context.user_data["stage"]="result_mode"
+            await _status_done(status,"✅ Tekshiruv tugadi.")
+            await update.message.reply_text("📬 Natijani qanday usulda qabul qilasiz?", reply_markup=RESULT_FORMAT_KEYBOARD)
+        except Exception as e:
+            quota_refund(uid,"essay",src)
+            logger.exception("docx error"); await status.edit_text("⚠️ Tekshiruvni yakunlashda texnik muammo yuz berdi. Limitingiz qaytarildi."+admin_err(uid,e)); context.user_data.clear()
 
 
 # ============================================================
@@ -5477,14 +5543,14 @@ def delete_test_by_code(code):
     with _ndb() as c:
         c.execute("UPDATE national_tests SET published=0 WHERE code=?", (code.upper().strip(),)); c.commit()
 
-APP_OPEN_TEXT = ("🎓 <b>Mini ilova</b> — hamma bo‘lim shu yerda: testlar, mock, lug‘atlar, reyting, esse mashqi, dalil topish, "
-                 "statistika, profil, hisob va do‘st taklif qilish.\n\nQaysi bo‘limga kirishni ilovaning o‘zida tushuntirib beramiz. Pastdagi tugmani bosing 👇")
+APP_OPEN_TEXT = ("🚀 <b>A+ sari olg‘a!</b>\n\nHamma bo‘lim shu yerda: testlar, mock, esse, o‘yinlar, lug‘atlar, reyting, statistika va profil.\n\n"
+                 "Ilovani istalgan payt <b>chap pastdagi «A+ sari olg‘a»</b> tugmasi yoki shu xabardagi tugma orqali oching 👇")
 
 async def send_app_open(message):
     url=miniapp_web_url()
     if not url:
         await message.reply_text("Mini ilova hozircha sozlanmagan."); return
-    await message.reply_text(APP_OPEN_TEXT, parse_mode="HTML", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🚀 Mini ilovani ochish",web_app=WebAppInfo(url=url))]]))
+    await message.reply_text(APP_OPEN_TEXT, parse_mode="HTML", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(APP_BTN_TEXT,web_app=WebAppInfo(url=url))]]))
 
 # ---- Mini App ichidagi AI vositalari (esse mashqi va dalil topish): kunlik limit + fon ishlari
 AI_FREE_DAILY=int(os.getenv("AI_FREE_DAILY","1")); AI_PREMIUM_DAILY=int(os.getenv("AI_PREMIUM_DAILY","4"))
@@ -5865,12 +5931,12 @@ def _qz_loop():
         _t.sleep(300)
 
 
-def _static_cc(ext):
+def _static_cc(ext, versioned=False):
     """v173: tez ochilish — .js/.css 10 daqiqa, rasm 1 soat, .json 1 kun keshlanadi (har ishga tushirishda 47 ta qayta tekshiruv bo'lmasin). index.html doim yangi."""
     if ext == '.json': return 'public, max-age=86400'
     if ext in ('.webp', '.png', '.jpg', '.jpeg', '.svg', '.ico', '.woff2'): return 'public, max-age=86400'   # v197: 1 kun
     if ext in ('.mp3', '.ogg', '.m4a'): return 'public, max-age=604800'
-    if ext in ('.js', '.css'): return 'public, max-age=600'
+    if ext in ('.js', '.css'): return 'public, max-age=86400' if versioned else 'public, max-age=600'   # v221: ?v= bilan so'ralgan fayl 1 kun keshlanadi (versiya o'zgarsa URL ham o'zgaradi)
     return 'no-cache'
 
 
@@ -6004,7 +6070,7 @@ class HealthHandler(BaseHTTPRequestHandler):
                 os.replace(tmp, gp)
             path, length = gp, os.path.getsize(gp)
         _etag = '"%x-%x%s"' % (int(_mt), size, '-gz' if use_gz else '')
-        _cc = _static_cc(ext)
+        _cc = _static_cc(ext, 'v' in (getattr(self,'query',None) or {}))
         if self.headers.get('If-None-Match','') == _etag:
             self.send_response(304); self.send_header('ETag',_etag); self.send_header('Cache-Control',_cc); self.send_header('Vary','Accept-Encoding')
             self.send_header('Access-Control-Allow-Origin','*'); self.end_headers(); return True
@@ -6058,7 +6124,7 @@ class HealthHandler(BaseHTTPRequestHandler):
         _use_gz = _c[1] is not None and 'gzip' in self.headers.get('Accept-Encoding','')
         # ETag: fayl o'zgarmagan bo'lsa brauzerga 304 (tana yuborilmaydi) -> Render trafigi keskin kamayadi
         _etag='"%x-%x%s"' % (int(_mt), len(_c[0]), '-gz' if _use_gz else '')
-        _cc=_static_cc(ext)
+        _cc=_static_cc(ext, 'v' in (getattr(self,'query',None) or {}))
         if self.headers.get('If-None-Match','')==_etag:
             self.send_response(304); self.send_header('ETag',_etag); self.send_header('Cache-Control',_cc); self.send_header('Vary','Accept-Encoding')
             self.send_header('Access-Control-Allow-Origin','*'); self.end_headers(); return True
@@ -6071,10 +6137,14 @@ class HealthHandler(BaseHTTPRequestHandler):
         self.send_header('Content-Length',str(len(data)))
         self.send_header('Access-Control-Allow-Origin','*')
         self.end_headers(); self.wfile.write(data); return True
+    def do_HEAD(self):   # v221: UptimeRobot kabi kuzatuvchilar HEAD yuboradi — server uxlab qolmasligi uchun
+        self.send_response(200); self.send_header('Content-Length','0'); self.end_headers()
     def do_GET(self):
         try:
             # ?api=... kabi query qismi route'ni buzmasligi uchun faqat path olinadi
             _u=urlparse(self.path); self.path=_u.path; self.query=parse_qs(_u.query)
+            if self.path in ('/ping','/healthz'):   # v221: yengil «tirikmisan» yo'li (bazaga tegmaydi)
+                _r=b'ok'; self.send_response(200); self.send_header('Content-Type','text/plain'); self.send_header('Content-Length','2'); self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(_r); return
             if self.path=='/api/doc/page':   # v142: PDF sahifasi (JPEG). Imzolangan token + foydalanuvchiga bog'liq
                 uid=self._user() if (self.headers.get('X-Init-Data') or self.headers.get('X-App-Token')) else None
                 if uid is None or doc_ is None: self._json({'ok':False,'error':'Kirish kerak.'},401); return
@@ -6527,7 +6597,7 @@ class HealthHandler(BaseHTTPRequestHandler):
             except ValueError: n=-1
             if n<0: self._json({'ok':False,'error':'Noto‘g‘ri so‘rov.'},400); return
             if self.path not in ('/api/pay/sms','/api/app/register','/api/app/login','/api/app/forgot') and self._user() is None: self._json({'ok':False,'error':'Telegram orqali oching: foydalanuvchi tasdiqlanmadi.'},401); return   # v107: katta body o‘qishdan OLDIN tasdiq
-            if n>(20000000 if self.path in ('/api/books/admin/pdfup','/api/mock/pdf/up') else 9000000 if self.path=='/api/ax/testimport/parse' else 6500000 if self.path in ('/api/books/admin/docx','/api/simple/docx','/api/game/qx/upload') else (3300000 if self.path in ('/api/simple/create','/api/qimg/upload') else 8500000 if self.path in ('/api/books/admin/create','/api/books/admin/upload','/api/results/admin/cert_add','/api/results/admin/cert_edit') else 1500000 if self.path=='/api/ax/pay/submit' else 300000)): self._json({'ok':False,'error':'So‘rov juda katta.'},413); return
+            if n>(20000000 if self.path in ('/api/books/admin/pdfup','/api/mock/pdf/up') else 9000000 if self.path=='/api/ax/testimport/parse' else 6500000 if self.path in ('/api/books/admin/docx','/api/simple/docx','/api/game/qx/upload','/api/ax/essay/docx') else (3300000 if self.path in ('/api/simple/create','/api/qimg/upload') else 8500000 if self.path in ('/api/books/admin/create','/api/books/admin/upload','/api/results/admin/cert_add','/api/results/admin/cert_edit') else 1500000 if self.path=='/api/ax/pay/submit' else 300000)): self._json({'ok':False,'error':'So‘rov juda katta.'},413); return
             body=json.loads(self.rfile.read(n).decode('utf-8'))
             if self.path=='/api/pay/sms':   # v58: admin telefonidagi SMS-yo'naltiruvchi ilova shu manzilga bank SMS'ini yuboradi (Telegram emas, SIR bilan himoyalangan)
                 self._card_sms_webhook(body); return
@@ -7941,7 +8011,7 @@ async def configure_miniapp(application):
             logger.exception("bot tavsifini o‘rnatib bo‘lmadi")
     if miniapp_web_url():
         try:
-            await application.bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Milliy sertifikat", web_app=WebAppInfo(url=miniapp_web_url())))
+            await application.bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="A+ sari olg‘a", web_app=WebAppInfo(url=miniapp_web_url())))
             logger.info("Mini App menu button configured: %s", MINIAPP_URL)
         except Exception:
             logger.exception("Mini App menu button setup failed")
@@ -10299,6 +10369,7 @@ def main():
     app.add_handler(CallbackQueryHandler(admin_check_callback, pattern="^admin_check_[0-9]+$"))
     app.add_handler(MessageHandler(filters.PHOTO | filters.Document.IMAGE,handle_photo))
     app.add_handler(MessageHandler(filters.Document.PDF,handle_pdf))
+    app.add_handler(MessageHandler(filters.Document.FileExtension("docx"),handle_docx))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND,handle_text))
     app.add_error_handler(telegram_error_handler)
     logger.info("BOT STARTED | model=%s | admin=%s | max_parallel_evaluations=%s", MODEL, ADMIN_ID, MAX_PARALLEL_EVALUATIONS)
