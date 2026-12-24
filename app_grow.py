@@ -19,8 +19,8 @@ class GErr(Exception):
     def __init__(self, status, msg): self.status = status; self.msg = msg
 
 
-def configure(get_db, notify=None):
-    _C["db"] = get_db; _C["notify"] = notify
+def configure(get_db, notify=None, send=None):
+    _C["db"] = get_db; _C["notify"] = notify; _C["send"] = send
 
 
 def _now(): return datetime.now(timezone.utc)
@@ -117,7 +117,23 @@ def forgot(login, ip=""):
 def pw_list():
     with _C["db"]() as c:
         rows = c.execute("SELECT q.id, q.user_id, q.login, q.created, a.name, a.created_at, a.last_login, a.kind FROM app_pwreq q LEFT JOIN app_account a ON a.user_id=q.user_id WHERE q.status='new' ORDER BY q.id").fetchall()
-    return {"ok": True, "items": [{"id": r[0], "uid": r[1], "login": r[2], "at": r[3], "name": r[4] or "", "reg": r[5], "last": r[6]} for r in rows]}
+    return {"ok": True, "items": [{"id": r[0], "uid": r[1], "login": r[2], "at": r[3], "name": r[4] or "", "reg": r[5], "last": r[6], "tg": (r[7] == "tg")} for r in rows]}
+
+
+def pw_send(uid, password):
+    """Admin yangi parolni foydalanuvchiga BOT orqali yuboradi (faqat botga bog'langan, kind='tg' hisoblarga)."""
+    uid = int(uid or 0); password = str(password or "").strip()
+    if not uid or not password or len(password) > 64: raise GErr(400, "Ma‘lumot noto‘g‘ri.")
+    if not _C.get("send"): raise GErr(503, "Bot orqali yuborish sozlanmagan.")
+    with _C["db"]() as c:
+        r = c.execute("SELECT login, kind FROM app_account WHERE user_id=?", (uid,)).fetchone()
+    if not r: raise GErr(404, "Foydalanuvchi topilmadi.")
+    if r[1] != "tg": raise GErr(400, "Bu hisob botga bog‘lanmagan — parolni qo‘lda (nusxa orqali) yuboring.")
+    text = ("🔑 Parolingiz yangilandi\n\nLogin: " + r[0] + "\nYangi parol: " + password +
+            "\n\nIlovaga kirgach, Profil → «Parolni almashtirish» orqali o‘zingizga qulay parolni o‘rnating. Parolni hech kimga bermang.")
+    ok, err = _C["send"](uid, text)
+    if not ok: raise GErr(502, "Yuborib bo‘lmadi" + (": " + err if err else "") + ". Parolni nusxa orqali yuboring.")
+    return {"ok": True}
 
 
 def pw_done(rid):
@@ -207,7 +223,7 @@ def ref_stats():
 # ---------------------------------------------------------------- v214: yutuqlar (XP, kunlik vazifa, nishon, haftalik reyting)
 DAY_PTS_CAP = 700            # kuniga eng ko'pi bilan shuncha ball (suiiste'molga qarshi)
 MIN_GAP_S = 12               # ikki o'yin natijasi orasidagi eng kam vaqt
-GAMES = ("castle", "poyga", "gift")
+GAMES = ("castle", "poyga", "gift", "anagram", "blits", "chess")
 TASKS = [  # (id, matn, belgi, maqsad, qiymat funksiyasi kaliti)
     ("t_castle", "Qal‘ada 10 ta to‘g‘ri javob", "🏰", 10),
     ("t_poyga", "Poygada 10 ta to‘g‘ri javob", "🐎", 10),
@@ -256,7 +272,7 @@ def _short(name, login):
 
 
 def _tasks_state(c, uid, day):
-    r = c.execute("SELECT game, SUM(correct), SUM(win) FROM app_game_log WHERE user_id=? AND day=? AND game IN ('castle','poyga','gift') GROUP BY game", (uid, day)).fetchall()
+    r = c.execute("SELECT game, SUM(correct), SUM(win) FROM app_game_log WHERE user_id=? AND day=? AND game IN ('castle','poyga','gift','anagram','blits','chess') GROUP BY game", (uid, day)).fetchall()
     cc = {g: (a or 0) for g, a, b in r}; wins = sum((b or 0) for g, a, b in r)
     vals = {"t_castle": cc.get("castle", 0), "t_poyga": cc.get("poyga", 0), "t_win": wins}
     out = [{"id": t[0], "text": t[1], "ico": t[2], "goal": t[3], "cur": min(vals[t[0]], t[3]), "done": vals[t[0]] >= t[3]} for t in TASKS]
@@ -265,7 +281,7 @@ def _tasks_state(c, uid, day):
 
 
 def _streak_days(c, uid):
-    days = {r[0] for r in c.execute("SELECT DISTINCT day FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga','gift') ORDER BY day DESC LIMIT 60", (uid,)).fetchall()}
+    days = {r[0] for r in c.execute("SELECT DISTINCT day FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga','gift','anagram','blits','chess') ORDER BY day DESC LIMIT 60", (uid,)).fetchall()}
     cur = datetime.strptime(_tday(), "%Y-%m-%d"); n = 0
     if cur.strftime("%Y-%m-%d") not in days: cur -= timedelta(days=1)
     while cur.strftime("%Y-%m-%d") in days: n += 1; cur -= timedelta(days=1)
@@ -282,7 +298,7 @@ def _week_rank(c, uid):
 
 
 def _badges(c, uid, rank):
-    g = c.execute("SELECT COALESCE(SUM(win),0), COALESCE(SUM(correct),0) FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga','gift')", (uid,)).fetchone()
+    g = c.execute("SELECT COALESCE(SUM(win),0), COALESCE(SUM(correct),0) FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga','gift','anagram','blits','chess')", (uid,)).fetchone()
     wins, corr = g[0], g[1]
     perfect = c.execute("SELECT 1 FROM app_game_log WHERE user_id=? AND win=1 AND wrong=0 AND correct>=8 LIMIT 1", (uid,)).fetchone()
     wg = {r[0] for r in c.execute("SELECT DISTINCT game FROM app_game_log WHERE user_id=? AND win=1", (uid,)).fetchall()}
@@ -304,7 +320,7 @@ def game_report(uid, body):
     if correct + wrong < 3: return {"ok": True, "pts": 0, "skipped": True}
     day = _tday(); now = _iso()
     with _C["db"]() as c:
-        last = c.execute("SELECT at FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga','gift') ORDER BY id DESC LIMIT 1", (uid,)).fetchone()
+        last = c.execute("SELECT at FROM app_game_log WHERE user_id=? AND game IN ('castle','poyga','gift','anagram','blits','chess') ORDER BY id DESC LIMIT 1", (uid,)).fetchone()
         if last:
             try:
                 if (_now() - datetime.fromisoformat(last[0])).total_seconds() < MIN_GAP_S: return {"ok": True, "pts": 0, "skipped": True}
@@ -355,6 +371,7 @@ def handle(path, body, uid, admin):
             a = a[6:]
             if a == "pw/list": return 200, pw_list()
             if a == "pw/done": return 200, pw_done(body.get("id"))
+            if a == "pw/send": return 200, pw_send(body.get("uid"), body.get("password"))
             if a == "broadcast": return 200, broadcast(body.get("title"), body.get("body"))
             if a == "ref/stats": return 200, ref_stats()
             return 404, {"ok": False, "error": "Topilmadi."}
