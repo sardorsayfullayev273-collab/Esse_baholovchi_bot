@@ -96,8 +96,9 @@ def fetch_pdf(file_id, bot_token):
     """Telegram'dan faylni oladi (kesh bor bo'lsa — keshdan). -> yo'l. Xatoda RuntimeError(foydalanuvchiga ko'rsatiladigan matn)."""
     if str(file_id).startswith("local:"):   # v233: serverdagi tayyor PDF (esse_pdf/<nom>.pdf) — Telegramdan olinmaydi
         _nm = re.sub(r"[^a-z0-9_]", "", str(file_id)[6:].lower())
-        _lp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "esse_pdf", _nm + ".pdf")
-        if not _nm or not os.path.isfile(_lp): raise RuntimeError("Qo‘llanma fayli serverda topilmadi.")
+        _bd = os.path.dirname(os.path.abspath(__file__))
+        _lp = next((p for p in (os.path.join(_bd, "esse_pdf", _nm + ".pdf"), os.path.join(_bd, _nm + ".pdf")) if _nm and os.path.isfile(p)), None)   # esse_pdf/ papkasi yoki repo ildizi
+        if not _lp: raise RuntimeError("Qo‘llanma fayli serverda topilmadi.")
         return _lp
     os.makedirs(CACHE_DIR, exist_ok=True)
     pth = _pdf_path(file_id)
