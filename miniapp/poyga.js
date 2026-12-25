@@ -51,7 +51,7 @@
       Promise.all([STATE.prem === null ? MG.prem() : Promise.resolve(STATE.prem), loadImages()]).then(menu);
     }
     function menu() {
-      stopLoop(); MG.unsub(); MG.info(''); MS.play('chase', 'poyga');
+      try { MS.loopOff('run'); } catch (e) {} stopLoop(); MG.unsub(); MG.info(''); MS.play('chase', 'poyga');
       var p = prog(), prem = !!STATE.prem;
       var h = '<div class="mgHero"><small>RIVOYAT</small><h2>🏇 Poyga</h2><p>Bo‘rilar ortingizdan quvmoqda! Savol chiqqanda 4 ta yo‘lakda A, B, C, D darvozalari turadi — otni barmoq bilan surib (yoki ‹ › tugmalari bilan) to‘g‘ri javob darvozasidan o‘ting. Xato darvozaga urilsangiz, bo‘rilar yaqinlashadi. Yo‘lda C, C+, B, B+, A qal‘alarida dam olasiz, marra — A+ qal‘asi.</p></div>';
       h += '<div class="mgH3">Mavzu</div><div class="pgChips">' + CATS.map(function (k) { return '<button type="button" class="pgChip' + (CATSEL === k ? ' on' : '') + '" data-c="' + k + '">' + E(k === 'all' ? 'Aralash' : CATN[k]) + '</button>'; }).join('') + '</div>';
@@ -97,7 +97,7 @@
     /* ------------------------------------------------ o'yin holati */
     var GLOW = null, VIG = null;
     var G = null, raf = 0, last = 0, cv = null, cx = null, W = 0, H = 0, DPR = 1, ro = null, kd = null;
-    function stopLoop() { cancelAnimationFrame(raf); raf = 0; G = null; if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; } if (kd) { document.removeEventListener('keydown', kd); kd = null; } }
+    function stopLoop() { try { MS.loopOff('run'); } catch (e) {} cancelAnimationFrame(raf); raf = 0; G = null; if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; } if (kd) { document.removeEventListener('keydown', kd); kd = null; } }
 
     function start(lv) {
       var cat = CATSEL;
@@ -262,7 +262,9 @@
       /* v213: 3D burilish — kamera yo'lakka qarab egiladi (yo'l egrilanadi, ufq qiyshayadi) */
       { var nLn = g.gates && (ph === 'ask' || ph === 'dash') ? g.NL : 4, dlat = laneLat(clamp(g.li, 0, nLn - 1), nLn) - g.rp, ty = clamp(dlat * 0.16, -0.34, 0.34); if (ph === 'crash') ty = (g.yawC = g.yawC || (Math.random() < 0.5 ? -0.3 : 0.3)); else g.yawC = 0; if (ph === 'rest' || ph === 'win' || ph === 'caught') ty = 0;
         g.yaw = (g.yaw || 0) + (ty - (g.yaw || 0)) * Math.min(1, dt * (ph === 'crash' ? 9 : 4.5)); g.bob = (g.bob || 0) + dt * (4 + 8 * clamp(g.sv / 3, 0, 1)); }
-      if ((ph === 'run' || ph === 'ask' || ph === 'dash' || ph === 'pass' || ph === 'carr') && g.sv > 0.3) { g.hoofT -= dt; if (g.hoofT <= 0) { try { MS.sfx('hoof' + (g.hoofN++ % 3)); } catch (e) {} g.hoofT = clamp(0.36 - 0.2 * vr, 0.12, 0.36); } }
+      var _runN = (ph === 'run' || ph === 'ask' || ph === 'dash' || ph === 'pass' || ph === 'carr') && g.sv > 0.3, _lp = false;
+      try { if (_runN) { _lp = MS.loopOn('run', clamp(0.85 + 0.35 * vr, 0.8, 1.25)); if (_lp) { g.neighT = (g.neighT == null ? 3 : g.neighT) - dt; if (g.neighT <= 0) { MS.sfx('neighS'); g.neighT = 5 + Math.random() * 5; } } } else MS.loopOff('run'); } catch (e) {}
+      if (_runN && !_lp) { g.hoofT -= dt; if (g.hoofT <= 0) { try { MS.sfx('hoof' + (g.hoofN++ % 3)); } catch (e) {} g.hoofT = clamp(0.36 - 0.2 * vr, 0.12, 0.36); } }
       if (g.gap < 32 && ph !== 'caught' && ph !== 'win' && ph !== 'rest') { g.growlT -= dt; if (g.growlT <= 0) { try { MS.sfx('growl'); } catch (e) {} g.growlT = 2.2 + Math.random() * 1.6; } }
       // qal'a kattalashishi
       var r = leftQs(), segN = P.seg, kT = 0.28 + 0.34 * clamp(g.segDone / segN, 0, 1); if (ph === 'carr' || ph === 'rest' || ph === 'win') kT = 1.0;
@@ -468,7 +470,7 @@
       if (win) { var p = prog(); p.done = Math.max(p.done, g.lv); p.stars[g.lv] = Math.max(p.stars[g.lv] || 0, st); LS.s('pg_prog', p); }
       var lv = g.lv, mist = g.mist.slice(0, 12), best = g.best, ok = g.ok;
       try { window.GROW_REPORT && GROW_REPORT({ game: 'poyga', lv: lv, win: !!win, correct: ok, wrong: m, best: best }); } catch (e) {}
-      try { MS.sfx(win ? 'win' : 'lose'); } catch (e) {}
+      try { MS.loopOff('run'); MS.sfx(win ? 'win' : 'lose'); } catch (e) {}
       cancelAnimationFrame(raf); raf = 0; G = null; if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; } if (kd) { document.removeEventListener('keydown', kd); kd = null; }
       MG.info('');
       var h = '<div class="mgRes"><div style="font-size:44px">' + (win ? '🏰' : many ? '🏰' : '🐺') + '</div><h2>' + (win ? 'A+ qal‘asiga yetdingiz!' : many ? 'Marraga yetdingiz, lekin…' : 'Bo‘rilar yetib oldi') + '</h2>' + (win ? '<div class="mgStars">' + MG.stars(st) + '</div>' : '<p class="mgNote" style="text-align:center">' + (many ? 'Bosqichni o‘tish uchun kamida 40% savolga to‘g‘ri javob bering.' : 'Qayta urinib ko‘ring — qal‘alarda dam olib kuch yig‘ing.') + '</p>') +

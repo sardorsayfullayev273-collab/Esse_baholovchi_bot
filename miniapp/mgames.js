@@ -40,8 +40,8 @@
       } catch (e) { return false; }
     }
     /* v213: haqiqiy ovoz fayllari (ixtiyoriy): miniapp/snd/<nom>.mp3 bo'lsa — o'sha ishlatiladi, bo'lmasa sintez */
-    var SAMPLES = {}, SNAMES = ['neigh', 'fall', 'howl', 'growl', 'cheer', 'aww', 'groan', 'death', 'cannon', 'arrowhit', 'shoot', 'wall', 'boss', 'gallop', 'ok', 'bad', 'win', 'lose', 'flip', 'pop', 'tap', 'gift', 'box', 'horn', 'water', 'land', 'jump', 'bark', 'move', 'capture', 'check', 'bulb', 'tick', 'star', 'unlock', 'levelup'];
-    function loadSamples() { SNAMES.forEach(function (k) { try { fetch('snd/' + k + '.mp3?v=232').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (ok, no) { ctx.decodeAudioData(b, ok, no); }); }).then(function (buf) { SAMPLES[k] = buf; }).catch(function () {}); } catch (e) {} }); }
+    var SAMPLES = {}, SNAMES = ['neigh', 'fall', 'howl', 'growl', 'cheer', 'aww', 'groan', 'death', 'cannon', 'arrowhit', 'shoot', 'wall', 'boss', 'gallop', 'ok', 'bad', 'win', 'lose', 'flip', 'pop', 'tap', 'gift', 'box', 'horn', 'water', 'land', 'jump', 'bark', 'run', 'move', 'capture', 'check', 'bulb', 'tick', 'star', 'unlock', 'levelup'];
+    function loadSamples() { SNAMES.forEach(function (k) { try { fetch('snd/' + k + '.mp3?v=233').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (ok, no) { ctx.decodeAudioData(b, ok, no); }); }).then(function (buf) { SAMPLES[k] = buf; }).catch(function () {}); } catch (e) {} }); }
     function env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
     function kick(t, v) { var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.14); env(g, t, 0.005, 0.28, v); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.35); }
     function tek(t, v, f) { var s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; fl.type = 'bandpass'; fl.frequency.value = f || 2200; fl.Q.value = 1.2; env(g, t, 0.003, 0.07, v); s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + 0.12); }
@@ -105,6 +105,19 @@
         ui(); var bs = document.querySelectorAll('.msBtn'); Array.prototype.forEach.call(bs, function (b) { b.textContent = muted ? '🔇' : '🔊'; });
       },
       /* qisqa effektlar (to'g'ri, xato, sakrash, zarba, g'alaba...) */
+      /* v233: uzluksiz (takrorlanuvchi) ovoz — masalan otning oyoq tovushi. Fayl bo'lmasa false qaytaradi */
+      loopOn: function (k, rate) {
+        try {
+          if (muted || !ensure() || !SAMPLES[k]) return false; ctx.resume();
+          var L = MS._lp || (MS._lp = {}); var o = L[k];
+          if (!o) { var s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = SAMPLES[k]; s.loop = true; g.gain.value = 0.0001; s.connect(g); g.connect(master); s.start(); g.gain.setTargetAtTime(0.55, ctx.currentTime, 0.12); o = L[k] = { s: s, g: g }; }
+          if (rate) o.s.playbackRate.setTargetAtTime(rate, ctx.currentTime, 0.2);
+          return true;
+        } catch (e) { return false; }
+      },
+      loopOff: function (k) {
+        try { var o = MS._lp && MS._lp[k]; if (!o) return; delete MS._lp[k]; o.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.1); setTimeout(function () { try { o.s.stop(); } catch (e) {} }, 500); } catch (e) {}
+      },
       sfx: function (k) {
         if (muted || !ensure()) return; try { ctx.resume(); } catch (e) {}
         var t = ctx.currentTime + 0.01;
