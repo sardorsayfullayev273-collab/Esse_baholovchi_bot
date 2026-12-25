@@ -116,7 +116,14 @@
   function chLocked(b, c) { return esLocked(b) && c !== 0 && !FREE_CH[b + ':' + c]; }   // har bir qo'llanmaning 1-bobi namuna sifatida bepul
   function esLocked(id) { return !!(window.APKU && APKU.locked && APKU.locked() && !FREE_ESSE[id]); }
   function esPay() { try { say('🔒 Bu qo‘llanma Premium obunachilar uchun.'); } catch (x) {} if (window.APKU && APKU.paywall) APKU.paywall('sec', 'essewin'); }
-  function openBook(id) { CUR.b = id; openSection('apkBook'); }
+  /* v233: Premium qo'llanmalar PDF ko'rinishida (sahifa-rasm, serverdan, faqat Premium). Bepul qo'llanmalar (FREE_ESSE) — avvalgidek bob-bob o'qiladi */
+  function openBook(id) {
+    if (!FREE_ESSE[id] && id !== 'kop') {
+      if (esLocked(id)) return esPay();
+      if (window.apkOpenDoc) { window.apkOpenDoc({ kind: 'esse', id: id }); return; }
+    }
+    CUR.b = id; openSection('apkBook');
+  }
   function renderBook() {
     var el = body('apkBook'); el.innerHTML = '<div class="axEmpty">⏳ Yuklanmoqda…</div>';
     loadLib().then(function () {
@@ -141,7 +148,7 @@
   }
 
   /* ---------- o'qish sahifasi ---------- */
-  function openRead(b, c) { if (chLocked(b, c)) return esPay(); CUR.b = b; CUR.c = c; openSection('apkRead'); }
+  function openRead(b, c) { if (chLocked(b, c)) return esPay(); if (!FREE_ESSE[b] && c !== 0 && !FREE_CH[b + ':' + c] && window.apkOpenDoc) { window.apkOpenDoc({ kind: 'esse', id: b }); return; } CUR.b = b; CUR.c = c; openSection('apkRead'); }
   var FONTS = [16, 18, 20.5, 23];
   function applyRd(el) { var s = st(); el.setAttribute('data-bg', s.bg); el.style.setProperty('--ekfs', FONTS[s.font] + 'px'); el.classList.toggle('sans', !s.serif); }
   /* ---- ovoz (tinglash) ---- */
