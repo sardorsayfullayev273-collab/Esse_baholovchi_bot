@@ -689,7 +689,8 @@
   function esseLearn(el) {
     var done = lessonsDone();
     el.innerHTML = '<div class="axSum"><b>' + done.length + '/' + LESSONS.length + '</b> dars o‘qildi<div class="axBar"><i style="width:' + Math.round(done.length / LESSONS.length * 100) + '%"></i></div></div><div class="eLs">' + LESSONS.map(function (l, i) {
-      return '<div class="eL' + (done.indexOf(i) >= 0 ? ' ok' : '') + '" data-i="' + i + '"><button type="button" class="eLh"><i>' + (done.indexOf(i) >= 0 ? '✓' : i + 1) + '</i><span><b>' + esc(l.t) + '</b><small>' + l.m + ' daqiqa o‘qish</small></span></button><div class="eLb hidden">' + l.c.map(function (x) {
+      var lkL = i >= 3 && U.locked && U.locked();
+      return '<div class="eL' + (done.indexOf(i) >= 0 ? ' ok' : '') + (lkL ? ' lkL' : '') + '" data-i="' + i + '"><button type="button" class="eLh"><i>' + (lkL ? '🔒' : (done.indexOf(i) >= 0 ? '✓' : i + 1)) + '</i><span><b>' + esc(l.t) + '</b><small>' + l.m + ' daqiqa o‘qish</small></span></button><div class="eLb hidden">' + l.c.map(function (x) {
         if (x[0] === 'p') return '<p>' + x[1] + '</p>'; if (x[0] === 'l') return '<ul>' + x[1].map(function (y) { return '<li>' + y + '</li>'; }).join('') + '</ul>';
         return '<div class="eTip"><b>Maslahat</b>' + x[1] + '</div>';
       }).join('') + '<button type="button" class="eDone">' + (done.indexOf(i) >= 0 ? 'O‘qilgan' : 'O‘qidim ✓') + '</button></div></div>';
@@ -697,6 +698,7 @@
     el.querySelector('.eLs').onclick = function (e) {
       var card = e.target.closest('.eL'); if (!card) return; var i = +card.getAttribute('data-i');
       if (e.target.closest('.eDone')) { lessonMark(i); esseLearn(el); try { U.say('Dars o‘qilgan deb belgilandi'); } catch (x) {} return; }
+      if (card.classList.contains('lkL')) { if (U.paywall) U.paywall('sec', 'essewin'); return; }
       if (e.target.closest('.eLh')) card.querySelector('.eLb').classList.toggle('hidden');
     };
   }
