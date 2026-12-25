@@ -4,7 +4,7 @@ va ilovaga faqat rasm sifatida beriladi: foydalanuvchi PDF faylning o'zini olmay
 • Kirish huquqini bot-1-1.py tekshiradi, bu yerda — qisqa muddatli imzolangan «doc token» (foydalanuvchiga bog'langan).
 • Disk keshi (vaqtinchalik papka): PDF + sahifa rasmlari, MAX_CACHE dan oshsa eng eskilari o'chadi. Render qayta ishga tushsa kesh tozalanadi — muammo emas.
 • PyMuPDF (requirements.txt da allaqachon bor) yoki pypdfium2 + Pillow kerak. Hech biri bo'lmasa available() False — bot eski usulda (botga yuborish) davom etadi."""
-import base64, collections, hashlib, hmac, json, os, queue, tempfile, threading, time, urllib.request
+import re, base64, collections, hashlib, hmac, json, os, queue, tempfile, threading, time, urllib.request
 
 CACHE_DIR = os.path.join(tempfile.gettempdir(), "docr")
 MAX_CACHE = int(os.getenv("DOCR_CACHE_MB", "400") or 400) * 1024 * 1024
@@ -94,6 +94,11 @@ def _prune():
 
 def fetch_pdf(file_id, bot_token):
     """Telegram'dan faylni oladi (kesh bor bo'lsa — keshdan). -> yo'l. Xatoda RuntimeError(foydalanuvchiga ko'rsatiladigan matn)."""
+    if str(file_id).startswith("local:"):   # v233: serverdagi tayyor PDF (esse_pdf/<nom>.pdf) — Telegramdan olinmaydi
+        _nm = re.sub(r"[^a-z0-9_]", "", str(file_id)[6:].lower())
+        _lp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "esse_pdf", _nm + ".pdf")
+        if not _nm or not os.path.isfile(_lp): raise RuntimeError("Qo‘llanma fayli serverda topilmadi.")
+        return _lp
     os.makedirs(CACHE_DIR, exist_ok=True)
     pth = _pdf_path(file_id)
     if os.path.exists(pth) and os.path.getsize(pth) > 100:

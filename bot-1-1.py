@@ -7098,6 +7098,11 @@ class HealthHandler(BaseHTTPRequestHandler):
                             if not ep_.guide_was_sent(uid): ep_.guide_mark(uid)   # bir marta ochilgach — doimiy qoladi
                         except Exception: pass
                     _tg=_g[0]; _ttl='Esse qo‘llanmasi'
+                elif _k=='esse':   # v233: esse qo'llanmalari PDF — faqat Premium (bepul namuna qo'llanmalar ochiq o'qiladi, PDF emas)
+                    _eid=str(body.get('id') or '')
+                    if _eid not in ('d2','d3','d4','d5','dalil','atlas','leks','mavzu','soha','syn'): self._json({'ok':False,'error':'Qo‘llanma topilmadi.'},404); return
+                    if not (self._is_admin(uid) or self._is_member(uid)): self._json({'ok':False,'error':'🔒 Bu qo‘llanma Premium obunachilar uchun.'},403); return
+                    _tg='local:'+_eid; _ttl={'d2':'Asosiy qism tartibi','d3':'Esseni dalillash','d4':'Esse nizomi','d5':'Mavzudan chetlashmaslik','dalil':'Dalil topish usullari','atlas':'Xatolar atlasi','leks':'Publitsistik leksika','mavzu':'Dolzarb mavzular','soha':'Soha lug‘atlari','syn':'Sinonimlar: 8 soha'}.get(_eid,'Esse qo‘llanmasi')
                 else: self._json({'ok':False,'error':'Noto‘g‘ri so‘rov.'},400); return
                 if not self._is_admin(uid) and not (mx.allow('docopen:%s'%uid,60,3600) and mx.allow('docopenday:%s'%uid,300,86400)): self._json({'ok':False,'error':'Juda ko‘p so‘rov. Birozdan keyin urinib ko‘ring.'},429); return
                 try:
