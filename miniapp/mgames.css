@@ -207,3 +207,7 @@
 .mgBulb.out{opacity:0;transform:translateX(-50%) translateY(14px)}
 @keyframes mgBulbIn{from{opacity:0;transform:translateX(-50%) translateY(20px) scale(.96)}to{opacity:1;transform:translateX(-50%)}}
 .csExp:before,.pgExp:before,.gbBadMsg span:before{content:"💡 "}
+
+.mgSec{margin:16px 4px 8px;font-weight:800;color:#f1d58a;letter-spacing:.3px}
+.chCode{display:inline-block;padding:2px 14px;border-radius:12px;background:rgba(241,213,138,.14);border:1px solid #c8962e;color:#f6dc97;letter-spacing:6px;font-variant-numeric:tabular-nums}
+.chCdIn{display:block;margin:6px auto 10px;width:150px;text-align:center;font-size:28px;letter-spacing:8px;padding:8px;border-radius:14px;border:1px solid #c8962e;background:rgba(255,255,255,.06);color:#fff}
